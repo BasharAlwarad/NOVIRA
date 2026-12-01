@@ -9,9 +9,11 @@ import type { EffectiveTier } from '@/lib/contracts/account';
 
 // profile is optional (verifying an email doesn't require a completed
 // assessment) but SignupPrompt always sends it when available, same as
-// SaveResultPrompt/OpportunityCounts — otherwise a user who signs up
-// without ever using SaveResultPrompt first lands on a Users row with an
-// empty profile, and /matches' hard filters correctly find nothing.
+// OpportunityCounts and SignupPrompt's own "Save & email me" action
+// (merged in from the old standalone SaveResultPrompt, 2026-11-29) —
+// otherwise a user who signs up without ever having a profile captured
+// first lands on a Users row with an empty profile, and /matches' hard
+// filters correctly find nothing.
 export interface RequestLinkRequest {
   email: string;
   profile?: ProfileSnapshot | null;

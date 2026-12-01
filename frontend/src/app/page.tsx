@@ -13,7 +13,7 @@ import {
   FREE_BULLETS,
 } from '@/components/tier-card';
 import { getCurrentUser } from '@/lib/api/auth';
-import { TIER1_PRICE_EUR, TIER2_PRICE_EUR, TIER3_UPFRONT_EUR, TIER3_SUCCESS_FEE_EUR } from '@/lib/tier-pricing';
+import { TIER1_PRICE_EUR, TIER2_PRICE_EUR, TIER3_FULL_MONTHLY_EUR } from '@/lib/tier-pricing';
 
 // Added 2026-11-01 — the founder noticed the homepage was thin right after
 // the cards, straight into the footer. Describes the real flow step by
@@ -125,14 +125,15 @@ export default function Home() {
               href="/plans/tier-1"
             />
             <TierCard variant="silver" price={`€${TIER2_PRICE_EUR}`} bullets={SILVER_BULLETS} href="/plans/tier-2" />
-            {/* Shown as two figures, not one combined total — this is
-                genuinely two separate payments (an upfront fee, then a success
-                fee only if the application succeeds), and collapsing that into
-                a single "€1,500" price would read as one flat charge upfront,
-                which isn't honest about how it actually works. */}
+            {/* Just the recurring monthly fee here, matching Bronze/Silver's
+                bare-price style — the University-only success fee (and
+                Ausbildung's free-mediation counterpart) needs more room than
+                this compact card has to explain honestly, so that detail
+                lives on /plans/tier-3 instead of being compressed into one
+                misleading combined figure here. */}
             <TierCard
               variant="gold"
-              price={`€${TIER3_UPFRONT_EUR} + €${TIER3_SUCCESS_FEE_EUR}`}
+              price={`€${TIER3_FULL_MONTHLY_EUR}`}
               bullets={GOLD_BULLETS}
               href="/plans/tier-3"
             />

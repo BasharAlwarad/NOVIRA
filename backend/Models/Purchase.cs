@@ -54,6 +54,18 @@ public class Purchase
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? RefundedAt { get; set; }
 
+    // The monthly-access restructure (Monetization-Strategy.md §4.2e,
+    // 2026-11-30) — a purchase now grants access for one month, not
+    // forever. Nullable, not required, deliberately: every purchase made
+    // before this field existed has no sensible value to backfill, and
+    // NULL means "never expires" here, grandfathering every pre-existing
+    // real purchase (seeded personas, the founder's own account) at its
+    // old permanent-access behavior rather than silently locking them out
+    // the moment this ships. Every NEW purchase going forward sets this
+    // explicitly (see PurchasesEndpoints.cs) — NULL is a legacy state, not
+    // something new code is meant to produce.
+    public DateTime? ExpiresAt { get; set; }
+
     // Added 2026-11-12 (tier-journey study) — the real, tracked trigger for
     // "a paid purchase happened, someone should check this user's profile
     // answers for mistakes" that was previously just an unwritten intention

@@ -52,6 +52,18 @@ public record AccountResponse(
     // Surfaced here (not a separate endpoint) since "my account" is where
     // tier/unlock status was asked to live.
     string EffectiveTier,
+    // When the current tier's access runs out — null means permanent (a
+    // legacy pre-monthly-model purchase, the Tier3-refund floor, or Free
+    // itself). Added for the monthly-access restructure (Monetization-
+    // Strategy.md §4.2e) — lets the frontend show remaining-time/renewal
+    // UI without re-deriving the expiry logic itself.
+    DateTime? TierExpiresAt,
+    // Phase 5 — populated only when EffectiveTier is Free and a Tier1/2
+    // purchase lapsed recently (see EffectiveTierCalculator.
+    // ComputeLapsedTier's own comment for the recency cutoff and why this
+    // is needed at all, distinct from TierExpiresAt above).
+    string? LapsedTier,
+    DateTime? LapsedTierExpiresAt,
     // Non-null while the account-deletion cooling-off window is active —
     // see the deletion endpoints below. The frontend uses this to show a
     // "scheduled for deletion, cancel?" state instead of the normal account
@@ -77,6 +89,8 @@ public static class AccountEndpoints
             var user = (User)httpContext.Items["CurrentUser"]!;
             var purchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
             var effectiveTier = EffectiveTierCalculator.Compute(purchases);
+            var tierExpiresAt = EffectiveTierCalculator.ComputeExpiresAt(purchases, effectiveTier);
+            var lapsedTier = EffectiveTierCalculator.ComputeLapsedTier(purchases, effectiveTier);
 
             return Results.Ok(new AccountResponse(
                 user.Id, user.Email, user.FullName, user.CreatedAt,
@@ -90,7 +104,9 @@ public static class AccountEndpoints
                 user.VerifiedHighestEducation, user.VerifiedFieldOfStudy,
                 user.VerifiedGermanLevel, user.VerifiedEnglishLevel,
                 user.VerifiedOccupationField, user.VerifiedHasCertifiedLanguageProof, user.VerifiedDataUpdatedAt,
-                effectiveTier.ToString(), user.DeletionScheduledFor));
+                effectiveTier.ToString(), tierExpiresAt,
+                lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
+                user.DeletionScheduledFor));
         });
 
         // Closes a real gap found live 2026-08-30: every other profile-
@@ -159,7 +175,8 @@ public static class AccountEndpoints
             IConfiguration configuration,
             ResendEmailService emailService,
             ILoggerFactory loggerFactory,
-            IHostEnvironment hostEnvironment) =>
+            IHostEnvironment hostEnvironment,
+            DevDeletionLinkStore devDeletionLinkStore) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
             var logger = loggerFactory.CreateLogger("Account");
@@ -176,9 +193,15 @@ public static class AccountEndpoints
 
             if (hostEnvironment.IsDevelopment())
             {
+                var devBaseUrl = configuration["Frontend:BaseUrl"] ?? "http://localhost:3000";
                 logger.LogInformation(
                     "[DEV ONLY] Account deletion confirm link for {Email}: {BaseUrl}/account/confirm-delete?token={Token}",
-                    user.Email, configuration["Frontend:BaseUrl"] ?? "http://localhost:3000", rawToken);
+                    user.Email, devBaseUrl, rawToken);
+                // Same browsable-instead-of-scrolled-for convenience as
+                // DevMagicLinkStore (found live 2026-11-26, full-app QA pass
+                // — see /admin/dev-deletion-links). Nothing new is exposed
+                // that isn't already logged on the line above.
+                devDeletionLinkStore.Record(user.Email, $"{devBaseUrl}/account/confirm-delete?token={Uri.EscapeDataString(rawToken)}");
             }
 
             var emailSent = await SendDeletionConfirmEmailAsync(user.Email, rawToken, configuration, emailService);

@@ -45,6 +45,7 @@ builder.Services.AddHttpClient<BundesagenturJobsucheClient>(client =>
 });
 builder.Services.AddScoped<UniversityResearchService>();
 builder.Services.AddScoped<CvGenerationService>();
+builder.Services.AddScoped<ProfileSummaryGenerationService>();
 builder.Services.AddScoped<OpportunitySyncService>();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -66,6 +67,7 @@ builder.Services.AddScoped<StripeCheckoutClient>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<LiveMessagingTicketStore>();
 builder.Services.AddSingleton<DevMagicLinkStore>();
+builder.Services.AddSingleton<DevDeletionLinkStore>();
 
 // Coarse per-IP ceiling on /leads. Note this only ever sees the Next.js
 // server's IP for browser traffic (the frontend proxies the request
@@ -189,6 +191,12 @@ app.MapHub<MessagesHub>("/hubs/messages");
 if (app.Environment.IsDevelopment())
 {
     app.MapGet("/admin/dev-magic-links", (DevMagicLinkStore store) => Results.Ok(store.GetRecent()))
+        .AddEndpointFilter<AdminAuthFilter>();
+
+    // Same discipline, same dev-only gate, for the account-deletion confirm
+    // link (found live 2026-11-26, full-app QA pass — see
+    // DevDeletionLinkStore.cs's own comment).
+    app.MapGet("/admin/dev-deletion-links", (DevDeletionLinkStore store) => Results.Ok(store.GetRecent()))
         .AddEndpointFilter<AdminAuthFilter>();
 }
 

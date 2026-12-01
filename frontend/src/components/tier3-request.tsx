@@ -6,8 +6,9 @@ import { fetchMyTier3Case, requestTier3, signTier3Agreement } from '@/lib/api/ti
 import {
   getTier3PaymentLink,
   getTier3SuccessFeePaymentLink,
-  getTier3UpfrontDisplayEur,
-  TIER3_SUCCESS_FEE_EUR,
+  getTier3MonthlyDisplayEur,
+  TIER3_FULL_MONTHLY_EUR,
+  TIER3_UNIVERSITY_SUCCESS_FEE_EUR,
 } from '@/lib/tier-pricing';
 import { TierCard, GOLD_BULLETS } from '@/components/tier-card';
 import type { Tier3Case, Tier3CaseStatus } from '@/lib/contracts/tier3';
@@ -128,6 +129,7 @@ function AgreementSigningForm({
 export function Tier3RequestCard({
   effectiveTier,
   compact = false,
+  placement = 'combined',
 }: {
   effectiveTier: EffectiveTier;
   // Same opt-in tight-card style TierUpgradeOptions gained alongside this
@@ -140,6 +142,20 @@ export function Tier3RequestCard({
   // cram a signing form into a narrow card) — those states are rarer and
   // genuinely need the room.
   compact?: boolean;
+  // 'combined' (default, used by /plans/tier-3's dedicated page): shows
+  // whichever is relevant on its own — real case status if a case exists,
+  // else the idle pitch. 'standalone' (used by /account and /matches,
+  // alongside TierUpgradeOptions — see its own comment) only ever renders
+  // real case status, nothing when there's no case yet — the idle Gold
+  // pitch moved into TierUpgradeOptions itself (found live 2026-11-27: a
+  // founder screenshot of a brand-new Free user's /matches showed Gold as
+  // the ONLY visible upgrade option, with Bronze/Silver hidden behind the
+  // "Upgrade options" accordion below it — the 2026-11-09 fix that pulled
+  // this component outside that accordion was only ever meant to stop a
+  // user's own *active* case status from getting buried, but it
+  // unconditionally pulled the generic idle pitch out too, which belongs
+  // with Bronze/Silver, not above them).
+  placement?: 'combined' | 'standalone';
 }) {
   const [tier3Case, setTier3Case] = useState<Tier3Case | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -174,20 +190,20 @@ export function Tier3RequestCard({
     // Signed, awaiting payment — status only reaches AgreementSigned once
     // payment is also verified (PurchasesEndpoints.cs), so "signed but
     // status is still ConsultationScheduled" is exactly this sub-state.
-    if (tier3Case.signedAt && tier3Case.status === 'ConsultationScheduled' && tier3Case.upfrontAmountEur) {
-      const paymentLink = getTier3PaymentLink(tier3Case.upfrontAmountEur);
+    if (tier3Case.signedAt && tier3Case.status === 'ConsultationScheduled' && tier3Case.monthlyAmountEur) {
+      const paymentLink = getTier3PaymentLink(tier3Case.monthlyAmountEur);
       return (
         <div className={`rounded-2xl bg-slate-50 p-4 ${fullWidthIfCompact}`}>
           <p className="text-sm font-semibold text-slate-900">Agreement signed — one step left</p>
           <p className="mt-1 text-sm text-slate-600">
-            Pay the upfront fee (€{tier3Case.upfrontAmountEur}) to get started.
+            Pay the first month&apos;s fee (€{tier3Case.monthlyAmountEur}) to get started.
           </p>
           {paymentLink ? (
             <a
               href={paymentLink}
               className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-emerald-500 px-5 text-sm font-semibold text-white transition hover:bg-emerald-600"
             >
-              Pay €{tier3Case.upfrontAmountEur}
+              Pay €{tier3Case.monthlyAmountEur}
             </a>
           ) : (
             <p className="mt-2 text-xs text-red-600">
@@ -207,14 +223,14 @@ export function Tier3RequestCard({
         <div className={`rounded-2xl bg-slate-50 p-4 ${fullWidthIfCompact}`}>
           <p className="text-sm font-semibold text-slate-900">Congratulations — your opportunity is secured!</p>
           <p className="mt-1 text-sm text-slate-600">
-            The final success fee (€{TIER3_SUCCESS_FEE_EUR}) is now due, as agreed in your signed agreement.
+            The final success fee (€{TIER3_UNIVERSITY_SUCCESS_FEE_EUR}) is now due, as agreed in your signed agreement.
           </p>
           {successFeeLink ? (
             <a
               href={successFeeLink}
               className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-emerald-500 px-5 text-sm font-semibold text-white transition hover:bg-emerald-600"
             >
-              Pay €{TIER3_SUCCESS_FEE_EUR}
+              Pay €{TIER3_UNIVERSITY_SUCCESS_FEE_EUR}
             </a>
           ) : (
             <p className="mt-2 text-xs text-red-600">
@@ -242,11 +258,42 @@ export function Tier3RequestCard({
             {tier3Case.targetOpportunityProvider ? ` — ${tier3Case.targetOpportunityProvider}` : ''}
           </p>
         )}
+        {tier3Case.isPaymentOverdue && (
+          // Monetization-Strategy.md §4.2e's "Gold mid-case handling": the
+          // case keeps moving either way — this is a notice, not a block.
+          // Renewals always charge the full rate (no carry-up re-discount),
+          // so this reuses the same "from Free" Payment Link every renewal
+          // does, regardless of which tier the case originally carried up
+          // from — see getTier3PaymentLink's own comment.
+          <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3">
+            <p className="text-xs font-semibold text-amber-800">Your monthly payment is overdue</p>
+            <p className="mt-1 text-xs text-amber-700">
+              We&apos;re continuing your case as normal — just pay when you&apos;re able to.
+            </p>
+            {getTier3PaymentLink(TIER3_FULL_MONTHLY_EUR) ? (
+              <a
+                href={getTier3PaymentLink(TIER3_FULL_MONTHLY_EUR)}
+                className="mt-2 inline-flex h-8 items-center justify-center rounded-full bg-amber-600 px-4 text-xs font-semibold text-white transition hover:bg-amber-700"
+              >
+                Pay €{TIER3_FULL_MONTHLY_EUR}
+              </a>
+            ) : (
+              <p className="mt-2 text-xs text-amber-700">Payment isn&apos;t set up yet — contact us via Messages.</p>
+            )}
+          </div>
+        )}
       </div>
     );
   }
 
   if (effectiveTier === 'Tier3') {
+    return null;
+  }
+
+  // The 'standalone' instance only ever shows real case status above —
+  // with no case yet, it renders nothing (TierUpgradeOptions shows Gold's
+  // idle pitch itself in that case instead — see its own comment).
+  if (placement === 'standalone') {
     return null;
   }
 
@@ -276,7 +323,7 @@ export function Tier3RequestCard({
     return (
       <TierCard
         variant="gold"
-        price={`from €${getTier3UpfrontDisplayEur(effectiveTier)}`}
+        price={`from €${getTier3MonthlyDisplayEur(effectiveTier)}`}
         bullets={GOLD_BULLETS}
         href="/plans/tier-3"
         fixedWidth

@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   deleteMyIntakePhoto,
   fetchMyIntake,
   fetchMyIntakePhotoUrl,
+  generateMyIntakeSummary,
   saveMyIntake,
   submitMyIntake,
   uploadMyIntakePhoto,
@@ -14,6 +16,7 @@ import { assessmentAnswersFromProfileSnapshot, buildProfileSnapshot } from '@/li
 import {
   ASSESSMENT_QUESTION_DEFINITIONS,
   createDefaultAssessmentAnswers,
+  LanguageCertificateStatus,
   type AssessmentAnswers,
   type AssessmentAnswerValue,
   type AssessmentQuestionDefinition,
@@ -22,6 +25,8 @@ import {
 import { CollapsibleSection } from '@/components/collapsible-section';
 import { SearchableSelect } from '@/components/assessment/SearchableSelect';
 import type { SearchableSelectOption } from '@/components/assessment/SearchableSelect';
+import { MultiSelectDropdown } from '@/components/assessment/MultiSelectDropdown';
+import type { MultiSelectDropdownOption } from '@/components/assessment/MultiSelectDropdown';
 import type { Account } from '@/lib/contracts/account';
 import type { ProfileSnapshot } from '@/lib/contracts/leads';
 import type {
@@ -89,11 +94,22 @@ function ProfileField({
   value,
   onChange,
   verifiedInfo,
+  referenceNote,
 }: {
   definition: AssessmentQuestionDefinition<AssessmentQuestionId>;
   value: AssessmentAnswerValue;
   onChange: (value: AssessmentAnswerValue) => void;
   verifiedInfo?: VerifiedFieldInfo | null;
+  // A plain informational fact from a document — deliberately NOT a
+  // confirmed/diverges badge like verifiedInfo above (added 2026-11-30 for
+  // Country specifically: a passport only proves nationality/citizenship,
+  // never "where you currently live," which is what this question actually
+  // asks — someone can legitimately hold a different passport nationality
+  // than their country of residence. Claiming this field is "✓ Verified"
+  // from a passport would confirm a different fact than the one asked, so
+  // it's surfaced as a neutral reference note instead, never a match/
+  // mismatch judgment).
+  referenceNote?: string | null;
 }) {
   return (
     <div>
@@ -108,39 +124,12 @@ function ProfileField({
           />
         </div>
       ) : definition.multiSelect ? (
-        <div className="mt-1 flex flex-wrap gap-2">
-          {definition.options?.map((option) => {
-            const selectedValues = Array.isArray(value) ? (value as string[]) : [];
-            const optionValue = option.value as string;
-            const selected = selectedValues.includes(optionValue);
-            return (
-              <button
-                key={optionValue}
-                type="button"
-                onClick={() => {
-                  const exclusiveValue = definition.exclusiveOptionValue as string | undefined;
-                  const isExclusive = optionValue === exclusiveValue;
-                  let next: string[];
-                  if (isExclusive) {
-                    next = selected ? [] : [optionValue];
-                  } else if (selected) {
-                    next = selectedValues.filter((v) => v !== optionValue);
-                  } else {
-                    next = [...selectedValues.filter((v) => v !== exclusiveValue), optionValue];
-                  }
-                  onChange(next);
-                }}
-                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                  selected
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
+        <MultiSelectDropdown
+          options={(definition.options ?? []) as MultiSelectDropdownOption[]}
+          selectedValues={Array.isArray(value) ? (value as string[]) : []}
+          onChange={onChange}
+          exclusiveValue={definition.exclusiveOptionValue as string | undefined}
+        />
       ) : (
         <select
           value={typeof value === 'string' ? value : ''}
@@ -159,18 +148,20 @@ function ProfileField({
       )}
       {verifiedInfo && !verifiedInfo.diverges && (
         <p className="mt-1 text-[11px] font-semibold text-emerald-700">
-          ✓ Confirmed as {verifiedInfo.label} from a document
+          ✓ {verifiedInfo.confirmedMessage ?? `Confirmed as ${verifiedInfo.label} from a document`}
         </p>
       )}
       {verifiedInfo && verifiedInfo.diverges && (
         <p className="mt-1 text-xs font-semibold text-amber-700">
-          {verifiedInfo.affectsMatching && !verifiedInfo.canUpdateViaNewDocument
-            ? `An approved document confirmed "${verifiedInfo.label}" — matching still uses that, not what you just entered here. If this is a deliberate change (a different path you're now pursuing), let us know via Messages so we can take a look.`
-            : verifiedInfo.affectsMatching
-              ? `An approved document confirmed "${verifiedInfo.label}" — matching still uses that, not what you just entered here. If you've genuinely improved since (e.g. a new certificate or a finished qualification), upload the updated document and we'll update this once it's approved.`
-              : `An approved document confirmed "${verifiedInfo.label}" — this doesn't affect matching, just shown for reference. If it's changed since (e.g. a renewed passport), upload the updated document to keep this current.`}
+          {verifiedInfo.unconfirmedMessage ??
+            (verifiedInfo.affectsMatching && !verifiedInfo.canUpdateViaNewDocument
+              ? `An approved document confirmed "${verifiedInfo.label}" — matching still uses that, not what you just entered here. If this is a deliberate change (a different path you're now pursuing), let us know via Messages so we can take a look.`
+              : verifiedInfo.affectsMatching
+                ? `An approved document confirmed "${verifiedInfo.label}" — matching still uses that, not what you just entered here. If you've genuinely improved since (e.g. a new certificate or a finished qualification), upload the updated document and we'll update this once it's approved.`
+                : `An approved document confirmed "${verifiedInfo.label}" — this doesn't affect matching, just shown for reference. If it's changed since (e.g. a renewed passport), upload the updated document to keep this current.`)}
         </p>
       )}
+      {referenceNote && <p className="mt-1 text-[11px] text-slate-500">{referenceNote}</p>}
     </div>
   );
 }
@@ -202,6 +193,14 @@ interface VerifiedFieldInfo {
   diverges: boolean;
   affectsMatching: boolean;
   canUpdateViaNewDocument: boolean;
+  // languageCertificate (added 2026-11-30) doesn't fit the label-equality
+  // shape the other fields use — self-report is a 4-way enum (which
+  // language(s)), but the only thing a document can actually confirm is a
+  // boolean (VerifiedHasCertifiedLanguageProof: does ANY approved
+  // certificate exist). These override the generic interpolated text with
+  // wording that matches what was actually confirmed/not confirmed.
+  confirmedMessage?: string;
+  unconfirmedMessage?: string;
 }
 
 // Backend enums arrive as PascalCase member names (JsonStringEnumConverter)
@@ -559,7 +558,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
   // lint config flags reading a ref's `.current` during render (it bypasses
   // React's re-render guarantees), and `isDirty` below is computed during
   // render on every keystroke anyway, so a ref bought nothing here.
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'success' | 'error' | 'blocked'>('idle');
   const [saveDetail, setSaveDetail] = useState<string | null>(null);
   const [initialSnapshot, setInitialSnapshot] = useState<string | null>(null);
   // Tracked separately from initialSnapshot above (added 2026-11-08) so a
@@ -568,25 +567,41 @@ export function EditableProfileSection({ account }: { account: Account }) {
   const [initialFormJson, setInitialFormJson] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
-  // Generalized 2026-11-08 from a Summary-only, session-only nudge into
-  // one shared banner covering the whole CV-content block (Summary,
-  // Experience, Skills, Certifications) — a changed occupation/path can
-  // make any of those read oddly, not just the summary paragraph.
-  // Initialized from the two persisted timestamps that already exist
-  // (User.ProfileUpdatedAt vs IntakeProfile.UpdatedAt) so a real reload
-  // doesn't silently clear a genuine staleness.
-  //
-  // Found live 2026-11-08: an earlier version of this set the flag the
-  // moment a "Your profile" field was *touched* (before Save), which read
-  // as "this already happened" for a selection the user hadn't committed
-  // yet — misleading, since nothing is actually saved until Save is
-  // clicked. Now only (re)computed on a successful Save/Submit, by
-  // comparing what actually changed in THAT save: true only when the
-  // profile half changed but the CV-content half didn't (i.e. you updated
-  // your occupation/level/etc. without also touching your summary,
-  // experience, skills, or certifications in that same save) — false
-  // whenever both changed together (you clearly already looked at both).
-  const [cvContentStale, setCvContentStale] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'blocked' | 'error' | 'success'>('idle');
+
+  // The "AI summary" draft button (built 2026-11-29) — gate state comes
+  // straight from the backend (tier + approved-document count + "changed
+  // since last generation", see EvaluateSummaryGateAsync) rather than being
+  // re-derived here, so the button's disabled reason always matches what
+  // the server would actually say if clicked anyway.
+  const [canGenerateSummary, setCanGenerateSummary] = useState(false);
+  const [cannotGenerateSummaryReason, setCannotGenerateSummaryReason] = useState<string | null>(null);
+  const [generatingSummary, setGeneratingSummary] = useState(false);
+  const [generateSummaryError, setGenerateSummaryError] = useState<string | null>(null);
+  // History: this started 2026-11-08 as a Summary-only, session-only
+  // nudge, then generalized the same day to a banner covering the whole
+  // CV-content block (Summary, Experience, Skills, Certifications) shown
+  // as the OUTCOME of a save (a profile-only save left the banner up,
+  // meant as a reminder to go check the CV afterward) — an even earlier
+  // version that set it live on every keystroke, before Save, was found to
+  // read as "this already happened" and was reverted the same day.
+  // Redesigned again 2026-11-27 (founder's own call): rather than silently
+  // saving and then reminding the user to go check their CV afterward,
+  // Save is now a hard block — computed fresh at the moment Save is
+  // clicked (see handleSaveAll/handleSubmit below), not tracked as its own
+  // standing piece of state anymore. If the matching profile changed but
+  // none of the CV sections did in that same attempt, the save never
+  // happens at all, and `saveStatus` flips to `'blocked'` with an
+  // explanatory message instead. Deliberately NOT "summary specifically"
+  // (the founder's first proposal) — any one of summary/experience/
+  // education/skills/hobbies counts, since a user who genuinely updated
+  // their skills list has still done the real work this gate exists to
+  // force, even if they never touched the summary paragraph itself. No
+  // bypass — the founder's explicit choice over a "save anyway" escape
+  // hatch, accepting that an edit to one profile field with truly no
+  // bearing on the CV still requires some CV touch before anything
+  // (including unrelated fields like phone number) can be saved in that
+  // same action.
 
   const reloadPhoto = () => {
     fetchMyIntakePhotoUrl()
@@ -623,13 +638,12 @@ export function EditableProfileSection({ account }: { account: Account }) {
           };
           setIntakeStatus(p.status);
           setHasPhoto(p.hasPhoto);
-          if (account.profileUpdatedAt && p.updatedAt) {
-            setCvContentStale(new Date(account.profileUpdatedAt) > new Date(p.updatedAt));
-          }
         } else {
           resolvedForm = formFromPrefill(intake.prefill);
         }
         setForm(resolvedForm);
+        setCanGenerateSummary(intake.canGenerateSummary);
+        setCannotGenerateSummaryReason(intake.cannotGenerateSummaryReason);
         // Snapshot the just-loaded values so the floating save button can
         // tell "edited" from "untouched" — see its render below.
         setInitialSnapshot(JSON.stringify({ profileAnswers: sanitizedAnswers, form: resolvedForm }));
@@ -646,6 +660,41 @@ export function EditableProfileSection({ account }: { account: Account }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Only pre-fills the textarea — never saved to the backend by itself.
+  // The user keeps full control: edit it, discard it by not saving, or
+  // just hit the normal Save action once happy. SummaryGeneratedAt (the
+  // rate-limit marker) is set server-side the moment generation succeeds,
+  // regardless of whether the result is ever saved — see that field's own
+  // comment on why.
+  const handleGenerateSummary = async () => {
+    setGeneratingSummary(true);
+    setGenerateSummaryError(null);
+    try {
+      const result = await generateMyIntakeSummary();
+      setForm((current) => (current ? { ...current, summary: result.summary } : current));
+      setCanGenerateSummary(false);
+      setCannotGenerateSummaryReason(
+        "You've already generated a summary for your current profile — update your profile or CV details, or get a new document approved, then try again."
+      );
+    } catch (err) {
+      setGenerateSummaryError(err instanceof Error ? err.message : 'Failed to generate — try again.');
+    } finally {
+      setGeneratingSummary(false);
+    }
+  };
+
+  // Shared by both save actions below (added 2026-11-27) — a profile
+  // change with no matching CV touch blocks the save outright rather than
+  // just warning about it afterward. See the `saveStatus`/`submitStatus`
+  // state declarations above for the full reasoning.
+  const isMissingRequiredCvUpdate = () => {
+    const profileChangedThisSave = JSON.stringify(profileAnswers) !== initialProfileAnswersJson;
+    const cvContentChangedThisSave = JSON.stringify(form) !== initialFormJson;
+    return profileChangedThisSave && !cvContentChangedThisSave;
+  };
+  const CV_UPDATE_REQUIRED_MESSAGE =
+    "Your profile changed, but your CV hasn't — update at least one of summary, experience, education, skills, or hobbies below, then save.";
+
   // The one save action for the whole page — matching-profile fields and
   // the CV form together, triggered only from the floating button below.
   // /matches always computes fresh on every load (MatchingEndpoints.cs's
@@ -654,19 +703,22 @@ export function EditableProfileSection({ account }: { account: Account }) {
   // matches — no separate "recalculate" step exists to call.
   const handleSaveAll = async () => {
     if (!form) return;
+
+    if (isMissingRequiredCvUpdate()) {
+      setSaveStatus('blocked');
+      setSaveDetail(CV_UPDATE_REQUIRED_MESSAGE);
+      return;
+    }
+
     setSaveStatus('saving');
     setSaveDetail(null);
     try {
-      const profileChangedThisSave = JSON.stringify(profileAnswers) !== initialProfileAnswersJson;
-      const cvContentChangedThisSave = JSON.stringify(form) !== initialFormJson;
-
       await updateMyProfile(buildProfileSnapshot(profileAnswers));
       const saved = await saveMyIntake(form);
       setIntakeStatus(saved.status);
       setInitialSnapshot(JSON.stringify({ profileAnswers, form }));
       setInitialProfileAnswersJson(JSON.stringify(profileAnswers));
       setInitialFormJson(JSON.stringify(form));
-      setCvContentStale(profileChangedThisSave && !cvContentChangedThisSave);
       setSaveStatus('success');
       setSaveDetail('Your matches are already up to date.');
       window.setTimeout(() => {
@@ -680,12 +732,17 @@ export function EditableProfileSection({ account }: { account: Account }) {
 
   const handleSubmit = async () => {
     if (!form) return;
+
+    if (isMissingRequiredCvUpdate()) {
+      setSubmitStatus('blocked');
+      setSubmitMessage(CV_UPDATE_REQUIRED_MESSAGE);
+      return;
+    }
+
     setSubmitting(true);
+    setSubmitStatus('idle');
     setSubmitMessage(null);
     try {
-      const profileChangedThisSave = JSON.stringify(profileAnswers) !== initialProfileAnswersJson;
-      const cvContentChangedThisSave = JSON.stringify(form) !== initialFormJson;
-
       await updateMyProfile(buildProfileSnapshot(profileAnswers));
       await saveMyIntake(form);
       const submitted = await submitMyIntake();
@@ -693,9 +750,10 @@ export function EditableProfileSection({ account }: { account: Account }) {
       setInitialSnapshot(JSON.stringify({ profileAnswers, form }));
       setInitialProfileAnswersJson(JSON.stringify(profileAnswers));
       setInitialFormJson(JSON.stringify(form));
-      setCvContentStale(profileChangedThisSave && !cvContentChangedThisSave);
+      setSubmitStatus('success');
       setSubmitMessage("Submitted — we'll be in touch once we've reviewed it.");
     } catch (err) {
+      setSubmitStatus('error');
       setSubmitMessage(err instanceof Error ? err.message : 'Failed to submit — try again.');
     } finally {
       setSubmitting(false);
@@ -720,6 +778,31 @@ export function EditableProfileSection({ account }: { account: Account }) {
   } satisfies ProfileSnapshot);
 
   function verifiedFieldInfo(questionId: AssessmentQuestionId): VerifiedFieldInfo | null {
+    // languageCertificate: only meaningful once the self-report actually
+    // claims some certified proof — "Not yet" has nothing to confirm or
+    // diverge from. VerifiedHasCertifiedLanguageProof is additive (an OR,
+    // never an override, see its own backend comment), so matching already
+    // benefits from either side being true — this badge is purely about
+    // telling the user whether their claim is backed by an approved
+    // document yet, not about which value "wins."
+    if (questionId === 'languageCertificate') {
+      const selfReportedValue = profileAnswers.languageCertificate;
+      const claimsProof =
+        typeof selfReportedValue === 'string' && selfReportedValue !== LanguageCertificateStatus.None;
+      if (!claimsProof) return null;
+
+      const diverges = !account.verifiedHasCertifiedLanguageProof;
+      return {
+        label: 'certified language proof',
+        diverges,
+        affectsMatching: true,
+        canUpdateViaNewDocument: true,
+        confirmedMessage: 'Confirmed by an approved language certificate document.',
+        unconfirmedMessage:
+          "You've marked this as certified, but no approved language certificate document confirms it yet — upload one (e.g. Goethe-Zertifikat, telc, IELTS, TOEFL) to confirm this.",
+      };
+    }
+
     if (!VERIFIABLE_QUESTION_IDS.includes(questionId)) return null;
     const isVerified =
       (questionId === 'highestEducation' && account.verifiedHighestEducation !== null) ||
@@ -779,7 +862,9 @@ export function EditableProfileSection({ account }: { account: Account }) {
       ? 'bg-emerald-500 shadow-emerald-900/30 hover:bg-emerald-600'
       : saveStatus === 'error'
         ? 'bg-red-600 shadow-red-900/30 hover:bg-red-700'
-        : 'bg-blue-600 shadow-blue-900/30 hover:bg-blue-700';
+        : saveStatus === 'blocked'
+          ? 'bg-amber-500 shadow-amber-900/30 hover:bg-amber-600'
+          : 'bg-blue-600 shadow-blue-900/30 hover:bg-blue-700';
 
   const saveButtonLabel =
     saveStatus === 'saving'
@@ -788,60 +873,59 @@ export function EditableProfileSection({ account }: { account: Account }) {
         ? 'Saved successfully'
         : saveStatus === 'error'
           ? 'Failed to save'
-          : 'Save changes';
+          : saveStatus === 'blocked'
+            ? "Can't save yet"
+            : 'Save changes';
+
+  const saveDetailClass =
+    saveStatus === 'blocked'
+      ? 'text-amber-700'
+      : saveStatus === 'error'
+        ? 'text-red-600'
+        : saveStatus === 'success'
+          ? 'text-emerald-700'
+          : 'text-slate-500';
 
   return (
     <div className="space-y-4">
       {/* Found live 2026-11-01: the "where do I save" complaint repeated
           across sections (Your profile, then Contact details) once each
           only had its own one-off Save button — the founder's explicit
-          ask was one button for every update on the page, not several.
-          This floating button (mirroring SiteNav's FloatingContactButton
-          fixed-position pattern, opposite corner so the two never overlap)
-          is now the only save action anywhere on the page besides the
-          distinct "Save & submit CV for review" action at the bottom —
-          hidden until something's actually been edited, then blue while
-          there's something to save, green on a successful save (fading
-          back to hidden after a couple seconds, since there's nothing left
-          unsaved), red with the real error message if the save fails. */}
-      {/* A real DaisyUI toast (not a hand-rolled fixed div — see
-          novira-ui-patterns) so it survives scrolling anywhere on this
-          (long) page without needing its own manual coordinates — found
-          live 2026-11-08: the first version was placed inline at the top
-          of "Your profile," which only helped if the user happened to
-          still be scrolled there. toast-bottom/toast-center deliberately
-          avoids both corners already claimed on this page (Save button at
-          bottom-5 left-5, SiteNav's FloatingContactButton at bottom-5
-          right-5 — see novira-ui-patterns's position map). Amber, not red
-          — this is a reminder to double-check something, not a failure
-          (see that skill's color-semantics table). Only ever becomes true
-          as the OUTCOME of a Save (handleSaveAll/handleSubmit's
-          profileChangedThisSave && !cvContentChangedThisSave), never while
-          just clicking through options before committing — an earlier
-          version set it on every field onChange, which read as "this
-          already happened" for a selection nothing had actually saved
-          yet. */}
-      {cvContentStale && (
-        <div className="toast toast-bottom toast-center z-40">
-          <div
-            role="alert"
-            className="max-w-xs rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800 shadow-lg"
-          >
-            Your profile changed — review your summary, experience, skills, and certifications below before
-            relying on this CV.
+          ask was one button for every update on the page, not several —
+          so this is the only save action anywhere on the page besides the
+          distinct "Save & submit CV for review" action at the bottom.
+          Redesigned 2026-11-27 (founder's own call, replacing the earlier
+          small floating pill at bottom-5 left-5 plus a separate DaisyUI
+          toast for the staleness reminder) into one full-width bar fixed
+          to the bottom of the screen, carrying both the button AND its own
+          status message inline (no more hover-only tooltip for the error
+          detail, and no more separate toast now that the CV-update check
+          is enforced before saving instead of warned about after — see
+          handleSaveAll/handleSubmit above). Hidden until something's
+          actually been edited, then blue while there's something to save,
+          green on a successful save (fading back to hidden after a couple
+          seconds), red on a real failure, amber when blocked pending a CV
+          update. `z-30` — one notch below SiteNav's FloatingContactButton
+          (`z-40`, bottom-5 right-5) and the sticky nav itself (`z-50`), so
+          the FAB always floats visually above this bar rather than fighting
+          it for stacking order; the bar's own content reserves extra right
+          padding (`pr-20`/`sm:pr-24`) so the Save button itself never sits
+          directly under the FAB's own footprint — verified live, not
+          guessed (see CLAUDE.md). */}
+      {showSaveButton && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] backdrop-blur-sm">
+          <div className="mx-auto flex w-full max-w-2xl flex-col items-stretch gap-2 px-4 py-3 pr-20 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:pr-24">
+            {saveDetail && <p className={`text-xs font-medium ${saveDetailClass}`}>{saveDetail}</p>}
+            <button
+              type="button"
+              onClick={handleSaveAll}
+              disabled={saveStatus === 'saving' || submitting}
+              className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg transition disabled:cursor-not-allowed disabled:opacity-70 sm:ml-auto ${saveButtonClass}`}
+            >
+              {saveButtonLabel}
+            </button>
           </div>
         </div>
-      )}
-      {showSaveButton && (
-        <button
-          type="button"
-          onClick={handleSaveAll}
-          disabled={saveStatus === 'saving' || submitting}
-          title={saveStatus === 'error' ? (saveDetail ?? undefined) : undefined}
-          className={`fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg transition disabled:cursor-not-allowed disabled:opacity-70 ${saveButtonClass}`}
-        >
-          {saveButtonLabel}
-        </button>
       )}
 
       <section className="rounded-3xl border border-slate-200 bg-white p-5">
@@ -889,6 +973,11 @@ export function EditableProfileSection({ account }: { account: Account }) {
                   value={profileAnswers[definition.id]}
                   onChange={(value) => setProfileAnswers({ ...profileAnswers, [definition.id]: value })}
                   verifiedInfo={verifiedFieldInfo(definition.id)}
+                  referenceNote={
+                    definition.id === 'country' && account.verifiedNationality
+                      ? `Passport confirms nationality: ${account.verifiedNationality}.`
+                      : null
+                  }
                 />
               </div>
             );
@@ -942,16 +1031,18 @@ export function EditableProfileSection({ account }: { account: Account }) {
           <div>
             <h2 className="text-sm font-semibold text-slate-900">Summary</h2>
             <p className="mt-1 text-xs text-slate-500">
-              A few lines about yourself — optional, we can also draft this for you later.
+              A few lines about yourself — optional, write your own or have AI draft one from your
+              verified profile.
             </p>
           </div>
           <button
             type="button"
-            disabled
-            title="Coming soon"
-            className="shrink-0 cursor-not-allowed rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-400"
+            disabled={!canGenerateSummary || generatingSummary}
+            title={!canGenerateSummary ? (cannotGenerateSummaryReason ?? undefined) : undefined}
+            onClick={handleGenerateSummary}
+            className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 disabled:hover:bg-slate-50"
           >
-            AI summary
+            {generatingSummary ? 'Generating…' : 'AI summary'}
           </button>
         </div>
         <textarea
@@ -960,6 +1051,14 @@ export function EditableProfileSection({ account }: { account: Account }) {
           rows={3}
           className={`mt-3 ${inputClass}`}
         />
+        {generateSummaryError ? (
+          <p className="mt-1.5 text-[11px] text-red-600">{generateSummaryError}</p>
+        ) : (
+          !canGenerateSummary &&
+          cannotGenerateSummaryReason && (
+            <p className="mt-1.5 text-[11px] text-slate-400">{cannotGenerateSummaryReason}</p>
+          )
+        )}
       </section>
 
       {/* These four collapse by default now (found live 2026-11-09) — with
@@ -1094,29 +1193,67 @@ export function EditableProfileSection({ account }: { account: Account }) {
       </CollapsibleSection>
 
       <section className="rounded-3xl border border-slate-200 bg-white p-5">
-        {/* Clarifying line added 2026-11-09 (tier-journey study) — this
-          button's label only names the CV, but handleSubmit also saves
-          "Your profile" above in the same action. That's correct and
-          intentional (the floating Save button already does the same
-          combined save, just without submitting) — the gap was purely
-          that a user reading just the button label had no way to know
-          their matching-profile answers were part of it too. */}
-        <p className="text-xs text-slate-500">
-          Submits your CV content below for a human review. Your profile answers above are saved
-          in the same action, but aren&apos;t part of what gets reviewed here — they&apos;re what
-          your matches are based on.
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={saveStatus === 'saving' || submitting}
-            className="rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {submitting ? 'Submitting…' : 'Save & submit CV for review'}
-          </button>
-          {submitMessage && <p className="text-xs text-slate-500">{submitMessage}</p>}
-        </div>
+        {account.effectiveTier === 'Tier2' || account.effectiveTier === 'Tier3' ? (
+          <>
+            {/* Clarifying line added 2026-11-09 (tier-journey study) — this
+              button's label only names the CV, but handleSubmit also saves
+              "Your profile" above in the same action. That's correct and
+              intentional (the floating Save button already does the same
+              combined save, just without submitting) — the gap was purely
+              that a user reading just the button label had no way to know
+              their matching-profile answers were part of it too. */}
+            <p className="text-xs text-slate-500">
+              Submits your CV content below for a human review. Your profile answers above are
+              saved in the same action, but aren&apos;t part of what gets reviewed here — they&apos;re
+              what your matches are based on.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={saveStatus === 'saving' || submitting}
+                className="rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {submitting ? 'Submitting…' : 'Save & submit CV for review'}
+              </button>
+              {submitMessage && (
+                <p
+                  className={`text-xs font-medium ${
+                    submitStatus === 'blocked'
+                      ? 'text-amber-700'
+                      : submitStatus === 'error'
+                        ? 'text-red-600'
+                        : 'text-slate-500'
+                  }`}
+                >
+                  {submitMessage}
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          // Gated to Tier2+ 2026-11-29 (founder's own call) — server-side
+          // gated too (IntakeEndpoints.cs's /submit), this is just the UI
+          // half, same "hide the action, don't show it disabled" pattern
+          // CvRequestAction (matches/page.tsx) already uses for its own
+          // Tier2+ action. An unbounded free-tier human-CV-review queue
+          // doesn't scale, and Silver/Tier2's own pricing already lists
+          // "CV & cover letter per application" as a paid deliverable —
+          // this was quietly giving that away for free to anyone signed in.
+          <>
+            <p className="text-xs text-slate-500">
+              A real human review of your CV content (summary, experience, education, skills,
+              hobbies) is part of Tier 2 — upgrade to have our team actually read through it and
+              help you get it ready.
+            </p>
+            <Link
+              href="/plans/tier-2"
+              className="mt-3 inline-flex items-center justify-center rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+            >
+              Upgrade to Tier 2
+            </Link>
+          </>
+        )}
       </section>
     </div>
   );

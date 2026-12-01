@@ -156,7 +156,12 @@ public class User
     // Denied (legitimate but insufficient, invites a reupload). Blocks
     // further self-service document uploads (see DocumentsEndpoints) until
     // an admin manually clears it — there is deliberately no self-service
-    // unflag path yet.
+    // unflag path. An admin clears it by reverting the offending document
+    // back to PendingReview (PATCH /admin/users/{userId}/documents/{id}
+    // with status PendingReview, built 2026-11-29) — this re-derives
+    // FraudFlagged from every other document still on file, same
+    // full-re-derivation discipline as RecomputeVerifiedData, rather than
+    // blindly clearing a flag a different document still legitimately earns.
     public bool FraudFlagged { get; set; }
     public DateTime? FraudFlaggedAt { get; set; }
     public string? FraudFlagNote { get; set; }

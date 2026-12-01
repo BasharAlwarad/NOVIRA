@@ -24,6 +24,13 @@ public record PathCount(string Path, int Count);
 
 public record MatchesResponse(
     string EffectiveTier,
+    DateTime? TierExpiresAt,
+    // Phase 5 — see AccountResponse.LapsedTier's own comment; added here
+    // too so /matches (where a Tier1/2 user actually spends their time)
+    // can show the same "your access just lapsed" reminder, not just
+    // /account.
+    string? LapsedTier,
+    DateTime? LapsedTierExpiresAt,
     List<MatchResult> Matches,
     int BlurredCount,
     List<StateCount> StateBreakdown,
@@ -87,6 +94,13 @@ public static class MatchingEndpoints
 
             var purchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
             var effectiveTier = EffectiveTierCalculator.Compute(purchases);
+            // Phase 5 (Monetization-Strategy.md §4.2e's in-app expiry
+            // reminder) — /matches is where a Tier1/2 user actually spends
+            // their time, unlike /account, so the expiry banner needs to be
+            // computable here too, not just on /account (same data
+            // AccountEndpoints.cs's GET /account already returns).
+            var tierExpiresAt = EffectiveTierCalculator.ComputeExpiresAt(purchases, effectiveTier);
+            var lapsedTier = EffectiveTierCalculator.ComputeLapsedTier(purchases, effectiveTier);
 
             // Computed from the FULL match list, before any blur truncation
             // — an aggregate count per state is safe to send in full even to
@@ -127,10 +141,14 @@ public static class MatchingEndpoints
                     .Select(g => g.First())
                     .ToList();
                 var blurredCount = matches.Count - visible.Count;
-                return Results.Ok(new MatchesResponse(effectiveTier.ToString(), visible, blurredCount, stateBreakdown, pathBreakdown));
+                return Results.Ok(new MatchesResponse(
+                    effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
+                    visible, blurredCount, stateBreakdown, pathBreakdown));
             }
 
-            return Results.Ok(new MatchesResponse(effectiveTier.ToString(), matches, 0, stateBreakdown, pathBreakdown));
+            return Results.Ok(new MatchesResponse(
+                effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
+                matches, 0, stateBreakdown, pathBreakdown));
         });
     }
 }

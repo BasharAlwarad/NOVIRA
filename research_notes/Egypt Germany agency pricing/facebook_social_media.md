@@ -1,0 +1,84 @@
+# Facebook/Social Media Advertising of Germany Emigration Services to Egyptians/MENA
+
+**Overall finding, stated plainly up front:** Across roughly 18 web searches and page fetches (varied Arabic, English, and German phrasings; `site:facebook.com` restrictions; `site:youtube.com` restrictions; direct fetches of promising articles), I was **not able to find a single identifiable Facebook page, group, or post that (a) specifically advertises Germany-bound Ausbildung/university/job-placement services to Egyptians/MENA users AND (b) states a real, specific price**. Google/Bing-indexed Facebook content on this exact topic appears to be very thin or not indexed at all — search engines returned almost no `facebook.com` results for any of the query variants tried, Germany-specific or not. What follows is organized around the four key questions, with the adjacent, verifiable findings I did turn up (general Egypt-to-Europe job-scam pricing patterns, the legal fee cap for German Ausbildung placement, and official warnings) clearly flagged as adjacent, not as direct answers.
+
+## What Facebook pages/groups in Arabic or English market these services to an Egyptian/MENA audience?
+
+### Takeaway
+No specific Facebook page or group name could be identified through search-engine indexing. Search engines (Google/Bing, as surfaced through the search tool used) returned essentially zero `facebook.com` results for any Arabic or English phrasing tried ("اوسبيلدونج ألمانيا مصر," "استقدام ألمانيا مصر," "Ausbildung Germany Egypt Facebook," "دراسة في ألمانيا مصر," etc.) — results were dominated by unrelated commercial/consultancy sites, German government/embassy PDFs, and news coverage of adjacent (non-Germany) job scams. One real operator, GoAusbildung (goausbildung.com), was found to publish Egypt-targeted content, but no Facebook presence or pricing for it was surfaced.
+
+### Cited Findings
+- A `site:facebook.com` search for Arabic Ausbildung/Germany terms returned zero Facebook results; all hits were from studyshoot.com, an Arabic-language general-information site about Ausbildung occupations, not a Facebook page and not pricing content — [studyshoot.com Ausbildung pages](https://studyshoot.com/en/_/ausbildung-in-deutschland)
+- GoAusbildung, a real content operator that publishes Egypt-targeted material (e.g., a blog post titled "From Cairo to Berlin: Egypt's Engineering Students Earning €3,500+ in Ausbildung," dated May 17 2025), was found via search, but no fee/package page or Facebook link was surfaced for it in these results — [GoAusbildung blog](https://goausbildung.com/blog/from-cairo-to-berlin-egypts-engineering-students-earning-3500-in-ausbildung)
+- Searches for Facebook *group* names specifically (e.g., "مجموعة فيسبوك اوسبيلدونج مصر المانيا") returned only official/NGO programs (AHK Egypt's "Vocational College" project with Goethe-Institut and Germany's Federal Employment Agency/ZAV; the GIZ/ZAV "THAMM Plus" program for Egypt/Morocco/Tunisia craft-sector placements), none of which are Facebook pages or paid private agencies — [AHK Egypt Vocational College](https://aegypten.ahk.de/en/services/vocational-college-egypt), [THAMM Plus](https://www.arbeitsagentur.de/vor-ort/zav/projects-programs/crafts-technology-construction/thamm-plus/technik-arab)
+- A search combining "عمل في ألمانيا" + "فيسبوك" + "نصب" (Germany jobs + Facebook + scam) surfaced only non-Germany-specific coverage of Facebook/X-advertised fake job offers to Europe generally (see next sections) — no Germany-named instance was found — [Sky News Arabia](https://www.skynewsarabia.com/varieties/1789653-براتب-ألف-دولار-وراء-إعلانات-وظائف-للمصريين-أوروبا؟)
+
+### Inferences
+- The absence of indexed results is most likely explained by Facebook's own indexing/login-wall behavior (pages, groups, and especially comments are frequently not crawlable by general search engines) rather than genuine absence of such pages — this is a search-engine visibility gap, not proof that no such pages exist. Direct, logged-in Facebook search (not available to this research pass) would likely be needed to find them.
+- The real, named operators that do appear in search results for this space (GoAusbildung, studyshoot.com) lean toward being content/SEO/affiliate sites rather than transparent fee-charging agencies — none displayed a visible price list in what was fetched.
+
+### Gaps
+- Could not identify any specific Facebook page or group by name, follower count, or URL. A logged-in Facebook search (via Facebook's own search, Ads Library, or Meta Ad Library) would be the appropriate next tool, which was not accessible to this research pass.
+- Could not determine whether GoAusbildung, studyshoot.com, or other Egypt-facing Ausbildung content sites operate or are linked to any Facebook advertising presence.
+
+## What prices, packages, or fee tiers do they mention in posts, pinned posts, comments, or reviews?
+
+### Takeaway
+No Germany-specific agency price, package, or fee tier was found anywhere in this research pass — neither on a Facebook page, nor on a linked landing page, nor in secondary (news/YouTube) coverage. The only concrete private-sector fee figures found relate to **non-Germany** European job-placement scams (Ukraine, Georgia, Romania, Bosnia), which are documented below as the closest available proxy, explicitly flagged as not Germany-specific.
+
+### Cited Findings
+- (Non-Germany proxy) One Egyptian job-seeker was told a work contract to "Europe" cost about **140,000 EGP (≈$2,750)**, with medical-exam costs paid separately by the applicant on top; the advertised salary was $1,000/month, making the fee roughly equal to three months' advertised salary — [Sky News Arabia](https://www.skynewsarabia.com/varieties/1789653-براتب-ألف-دولار-وراء-إعلانات-وظائف-للمصريين-أوروبا؟)
+- (Non-Germany proxy) A separate victim, Omar El-Desouky, was asked for **$3,000** for a contract to Ukraine/Georgia (farm work) — [Sky News Arabia](https://www.skynewsarabia.com/varieties/1789653-براتب-ألف-دولار-وراء-إعلانات-وظائف-للمصريين-أوروبا؟)
+- Germany's own legal framework caps what a private placement agency may charge at all: under German Social Code Book III (SGB III) §296, pure placement/mediation services may cost **at most €2,000**; under §296a, for placement specifically *into an Ausbildung (training position)*, fees may only be charged to the **employer**, never to the trainee/applicant, and **advance payments are not permitted** — [Make it in Germany, cited via search synthesis of official German vocational-placement rules](https://www.make-it-in-germany.com/en/working-in-germany/looking-for-a-job/application/recruitment-agencies)
+- A government-run, fee-free alternative exists and is being actively promoted in Egypt: the Egyptian-German Centre for Jobs, Migration and Reintegration (EGC), a partnership between Egypt's Ministry of State for Migration and GIZ, offers free registration/consultation for Germany work/Ausbildung migration steps — [EGC registration context via search synthesis](https://www.goethe.de/ins/eg/ar/spr/lid.html)
+- THAMM Plus (GIZ + Germany's Federal Employment Agency/ZAV), targeting Egypt, Morocco, and Tunisia for craft-sector (mechatronics, electrical, metal, construction) placements, explicitly states recruitment and placement of trainees in the origin country is fee-free during the 2025–2027 project period; the only costs borne by the applicant are travel-related (visa fee ~€75, travel costs ~€800, and optional further German-language study to B2 ~€2,500 if needed) — [GIZ THAMM Plus factsheet](https://www.giz.de/en/downloads/giz2025-en-factsheet-arbeiten-in-aegypten.pdf)
+- No Facebook post, comment, or landing page anywhere in these results stated a specific Germany-targeted agency price (e.g., "€X for our Ausbildung placement package").
+
+### Inferences
+- Given SGB III's legal cap and prohibition on charging trainees directly for Ausbildung placement, **any private actor charging an Egyptian applicant a fee for Ausbildung placement specifically would likely be operating outside/in violation of German law** if the placement is formally "into an Ausbildung" — this is a legally relevant data point for NOVIRA's own Tier-pricing/legal reasoning (flagged for `Legal.md`/SGB III cross-reference, consistent with the existing open "SGB III fee-structure question" already tracked in NOVIRA's `Legal.md`).
+- The complete absence of any discoverable real price for a Germany-specific private agency — despite genuinely extensive searching — suggests either (a) such pricing is kept off public/indexed content deliberately (sent only in DMs/private groups after initial contact, a known lead-gen pattern), or (b) the Germany-specific version of this market is smaller/less densely advertised on Facebook than the general "jobs in Europe/Gulf" scam market, which does have well-documented public pricing.
+
+### Gaps
+- No Germany-specific private-agency price point (Ausbildung, university placement, or job placement) was found anywhere — this is the central gap relative to the assignment's objective.
+- Could not determine typical "package" tiers (e.g., "basic," "premium," "VIP") that such agencies might advertise, since none were found.
+
+## Do any explicitly describe a "pay part now, pay the rest when you succeed/get visa/get accepted" model? What are the actual numbers?
+
+### Takeaway
+No Germany-specific source describing an explicit two-stage "upfront + success fee" structure was found. One clear, concrete example of exactly this structure exists in the adjacent (non-Germany) Egypt-to-Europe job-placement-scam space, which is the closest real-world proxy found.
+
+### Cited Findings
+- A victim recruited for farm work in Ukraine and Georgia was asked for **$3,000 total, with half paid upfront and the other half due at contract notarization at the Georgian embassy** — an explicit two-stage ("pay part now, pay the rest at the next milestone") fee structure, though the milestone is contract notarization, not "success"/placement completion, and the destination is not Germany — [Sky News Arabia](https://www.skynewsarabia.com/varieties/1789653-براتب-ألف-دولار-وراء-إعلانات-وظائف-للمصريين-أوروبا؟)
+- No other source — German-language, Arabic, or English — described a staged-fee structure with actual numbers for any Germany-bound service (study, Ausbildung, or job placement).
+- UK's Report Fraud service (not Egypt/Germany-specific, but describing the general pattern this question asks about) describes the same staged-fee mechanic as a recognized scam pattern: pay an initial fee (e.g., visa administration), then get told about a second fee (e.g., accommodation deposit) — consistent in shape with NOVIRA's own Tier 3 "upfront + success fee" model, but described here purely as a fraud red flag, with no specific agency or numbers tied to Germany — [Report Fraud UK](https://www.reportfraud.police.uk/recruitment-scams/)
+
+### Inferences
+- The one concrete two-stage example found (Ukraine/Georgia, 50%/50% split, triggered by a document milestone rather than a success/outcome milestone) is structurally different from NOVIRA's own Tier 3 model (fixed upfront fee + success fee triggered by actual placement outcome) — it's a useful cautionary data point (illustrating this general shape is already used by illegitimate operators and is a package deal to Egyptian consumers) but not strong direct market-pricing evidence for what a *legitimate* Germany-specific two-stage service should charge.
+- Given no legitimate, Germany-specific, publicly-priced "upfront + success fee" competitor was found, NOVIRA's Tier 3 pricing (€500 upfront + €1,000 success, per `Monetization-Strategy.md`) currently has no discoverable social-media-advertised real-world comparable in this exact channel to benchmark against — this should be treated as a gap, not as implicit validation that the pricing is right or wrong.
+
+### Gaps
+- No Germany-specific two-stage fee structure with real numbers was found anywhere in this research pass.
+- Could not determine whether any Egypt-based agency markets a Germany-specific "pay now / pay on success" package at all, legitimately or fraudulently.
+
+## What do comments on these posts say — complaints about being scammed, or testimonials about successful/fairly-priced placements?
+
+### Takeaway
+No actual Facebook post comments were accessible (consistent with the near-total absence of indexed Facebook content noted above). However, secondary news coverage (not Facebook comments themselves, but describing the same social-media-advertised scam pattern) provides real victim quotes and official statements — all for non-Germany destinations — plus clear statements that Egypt's Ministry of Labour and Interior Ministry are actively shutting down fraudulent "jobs abroad" operations advertised on social media.
+
+### Cited Findings
+- Victim quote (Ukraine/Georgia case): "طلبوا مني 3 آلاف دولار مقابل العقد" ("They asked me for 3,000 dollars for the contract") — Omar El-Desouky — [Sky News Arabia](https://www.skynewsarabia.com/varieties/1789653-براتب-ألف-دولار-وراء-إعلانات-وظائف-للمصريين-أوروبا؟)
+- Same case: after an applicant paid 50,000 EGP, "the men closed their phones and disappeared online" — a non-delivery complaint pattern — [Sky News Arabia](https://www.skynewsarabia.com/varieties/1789653-براتب-ألف-دولار-وراء-إعلانات-وظائف-للمصريين-أوروبا؟)
+- Mahmoud Reda (Chamber of Tourism and Travel Agencies, Egypt) stated that some such social-media job offers are genuine while others are "misleading and aimed at fraud," and that social-media scams/fake contracts are a main driver of public distrust toward legitimate travel/placement companies — [Sky News Arabia](https://www.skynewsarabia.com/varieties/1789653-براتب-ألف-دولار-وراء-إعلانات-وظائف-للمصريين-أوروبا؟)
+- Egypt's Interior Ministry reportedly shut down at least 20 fake companies/offices offering fictitious overseas jobs since the start of 2025 (as reported by the article, not a direct quote) — [Sky News Arabia](https://www.skynewsarabia.com/varieties/1789653-براتب-ألف-دولار-وراء-إعلانات-وظائف-للمصريين-أوروبا؟)
+- A separate Masrawy report describes Facebook ads from companies claiming to send young Egyptians abroad for jobs that turned out fake; one case described people sent to Turkey on 30-day visitor visas with no real job waiting — [Masrawy, via search synthesis](https://www.masrawy.com/news/news_egypt/details/2024/11/14/2675208)
+- Egypt's Ministry of Labour (Minister Mohamed Gebran; Heba Ahmed, Director General of Employment Operations) publicly stated the Ministry's own overseas-job channels are free, involve no intermediaries, and charge no fees — implicitly framing any fee-charging "agency" for overseas jobs as suspect — [Masrawy, Feb 21 2025](https://www.masrawy.com/news/news_egypt/details/2025/2/21/2731248)
+- Egypt's Cabinet media center stated it would pursue legal action against promoters of fake job ads and urged job seekers to use official channels, not unlicensed intermediaries or social media platforms — [Elwatan News](https://elwatannews.com/news/details/8321928)
+
+### Inferences
+- The consistent official-Egyptian-government framing across multiple sources (Ministry of Labour, Cabinet media center, Interior Ministry enforcement actions) is that **any fee-charging intermediary for overseas job placement advertised on social media is treated as a priori suspect by the Egyptian state**, regardless of destination country. This is a relevant signal for NOVIRA: even a legitimate paid service in this exact positioning ("help getting a job/placement abroad," advertised digitally) sits in a space Egyptian authorities are actively primed to treat skeptically, which supports NOVIRA's own existing legal caution (`Legal.md`) around the Tier 3 "apply on behalf of" boundary.
+- No positive, fairly-priced testimonial was found anywhere in this pass, for Germany or otherwise — the available public discourse on this topic (as surfaced by search engines) skews entirely toward warnings and complaints, not reviews of satisfied customers. This may reflect either a real scarcity of legitimate paid intermediaries in this space, or simply that satisfied-customer content doesn't surface in search results the way scam-warning news coverage does.
+
+### Gaps
+- No actual Facebook comment threads were retrievable (login-walled, not indexed) — all testimonial/complaint content found is secondhand, from news articles describing the broader Egypt-to-abroad job-scam pattern, not comments on a specific identified Germany-focused page or post.
+- No positive/successful-placement testimonial of any kind (Germany or otherwise) was found in this research pass.
+- Could not confirm or deny whether the ~20 fraudulent companies shut down by Egypt's Interior Ministry since early 2025 included any that specifically targeted Germany/Ausbildung.

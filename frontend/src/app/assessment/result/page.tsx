@@ -7,7 +7,6 @@ import { EligibilityChecklist } from '@/components/assessment/EligibilityCheckli
 import { PathFitChart } from '@/components/assessment/PathFitChart';
 import { OpportunityCounts } from '@/components/assessment/OpportunityCounts';
 import { ProfileImprovementAdvice } from '@/components/assessment/ProfileImprovementAdvice';
-import { SaveResultPrompt } from '@/components/assessment/SaveResultPrompt';
 import { SignupPrompt } from '@/components/assessment/SignupPrompt';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
@@ -211,24 +210,26 @@ export default function AssessmentResultPage() {
           </div>
 
           <div className="mt-8 border-t border-slate-100 pt-6">
-            <SaveResultPrompt
+            <OpportunityCounts profile={profile} />
+          </div>
+
+          {/* Merged with the old standalone SaveResultPrompt 2026-11-29
+            (founder's own call) — one shared email input now feeds both
+            the real signup action and a secondary "just email me the
+            result" action, instead of two separate email boxes stacked on
+            this one screen. See SignupPrompt.tsx's own comment for the
+            full reasoning. */}
+          <div className="mt-8 border-t border-slate-100 pt-6">
+            <SignupPrompt
+              profile={profile}
               verdictHeading={heading}
               verdictBody={body}
               adviceFactorLabel={advice?.factorLabel ?? null}
               adviceText={advice?.advice ?? null}
               pathFit={pathFit}
               documentChecklist={documentChecklist}
-              profile={profile}
               eligibilityChecks={eligibilityChecks ?? []}
             />
-          </div>
-
-          <div className="mt-8 border-t border-slate-100 pt-6">
-            <OpportunityCounts profile={profile} />
-          </div>
-
-          <div className="mt-8 border-t border-slate-100 pt-6">
-            <SignupPrompt profile={profile} />
           </div>
         </div>
       </section>

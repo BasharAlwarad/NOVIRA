@@ -12,8 +12,8 @@ import type { Account, EffectiveTier } from '@/lib/contracts/account';
 import type { UserDocumentSummary } from '@/lib/contracts/documents';
 import type { PurchaseTier } from '@/lib/contracts/purchases';
 import { TierUpgradeOptions } from '@/components/tier-upgrade-options';
+import { AccessStatus } from '@/components/access-status';
 import { Tier3RequestCard } from '@/components/tier3-request';
-import { CollapsibleSection } from '@/components/collapsible-section';
 import { EditableProfileSection } from '@/components/editable-profile-section';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
@@ -127,7 +127,7 @@ function DocumentsSection({
   };
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5">
+    <section id="documents" className="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5">
       <h2 className="text-sm font-semibold text-slate-900">Your documents</h2>
       <p className="mt-1 text-xs text-slate-500">
         Self-reported, not yet verified — an AI identifies the document and does a first pass,
@@ -199,17 +199,39 @@ function DocumentsSection({
                   {statusLabel(doc.reviewStatus)}
                 </span>
               </div>
+              {doc.previewUrl && doc.contentType !== 'application/pdf' && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={doc.previewUrl}
+                  alt={doc.originalFileName}
+                  className="mt-2 max-h-40 w-auto rounded-xl border border-slate-200 object-contain"
+                />
+              )}
               {doc.reviewNote && doc.reviewStatus !== 'Approved' && (
                 <p className="mt-2 text-xs text-slate-500">{doc.reviewNote}</p>
               )}
-              {doc.reviewStatus === 'Denied' && (
-                <button
-                  type="button"
-                  onClick={() => startCorrection(doc)}
-                  className="mt-2 text-xs font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
-                >
-                  Upload a corrected version
-                </button>
+              {(doc.previewUrl || doc.reviewStatus === 'Denied') && (
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  {doc.previewUrl && doc.contentType === 'application/pdf' && (
+                    <a
+                      href={doc.previewUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
+                    >
+                      Open PDF
+                    </a>
+                  )}
+                  {doc.reviewStatus === 'Denied' && (
+                    <button
+                      type="button"
+                      onClick={() => startCorrection(doc)}
+                      className="text-xs font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
+                    >
+                      Upload a corrected version
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           ))
@@ -243,30 +265,51 @@ const TIER_LABELS: Record<EffectiveTier, string> = {
 // plain stacked green boxes this section used to render. The "what plan am
 // I on" status itself moved out of this section entirely (2026-11-01), then
 // out of this page entirely (2026-11-07 — it now lives only in the nav's
-// own account menu, SiteNav's AccountNavMenu) — so this section is just the
-// CollapsibleSection now, same as /matches (round 21).
-function PlanSection({ effectiveTier }: { effectiveTier: EffectiveTier }) {
+// own account menu, SiteNav's AccountNavMenu) — so this section is just
+// Tier3RequestCard's status instance plus TierUpgradeOptions now, same as
+// /matches (round 21; TierUpgradeOptions absorbed its own collapsible
+// shell 2026-11-27 — see its own comment).
+// Monthly-access restructure (Monetization-Strategy.md §4.2e) — Phase 1
+// covered Bronze, Phase 2 extended this to Silver, Phase 5 pulled the
+// status banner itself out into a shared `AccessStatus` component
+// (components/access-status.tsx) so it can also render on /matches — see
+// that file's own comment for why. Gold/Tier3 still has no plain banner
+// here — it gets its own overdue/renewal notice inside Tier3RequestCard
+// instead (Phase 4).
+
+function PlanSection({
+  effectiveTier,
+  tierExpiresAt,
+  lapsedTier,
+  lapsedTierExpiresAt,
+}: {
+  effectiveTier: EffectiveTier;
+  tierExpiresAt: string | null;
+  lapsedTier: 'Tier1' | 'Tier2' | null;
+  lapsedTierExpiresAt: string | null;
+}) {
   return (
     <div className="space-y-4">
-      {/* Tier3RequestCard stays outside the collapsible (fixed 2026-11-09,
-        found by the tier-journey study — Monetization-Strategy.md §4.2b).
-        It self-decides whether to show a user's own active case status (a
-        live case must never be hidden behind a collapsed accordion — this
-        exact bug buried "we'll reach out to schedule a conversation" from
-        a real in-progress case) or, with no case yet, a single compact Gold
-        pitch card — small enough on its own not to reintroduce the
-        above-the-fold crowding this section's own collapse was built to
-        fix. TierUpgradeOptions (Bronze/Silver, up to 2 cards) is the part
-        that's purely upsell and still collapses by default. */}
-      <Tier3RequestCard effectiveTier={effectiveTier} compact />
-      {/* Collapsed by default (found live 2026-11-09) — this is upsell content,
-        and rendering it open by default pushed the user's own profile below
-        the fold on first load, the one thing /account actually exists to show. */}
-      <CollapsibleSection title="Upgrade options" defaultOpen={false}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
-          <TierUpgradeOptions effectiveTier={effectiveTier} />
-        </div>
-      </CollapsibleSection>
+      <AccessStatus
+        effectiveTier={effectiveTier}
+        tierExpiresAt={tierExpiresAt}
+        lapsedTier={lapsedTier}
+        lapsedTierExpiresAt={lapsedTierExpiresAt}
+      />
+      {/* Tier3RequestCard's 'standalone' instance stays outside the
+        collapsible (fixed 2026-11-09, found by the tier-journey study —
+        Monetization-Strategy.md §4.2b). It only ever renders a user's own
+        active case status — a live case must never be hidden behind a
+        collapsed accordion, this exact bug buried "we'll reach out to
+        schedule a conversation" from a real in-progress case — and renders
+        nothing when there's no case yet. */}
+      <Tier3RequestCard effectiveTier={effectiveTier} compact placement="standalone" />
+      {/* TierUpgradeOptions now owns its own collapsible shell (open by
+        default, per the founder's own 2026-11-27 call — see its own
+        comment) and the full Bronze/Silver/Gold picture, including
+        disappearing entirely once there's nothing left to offer — no
+        wrapping CollapsibleSection needed here anymore. */}
+      <TierUpgradeOptions effectiveTier={effectiveTier} />
     </div>
   );
 }
@@ -395,6 +438,85 @@ export default function AccountPage() {
         setState({ status: error instanceof NoAccountSession ? 'not-signed-in' : 'error' });
       });
   }, [loadDocuments]);
+
+  // A deep link like /account#documents (added 2026-11-29 for /matches'
+  // new DocumentUploadNudge, matches/page.tsx) never actually scrolled
+  // anywhere on its own — found live: this whole page renders nothing but
+  // a bare "Loading…" line until `state.status` flips to 'loaded', so the
+  // #documents element genuinely doesn't exist in the DOM yet at the one
+  // moment a browser's native hash-scroll fires (right after the initial
+  // paint); it never retries once the real content mounts a beat later.
+  //
+  // A single manual scroll on `state.status === 'loaded'` alone still
+  // landed in the wrong place, found live right after the fix above: this
+  // page's own account fetch resolving doesn't mean the PAGE's full height
+  // has settled — `EditableProfileSection` ("Your profile," rendered
+  // above "Your documents") self-fetches its own intake data independently
+  // (same self-contained pattern as MessagesPanel/Tier3RequestCard) and
+  // visibly expands once that arrives (the occupation-field search box,
+  // all 14 fields, the CV form). Scrolling the instant `state.status`
+  // flips landed partway down that still-collapsed section — correct for
+  // the page's height *at that moment*, wrong for its height a beat later
+  // once everything finished expanding.
+  //
+  // A first attempt at this re-scrolled every frame until the target's
+  // position held steady for 6 consecutive frames (~100ms) — still landed
+  // wrong, found live: that 100ms window was long enough to look "settled"
+  // in the gap between the intake fetch resolving and a SEPARATE, slower
+  // thing finishing a beat later (most likely the profile photo's own
+  // `<img>` actually finishing its network load and laying out at its real
+  // height, a classic image-without-reserved-space layout shift) — by the
+  // time that second shift happened, this effect had already declared
+  // victory and stopped correcting for it. Tracking real elapsed time
+  // instead of frame count, and requiring a full second of genuine
+  // stability (not ~100ms) before stopping, closes that gap generically —
+  // for whatever turns out to be the slowest thing loading above this
+  // target, not just the one case found live here.
+  useEffect(() => {
+    if (state.status !== 'loaded') return;
+    const hash = window.location.hash;
+    if (!hash) return;
+
+    const REQUIRED_STABLE_MS = 1000;
+    const MAX_TOTAL_MS = 6000;
+
+    let cancelled = false;
+    let lastTop = Number.NaN;
+    let stableSinceMs: number | null = null;
+    const startMs = performance.now();
+
+    const tick = () => {
+      if (cancelled) return;
+
+      const now = performance.now();
+      const target = document.querySelector(hash);
+
+      if (target) {
+        const top = target.getBoundingClientRect().top + window.scrollY;
+        if (Math.abs(top - lastTop) < 1) {
+          if (stableSinceMs === null) stableSinceMs = now;
+        } else {
+          stableSinceMs = null;
+          target.scrollIntoView({ behavior: 'auto', block: 'start' });
+        }
+        lastTop = top;
+      } else {
+        stableSinceMs = null;
+      }
+
+      const stableLongEnough = stableSinceMs !== null && now - stableSinceMs >= REQUIRED_STABLE_MS;
+      const timedOut = now - startMs >= MAX_TOTAL_MS;
+
+      if (!stableLongEnough && !timedOut) {
+        requestAnimationFrame(tick);
+      }
+    };
+
+    requestAnimationFrame(tick);
+    return () => {
+      cancelled = true;
+    };
+  }, [state.status]);
 
   // Landed here from /assessment/edit's redirectTo="/account?updated=1" —
   // read directly off window.location rather than useSearchParams() to
@@ -545,7 +667,12 @@ export default function AccountPage() {
                 <PendingDeletionBanner scheduledFor={state.account.deletionScheduledFor} />
               )}
               {!state.account.profileUpdatedAt && <NoProfileBanner />}
-              <PlanSection effectiveTier={state.account.effectiveTier} />
+              <PlanSection
+                effectiveTier={state.account.effectiveTier}
+                tierExpiresAt={state.account.tierExpiresAt}
+                lapsedTier={state.account.lapsedTier}
+                lapsedTierExpiresAt={state.account.lapsedTierExpiresAt}
+              />
               <EditableProfileSection account={state.account} />
               <DocumentsSection documents={documents} onUploaded={loadDocuments} />
               <MessagesTeaser effectiveTier={state.account.effectiveTier} />

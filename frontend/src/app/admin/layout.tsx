@@ -70,14 +70,35 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     updateFades();
     window.addEventListener('resize', updateFades);
     return () => window.removeEventListener('resize', updateFades);
-  }, [updateFades]);
+    // adminKey is included deliberately (see the effect below's own comment
+    // for why) — this one also reads navScrollRef, which is null until the
+    // nav actually mounts.
+  }, [updateFades, adminKey]);
 
   // Keeps whichever page you're actually on scrolled into view on load,
   // instead of it potentially sitting off-screen in the strip.
+  //
+  // Real root cause of the mobile clipping regression (found live
+  // 2026-11-26, full-app QA pass — "CV requests" clipping to a bare "C" at
+  // 375px): this effect's deps are [pathname, updateFades], but the <nav>
+  // itself (and navScrollRef) doesn't exist in the DOM until AFTER the
+  // admin-key unlock gate above flips adminKey from null to a real value —
+  // a state transition that changes neither pathname nor updateFades. So
+  // this effect's one real firing happens on the very first render, while
+  // navScrollRef.current is still null (the unlock form is what's mounted,
+  // not the nav), and it silently no-ops. It never fires again once the nav
+  // actually appears, since neither dependency changed — the active item
+  // is left wherever it happens to render instead of ever being scrolled
+  // into view, which is how an item straddling the clip boundary (like "CV
+  // requests" on a direct load of /admin/cv-requests) stays stuck
+  // half-visible. The earlier 2026-11-09 fix (widening the fade gradient)
+  // addressed a cosmetic symptom, not this. Adding adminKey here makes the
+  // effect re-fire the moment the nav genuinely mounts, not just when
+  // pathname changes.
   useEffect(() => {
     navScrollRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
     updateFades();
-  }, [pathname, updateFades]);
+  }, [pathname, updateFades, adminKey]);
 
   // Closes the gap found live 2026-09-30: a Tier2+ user's reply only ever
   // showed up on the admin's next manual page refresh. Tracks WHICH users

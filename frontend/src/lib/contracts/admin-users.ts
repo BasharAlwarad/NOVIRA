@@ -136,7 +136,11 @@ export interface InboxEntry {
 }
 
 export interface ReviewDocumentRequest {
-  status: Extract<DocumentReviewStatus, 'Approved' | 'Denied' | 'FlaggedRed'>;
+  // PendingReview (added 2026-11-29) reverts a document back to awaiting
+  // review — the admin-only "undo a mistake" path (clears User.FraudFlagged
+  // too, if no other document still earns it). See backend/Endpoints/
+  // DocumentsAdminEndpoints.cs's PATCH handler.
+  status: DocumentReviewStatus;
   note: string | null;
 }
 

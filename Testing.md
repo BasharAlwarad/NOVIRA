@@ -17,9 +17,9 @@ Each has a full Tier 1 assessment profile (age, education, language levels, pass
 | Persona (slug) | Full name | Career / `OccupationField` | City | Path | Tier | Documents | Tier 3 case |
 |---|---|---|---|---|---|---|---|
 | `ahmed-nursing` | Ahmed Mostafa Hassan | Nursing | Cairo | University | **Tier 2** | Passport + Education cert, both Approved | **Requested** |
-| `mariam-software` | Mariam Youssef Ibrahim | Software Development | Alexandria | University | **Tier 1** | Passport, Approved | — |
-| `omar-mechanical` | Omar Khaled El-Sayed | Mechanical Engineering | Giza | University | **Free** | none (clean baseline) | — |
-| `nour-finance` | Nour Ahmed Fathy | Accounting & Finance | Mansoura | University | **Tier 2** | Passport **PendingReview**, Education cert Approved | — |
+| `mariam-software` | Mariam Youssef Ibrahim | Software Development | Alexandria | University | **Tier 1** | Passport, Approved + 1 QA junk doc (Denied)¹ | — |
+| `omar-mechanical` | Omar Khaled El-Sayed | Mechanical Engineering | Giza | University | **Free** | 1 QA junk doc (Denied)¹ — no longer a clean baseline | — |
+| `nour-finance` | Nour Ahmed Fathy | Accounting & Finance | Mansoura | University | **Tier 2** | Passport **PendingReview**, Education cert Approved + 1 QA junk doc (Denied)¹ | — |
 | `youssef-hotel` | Youssef Tarek Aboul-Fotouh | Hotel Management | Hurghada | Ausbildung | **Tier 1** | Passport + Language cert, both Approved | — |
 | `salma-electrical` | Salma Reda Abdallah | Electrical Engineering | Cairo | University | **Tier 3** | Passport + Education cert, both Approved | **ActiveSearch** |
 | `karim-civil` | Karim Adel Mansour | Civil Engineering | Tanta | University | **Free** | Passport **Denied** (expired) | — |
@@ -28,6 +28,8 @@ Each has a full Tier 1 assessment profile (age, education, language levels, pass
 | `dina-culinary` | Dina Walid Fahmy | Culinary Arts | Luxor | Ausbildung | **Tier 3** | Passport, Approved | **Secured** |
 
 Spread: 2 Free / 3 Tier 1 / 3 Tier 2 / 2 Tier 3, deliberately covering every `Tier3CaseStatus` stage currently reachable (`Requested`, `ActiveSearch`, `Secured`) across the two Tier 3 personas plus Ahmed's in-flight Tier 2→3 case. Hana's `FlaggedRed` document correctly set her real `FraudFlagged = true` — confirmed live, not assumed.
+
+¹ **Permanent, not cleanable — added live 2026-11-26 during a full-app QA pass** (`CLAUDE.md`'s "Known issues from full-app QA pass"). Two of five parallel QA agents mutated these three standing personas directly with a real test document upload instead of using disposable accounts — each has since been marked `Denied` with an explanatory review note so it doesn't sit in the "Needs review" queue misleadingly, but the row itself is permanent (this app has no document-delete capability by design, see `Architecture.md`). Real, small paid Claude vision costs were incurred (~$0.03–0.15 each). Separately, `ahmed-nursing` now also has one permanent stray "QA test message" in his real conversation thread, left by a different QA agent (no message-delete endpoint exists either) — not reflected in the table above since it isn't a document, but worth knowing if his message history is ever reviewed.
 
 **How this was built**: a temporary, admin-key-gated endpoint (`TestSeedEndpoints.cs`) wrote `Purchase` and `UserDocument` rows directly — no real Stripe charge, no real paid Claude vision call — then the actual review decisions (Approve/Deny/FlagRed) and Tier 3 status changes were routed through the real admin endpoints, so the genuine promotion logic (`Verified*` field writes, fraud-flagging) ran exactly as it would for a real case. **The temporary endpoint was removed immediately after use** — `git status` confirms zero trace left in the codebase; leaving a "grant free Tier 3 / fabricate verified documents" capability sitting in the app would be a real risk once this ships, especially with `Admin:Key` still the literal `"123"` (see `CLAUDE.md`'s Pre-deployment blockers).
 

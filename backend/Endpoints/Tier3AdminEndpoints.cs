@@ -13,12 +13,14 @@ public record AdminTier3CaseResponse(
     Guid UserId,
     string UserEmail,
     Tier3CaseStatus Status,
+    bool IsPaymentOverdue,
+    DesiredPath? Path,
     Guid? TargetOpportunityId,
     string? TargetOpportunityTitle,
     string? TargetOpportunityProvider,
     string? AdminNotes,
     DateTime? AgreementSentAt,
-    int? UpfrontAmountEur,
+    int? MonthlyAmountEur,
     DateTime? SignedAt,
     DateTime? SuccessFeeRequestedAt,
     DateTime? SuccessFeePaidAt,
@@ -46,7 +48,22 @@ public static class Tier3AdminEndpoints
                 .Where(u => userIds.Contains(u.Id))
                 .ToDictionaryAsync(u => u.Id, u => u.Email);
 
-            return Results.Ok(cases.Select(c => ToResponse(c, emails.GetValueOrDefault(c.UserId, "(deleted user)"))));
+            // One bulk query for the whole list rather than one per card —
+            // Phase 4's IsPaymentOverdue needs to know, per user, whether an
+            // active Tier3 purchase exists.
+            var now = DateTime.UtcNow;
+            var usersWithActiveTier3 = (await db.Purchases
+                .Where(p => userIds.Contains(p.UserId) && p.Tier == PurchaseTier.Tier3 && p.Status == PurchaseStatus.Paid
+                    && (p.ExpiresAt == null || p.ExpiresAt > now))
+                .Select(p => p.UserId)
+                .Distinct()
+                .ToListAsync())
+                .ToHashSet();
+
+            return Results.Ok(cases.Select(c => ToResponse(
+                c,
+                emails.GetValueOrDefault(c.UserId, "(deleted user)"),
+                Tier3PricingCalculator.IsPaymentOverdue(c.Status, usersWithActiveTier3.Contains(c.UserId)))));
         });
 
         // Status, AdminNotes, and TargetOpportunityId update together, same
@@ -89,7 +106,7 @@ public static class Tier3AdminEndpoints
             await db.SaveChangesAsync();
 
             var user = await db.Users.FindAsync(tier3Case.UserId);
-            return Results.Ok(ToResponse(tier3Case, user?.Email ?? "(deleted user)"));
+            return Results.Ok(await BuildResponseAsync(db, tier3Case, user?.Email ?? "(deleted user)"));
         });
 
         // Computes the carry-up-adjusted upfront amount, renders and
@@ -126,13 +143,19 @@ public static class Tier3AdminEndpoints
             }
 
             var existingPurchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
-            var upfrontAmountEur = Tier3PricingCalculator.GetUpfrontAmountEur(existingPurchases);
-            var creditAmountEur = TierPricing.GetExpectedAmountEur(PurchaseTier.Tier3) - upfrontAmountEur;
+            var monthlyAmountEur = Tier3PricingCalculator.GetMonthlyAmountEur(existingPurchases);
+            var creditAmountEur = Tier3PricingCalculator.FullGoldMonthlyEur - monthlyAmountEur;
             var creditFromTier = existingPurchases.Any(p => p.Tier == PurchaseTier.Tier2 && p.Status == PurchaseStatus.Paid)
                 ? "Tier 2"
                 : existingPurchases.Any(p => p.Tier == PurchaseTier.Tier1 && p.Status == PurchaseStatus.Paid)
                     ? "Tier 1"
                     : null;
+
+            // Frozen now, not read live later — see Tier3Case.cs's own
+            // comment on Path for why (the fee structure a user agreed to
+            // must not change out from under them if they edit their
+            // profile's desired path afterward).
+            tier3Case.Path = user.DesiredPath;
 
             var pathText = user.DesiredPath switch
             {
@@ -146,32 +169,38 @@ public static class Tier3AdminEndpoints
                 businessStatus,
                 user.FullName ?? user.Email,
                 DateTime.UtcNow,
+                tier3Case.Path,
                 pathText,
                 tier3Case.TargetOpportunityTitle,
                 tier3Case.TargetOpportunityProvider,
-                upfrontAmountEur,
+                monthlyAmountEur,
                 creditAmountEur > 0 ? creditAmountEur : null,
                 creditFromTier);
 
             tier3Case.AgreementSentAt = DateTime.UtcNow;
             tier3Case.AgreementText = agreementText;
-            tier3Case.UpfrontAmountEur = upfrontAmountEur;
+            tier3Case.MonthlyAmountEur = monthlyAmountEur;
             tier3Case.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
 
             await MessagesEndpoints.CreateAdminMessageAsync(
                 db, hub, user.Id,
                 "Your Tier 3 agreement is ready",
-                $"We've sent over the full-service agreement for your Tier 3 case — the upfront fee is €{upfrontAmountEur}. Review and sign it on your account page whenever you're ready.");
+                $"We've sent over the full-service agreement for your Tier 3 case — the first month's fee is €{monthlyAmountEur}. Review and sign it on your account page whenever you're ready.");
 
-            return Results.Ok(ToResponse(tier3Case, user.Email));
+            var overdue = Tier3PricingCalculator.IsPaymentOverdue(
+                tier3Case.Status, Tier3PricingCalculator.HasActiveTier3Purchase(existingPurchases));
+            return Results.Ok(ToResponse(tier3Case, user.Email, overdue));
         });
 
         // Build order step 5. No new agreement/signature needed here — the
         // already-signed agreement's own Section 3/4 already states the
-        // €1,000 success fee and what "success" means per path; this just
-        // starts the payment. Only callable once the founder has actually
-        // marked the case Secured, and only once (no duplicate requests).
+        // success fee (University-only, EUR 2,000) and what "success" means
+        // for that path; this just starts the payment. Only callable once
+        // the founder has actually marked the case Secured, only for a
+        // University case (Ausbildung has none — see
+        // Tier3PricingCalculator.UniversitySuccessFeeApplies), and only once
+        // (no duplicate requests).
         group.MapPost("/{id:guid}/request-success-fee", async (
             Guid id, AppDbContext db, IHubContext<MessagesHub> hub) =>
         {
@@ -184,6 +213,11 @@ public static class Tier3AdminEndpoints
             if (tier3Case.Status != Tier3CaseStatus.Secured)
             {
                 return Results.BadRequest(new { message = "The case must be marked Secured before requesting the success fee." });
+            }
+
+            if (!Tier3PricingCalculator.UniversitySuccessFeeApplies(tier3Case.Path))
+            {
+                return Results.BadRequest(new { message = "No success fee applies to this case's path — only University carries one under the current pricing model." });
             }
 
             if (tier3Case.SuccessFeeRequestedAt is not null)
@@ -204,14 +238,21 @@ public static class Tier3AdminEndpoints
             await MessagesEndpoints.CreateAdminMessageAsync(
                 db, hub, user.Id,
                 "Your opportunity is secured — one last step",
-                $"Congratulations — your application succeeded. The final success fee (€{Tier3PricingCalculator.SuccessFeeEur}) is now due, as agreed in your signed agreement. Pay it on your account page whenever you're ready.");
+                $"Congratulations — your application succeeded. The final success fee (€{Tier3PricingCalculator.UniversitySuccessFeeEur}) is now due, as agreed in your signed agreement. Pay it on your account page whenever you're ready.");
 
-            return Results.Ok(ToResponse(tier3Case, user.Email));
+            return Results.Ok(await BuildResponseAsync(db, tier3Case, user.Email));
         });
     }
 
-    private static AdminTier3CaseResponse ToResponse(Tier3Case c, string userEmail) => new(
-        c.Id, c.UserId, userEmail, c.Status, c.TargetOpportunityId, c.TargetOpportunityTitle,
-        c.TargetOpportunityProvider, c.AdminNotes, c.AgreementSentAt, c.UpfrontAmountEur, c.SignedAt,
+    private static async Task<AdminTier3CaseResponse> BuildResponseAsync(AppDbContext db, Tier3Case c, string userEmail)
+    {
+        var purchases = await db.Purchases.Where(p => p.UserId == c.UserId && p.Tier == PurchaseTier.Tier3).ToListAsync();
+        var overdue = Tier3PricingCalculator.IsPaymentOverdue(c.Status, Tier3PricingCalculator.HasActiveTier3Purchase(purchases));
+        return ToResponse(c, userEmail, overdue);
+    }
+
+    private static AdminTier3CaseResponse ToResponse(Tier3Case c, string userEmail, bool isPaymentOverdue) => new(
+        c.Id, c.UserId, userEmail, c.Status, isPaymentOverdue, c.Path, c.TargetOpportunityId, c.TargetOpportunityTitle,
+        c.TargetOpportunityProvider, c.AdminNotes, c.AgreementSentAt, c.MonthlyAmountEur, c.SignedAt,
         c.SuccessFeeRequestedAt, c.SuccessFeePaidAt, c.CreatedAt, c.UpdatedAt);
 }

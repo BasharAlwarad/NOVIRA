@@ -11,7 +11,15 @@ public record UserDocumentResponse(
     string Name,
     DocumentType? DocumentType,
     string OriginalFileName,
+    string ContentType,
     DateTime UploadedAt,
+    // Short-lived SAS URL, regenerated on every fetch — never persisted.
+    // Found missing entirely 2026-11-30 (founder noticed the admin side
+    // has "Open PDF" but a user has no way to view their own upload at
+    // all): mirrors AdminDocumentResponse's own PreviewUrl/GenerateReadSasUri
+    // pattern exactly, just for the uploader's own documents instead of the
+    // admin-reviewed set.
+    string? PreviewUrl,
     AiVerificationStatus AiVerificationStatus,
     DocumentReviewStatus ReviewStatus,
     DateTime? ReviewedAt,
@@ -36,15 +44,16 @@ public static class DocumentsEndpoints
     // this already solves well enough at MVP scale.
     private const int MaxDocumentsPerUser = 10;
 
-    private static UserDocumentResponse ToResponse(UserDocument d) => new(
-        d.Id, d.Name ?? d.OriginalFileName, d.DocumentType, d.OriginalFileName, d.UploadedAt,
+    private static UserDocumentResponse ToResponse(UserDocument d, AzureBlobStorageService storage) => new(
+        d.Id, d.Name ?? d.OriginalFileName, d.DocumentType, d.OriginalFileName, d.ContentType, d.UploadedAt,
+        storage.GenerateReadSasUri(d.StorageBlobName).AbsoluteUri,
         d.AiVerificationStatus, d.ReviewStatus, d.ReviewedAt, d.ReviewNote, d.SupersedesDocumentId);
 
     public static void MapDocumentsEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/documents").AddEndpointFilter<SessionAuthFilter>();
 
-        group.MapGet("/", async (HttpContext httpContext, AppDbContext db) =>
+        group.MapGet("/", async (HttpContext httpContext, AppDbContext db, AzureBlobStorageService storage) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
 
@@ -53,7 +62,7 @@ public static class DocumentsEndpoints
                 .OrderByDescending(d => d.UploadedAt)
                 .ToListAsync();
 
-            return Results.Ok(documents.Select(ToResponse));
+            return Results.Ok(documents.Select(d => ToResponse(d, storage)));
         });
 
         group.MapPost("/", async (
@@ -246,7 +255,7 @@ public static class DocumentsEndpoints
 
             await db.SaveChangesAsync();
 
-            return Results.Created($"/documents/{document.Id}", ToResponse(document));
+            return Results.Created($"/documents/{document.Id}", ToResponse(document, storage));
         })
         .RequireRateLimiting("documents-upload");
     }

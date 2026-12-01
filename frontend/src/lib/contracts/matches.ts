@@ -57,6 +57,13 @@ export interface PathCount {
 // gets the full list with blurredCount always 0.
 export interface MatchesResponse {
   effectiveTier: EffectiveTier;
+  // Phase 5 (Monetization-Strategy.md §4.2e's in-app expiry reminder) —
+  // added so AccessStatus (components/access-status.tsx) can render on
+  // /matches, not just /account. See Account.lapsedTier's own comment for
+  // why tierExpiresAt alone isn't enough.
+  tierExpiresAt: string | null;
+  lapsedTier: 'Tier1' | 'Tier2' | null;
+  lapsedTierExpiresAt: string | null;
   matches: MatchResult[];
   blurredCount: number;
   stateBreakdown: StateCount[];

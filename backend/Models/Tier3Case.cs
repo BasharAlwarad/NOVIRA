@@ -52,7 +52,17 @@ public class Tier3Case
     // in-app Messages thread, which is the user-visible channel.
     public string? AdminNotes { get; set; }
 
-    // The agreement + upfront payment step (Architecture.md's "Tier 3
+    // Frozen at send-agreement time from the user's live DesiredPath, same
+    // "a historical record must never change out from under you" reasoning
+    // as TargetOpportunityTitle/Provider above — a user editing their
+    // profile's desired path later must not retroactively change what this
+    // case's fee structure is (Monetization-Strategy.md §4.2e: Ausbildung
+    // has no success fee at all; University keeps one, on top of its own
+    // monthly fee — see Tier3PricingCalculator.cs). Null until the
+    // agreement is actually sent.
+    public DesiredPath? Path { get; set; }
+
+    // The agreement + first monthly payment step (Architecture.md's "Tier 3
     // agreement + payment" section). "Agreement sent, not yet signed" is a
     // computed sub-state (AgreementSentAt set, SignedAt null) rather than a
     // new Tier3CaseStatus value — avoids enum churn for a sub-state that
@@ -64,10 +74,18 @@ public class Tier3Case
     // presented and agreed to, even if the template text changes later.
     public string? AgreementText { get; set; }
 
-    // The carry-up-adjusted amount (Tier3PricingCalculator), frozen at send
-    // time so a later purchase elsewhere can't retroactively change what was
-    // already agreed to.
-    public int? UpfrontAmountEur { get; set; }
+    // The carry-up-adjusted amount for the FIRST monthly payment only
+    // (Tier3PricingCalculator.GetMonthlyAmountEur), frozen at send time so a
+    // later purchase elsewhere can't retroactively change what was already
+    // agreed to. Renamed from UpfrontAmountEur (migration
+    // RenameTier3UpfrontToMonthly, 2026-12-01) — there's no separate
+    // "upfront" concept anymore under the monthly-access restructure
+    // (Monetization-Strategy.md §4.2e); this is just the first of an
+    // ongoing series of monthly charges. Renewals (month 2 onward) are NOT
+    // re-discounted — PurchasesEndpoints.cs charges the full
+    // Tier3PricingCalculator.FullGoldMonthlyEur once any prior Paid Tier3
+    // purchase exists, same one-time-credit rule as every other tier.
+    public int? MonthlyAmountEur { get; set; }
 
     public DateTime? SignedAt { get; set; }
     public string? SignedFullName { get; set; }

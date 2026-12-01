@@ -27,29 +27,36 @@ const TIER2_PAYMENT_LINK_FROM_TIER1 = process.env.NEXT_PUBLIC_TIER2_PAYMENT_LINK
 // mismatch here is a copy bug, not a billing bug, but still worth keeping
 // honest. See TierPricing.cs for why this isn't shared code across the
 // frontend/backend boundary.
-// Cut 2026-11-12 (Monetization-Strategy.md §4.2c) — deliberately low,
-// early-stage prices to build volume/trust toward the higher tiers. Must
+// Cut 2026-11-12 (Monetization-Strategy.md §4.2c), then moved to monthly
+// billing 2026-11-30 (§4.2e) — Tier2's price dropped again (€40 one-time →
+// €20/month) as part of that restructure; Tier1 is unchanged from the
+// earlier cut, just now a monthly charge instead of a one-time one. Must
 // stay in sync with backend/Services/TierPricing.cs (and
 // Tier2PricingCalculator.cs/Tier3PricingCalculator.cs's carry-up credit
 // constants) and whatever each Stripe Payment Link actually charges — see
 // CLAUDE.md's pre-deployment blockers for the real Payment Links still
 // needing to be recreated at these amounts.
 export const TIER1_PRICE_EUR = 5;
-export const TIER2_PRICE_EUR = 40;
+export const TIER2_PRICE_EUR = 20;
 
-// Display-only figures for /#services and the request/signing flow's own
-// copy — shown as two separate figures, not one combined total, since
-// they're genuinely two separate payments (upfront, then a success fee
-// only if the application succeeds), not one flat charge.
-export const TIER3_UPFRONT_EUR = 500;
-export const TIER3_SUCCESS_FEE_EUR = 1000;
+// Monthly-access restructure, 2026-12-01 (Monetization-Strategy.md §4.2e):
+// Gold's old one-time €500 upfront fee became a recurring monthly
+// "Document & Profile Support Fee," and the success fee moved from €1,000
+// to €2,000 and is now University-only — Ausbildung has none at all (see
+// Legal.md §4's "second follow-up" for why). Shown as two separate figures
+// on University, not one combined total, since they're genuinely two
+// separate kinds of payment (a recurring monthly fee, then a one-time
+// success fee only if the application succeeds).
+export const TIER3_FULL_MONTHLY_EUR = 50;
+export const TIER3_UNIVERSITY_SUCCESS_FEE_EUR = 2000;
 
 // Tier 3 still isn't self-checkout in the Tier1/2 sense — a Payment Link
 // only ever appears after the founder has sent, and the user has signed,
 // the real agreement (see tier3-request.tsx). Three static links, one per
-// possible carry-up-adjusted amount (Monetization-Strategy.md §4.2a: €500
-// from Free, €470 from Tier 1, €350 from Tier 2) — a fixed, small set of
-// discrete prices, so this stays three manually-created Stripe Payment
+// possible carry-up-adjusted FIRST-MONTH amount (€50 from Free, €45 from
+// Tier 1, €30 from Tier 2 — the first-month discount only; renewals always
+// charge the full €50, see Tier3PricingCalculator.cs) — a fixed, small set
+// of discrete prices, so this stays three manually-created Stripe Payment
 // Links rather than a dynamically-generated Checkout Session (this
 // project's Stripe integration is deliberately thin — see
 // StripeCheckoutClient.cs). Each must be configured in the Stripe dashboard
@@ -59,33 +66,39 @@ const TIER3_PAYMENT_LINK_FROM_FREE = process.env.NEXT_PUBLIC_TIER3_PAYMENT_LINK_
 const TIER3_PAYMENT_LINK_FROM_TIER1 = process.env.NEXT_PUBLIC_TIER3_PAYMENT_LINK_FROM_TIER1 ?? '';
 const TIER3_PAYMENT_LINK_FROM_TIER2 = process.env.NEXT_PUBLIC_TIER3_PAYMENT_LINK_FROM_TIER2 ?? '';
 
-export function getTier3PaymentLink(upfrontAmountEur: number): string {
-  if (upfrontAmountEur <= 350) return TIER3_PAYMENT_LINK_FROM_TIER2;
-  if (upfrontAmountEur <= 470) return TIER3_PAYMENT_LINK_FROM_TIER1;
+// The same three links also cover a renewal payment once any discount has
+// lapsed — a renewal always charges the full €50 regardless of which tier
+// the user originally carried up from, so the "from Free" link (the one
+// configured at the full, undiscounted price) is reused for every renewal.
+export function getTier3PaymentLink(monthlyAmountEur: number): string {
+  if (monthlyAmountEur <= 30) return TIER3_PAYMENT_LINK_FROM_TIER2;
+  if (monthlyAmountEur <= 45) return TIER3_PAYMENT_LINK_FROM_TIER1;
   return TIER3_PAYMENT_LINK_FROM_FREE;
 }
 
 // Display-only figure for the compact "Upgrade options" Gold card (found
 // live 2026-11-06: that card always showed a flat "from €500," even for a
-// Tier1/Tier2 user who'd actually owe less under §4.2a's carry-up rule).
-// Mirrors getTier2PriceEur's carry-up logic below, but — unlike that
-// function — not gated on a Payment Link env var being set: Tier 3 is
-// never self-checkout (see getTier3PaymentLink's own comment), so this
-// compact card was never a "click to pay this amount" button, just a
-// preview of what a real conversation/signed agreement would land on. The
-// real charge is still decided server-side at agreement time
-// (Tier3PricingCalculator.cs) — this only keeps the preview honest.
-export function getTier3UpfrontDisplayEur(effectiveTier: EffectiveTier): number {
-  if (effectiveTier === 'Tier2') return TIER3_UPFRONT_EUR - TIER2_PRICE_EUR;
-  if (effectiveTier === 'Tier1') return TIER3_UPFRONT_EUR - TIER1_PRICE_EUR;
-  return TIER3_UPFRONT_EUR;
+// Tier1/Tier2 user who'd actually owe less under §4.2a's carry-up rule —
+// since renamed/rescaled for the monthly model). Mirrors getTier2PriceEur's
+// carry-up logic below, but — unlike that function — not gated on a
+// Payment Link env var being set: Tier 3 is never self-checkout (see
+// getTier3PaymentLink's own comment), so this compact card was never a
+// "click to pay this amount" button, just a preview of what a real
+// conversation/signed agreement would land on. The real charge is still
+// decided server-side at agreement time (Tier3PricingCalculator.cs) — this
+// only keeps the preview honest.
+export function getTier3MonthlyDisplayEur(effectiveTier: EffectiveTier): number {
+  if (effectiveTier === 'Tier2') return TIER3_FULL_MONTHLY_EUR - TIER2_PRICE_EUR;
+  if (effectiveTier === 'Tier1') return TIER3_FULL_MONTHLY_EUR - TIER1_PRICE_EUR;
+  return TIER3_FULL_MONTHLY_EUR;
 }
 
-// The €1,000 success fee (build order step 5) — flat, no carry-up variant
-// (unlike the upfront amount above), so just one static Payment Link.
-// Success-redirect: /account?success_fee_session={CHECKOUT_SESSION_ID} — a
-// deliberately distinct query param from checkout_session/&tier=, so it
-// can't collide with the existing Tier1/2/Tier3-upfront redirect handler.
+// The University-only €2,000 success fee (build order step 5) — flat, no
+// carry-up variant (unlike the monthly fee above), so just one static
+// Payment Link. Success-redirect:
+// /account?success_fee_session={CHECKOUT_SESSION_ID} — a deliberately
+// distinct query param from checkout_session/&tier=, so it can't collide
+// with the existing Tier1/2/Tier3-monthly redirect handler.
 const TIER3_SUCCESS_FEE_PAYMENT_LINK = process.env.NEXT_PUBLIC_TIER3_SUCCESS_FEE_PAYMENT_LINK ?? '';
 
 export function getTier3SuccessFeePaymentLink(): string {

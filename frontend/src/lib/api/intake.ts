@@ -1,4 +1,4 @@
-import type { IntakeGetResponse, IntakeProfile, SaveIntakeRequest } from '@/lib/contracts/intake';
+import type { GenerateSummaryResponse, IntakeGetResponse, IntakeProfile, SaveIntakeRequest } from '@/lib/contracts/intake';
 
 export class NotSignedInError extends Error {
   constructor() {
@@ -50,6 +50,20 @@ export async function submitMyIntake(): Promise<IntakeProfile> {
   }
 
   return (await response.json()) as IntakeProfile;
+}
+
+export async function generateMyIntakeSummary(): Promise<GenerateSummaryResponse> {
+  const response = await fetch('/api/intake/generate-summary', { method: 'POST' });
+
+  if (response.status === 401) {
+    throw new NotSignedInError();
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error((body as { message?: string } | null)?.message ?? 'Failed to generate — try again.');
+  }
+
+  return (await response.json()) as GenerateSummaryResponse;
 }
 
 export async function uploadMyIntakePhoto(file: File): Promise<IntakeProfile> {

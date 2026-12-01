@@ -247,6 +247,23 @@ function DocumentCard({
           </div>
         </div>
       )}
+
+      {document.reviewStatus !== 'PendingReview' && (
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <button
+            type="button"
+            disabled={submitting !== null}
+            onClick={() => handleAction('PendingReview')}
+            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {submitting === 'PendingReview' ? 'Reverting…' : 'Revert to pending review'}
+          </button>
+          <p className="mt-1.5 text-[11px] text-slate-400">
+            Undo this decision — puts the document back up for review. If this was the account&rsquo;s
+            only FlaggedRed document, clears the fraud flag too and lets the user upload again.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

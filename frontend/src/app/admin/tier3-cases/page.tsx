@@ -266,9 +266,16 @@ function CaseCard({
             </button>
           )}
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLES[tier3Case.status]}`}>
-          {humanizeStatus(tier3Case.status)}
-        </span>
+        <div className="flex flex-col items-end gap-1.5">
+          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLES[tier3Case.status]}`}>
+            {humanizeStatus(tier3Case.status)}
+          </span>
+          {tier3Case.isPaymentOverdue && (
+            <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+              Payment overdue
+            </span>
+          )}
+        </div>
       </div>
 
       {pickingOpportunity &&
@@ -322,7 +329,8 @@ function CaseCard({
 
       {tier3Case.agreementSentAt ? (
         <p className="mt-3 text-xs text-slate-500">
-          Agreement sent {formatDateTime(tier3Case.agreementSentAt)} — €{tier3Case.upfrontAmountEur}
+          Agreement sent {formatDateTime(tier3Case.agreementSentAt)} — {tier3Case.path ?? 'path unknown'}, €
+          {tier3Case.monthlyAmountEur}/mo
           {tier3Case.signedAt ? `, signed ${formatDateTime(tier3Case.signedAt)}` : ', not yet signed'}
         </p>
       ) : (
@@ -337,7 +345,7 @@ function CaseCard({
         </button>
       )}
 
-      {tier3Case.status === 'Secured' &&
+      {tier3Case.status === 'Secured' && tier3Case.path !== 'Ausbildung' &&
         (tier3Case.successFeeRequestedAt ? (
           <p className="mt-3 text-xs text-slate-500">
             Success fee requested {formatDateTime(tier3Case.successFeeRequestedAt)}
@@ -353,6 +361,9 @@ function CaseCard({
             {requestingSuccessFee ? 'Sending…' : 'Request success fee'}
           </button>
         ))}
+      {tier3Case.status === 'Secured' && tier3Case.path === 'Ausbildung' && (
+        <p className="mt-3 text-xs text-slate-500">No success fee applies to this path.</p>
+      )}
 
       {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
     </div>

@@ -9,17 +9,16 @@ Found live 2026-11-08/09: a staleness note was hand-placed at `fixed bottom-20 l
 
 ## 1. The current map of fixed-position elements (check before adding a new one)
 
-Re-grepped and refreshed 2026-11-09 — was stale (missing the toast row below).
+Re-grepped and refreshed 2026-11-27 — the Save bar and staleness-toast rows below changed shape that day; re-grep again before trusting this stale.
 
 | Element | Position | File |
 |---|---|---|
 | `FloatingContactButton` | `bottom-5 right-5` (hidden on `/account/messages` — that page already *is* the same `MessagesPanel` the drawer opens) | `site-nav.tsx` |
 | Its slide-up drawer | `inset-0` (full overlay) | `site-nav.tsx` |
-| Profile page floating Save button | `bottom-5 left-5` | `editable-profile-section.tsx` |
-| CV-content staleness notice | `toast toast-bottom toast-center` (the real DaisyUI toast §2 describes — not a hand-rolled `fixed` div) | `editable-profile-section.tsx` |
+| Profile page Save bar | `fixed inset-x-0 bottom-0 z-30` — full-width, not a corner pill anymore (changed 2026-11-27, founder's own call: "across the screen stuck to the bottom"). Deliberately one z-index notch below the FAB/nav (`z-40`/`z-50`) so the FAB always floats visually above it, and reserves extra right padding (`pr-20`/`sm:pr-24`) so its own button never sits under the FAB's footprint — verified live across 375–1280px, zero overlap at any width (see CLAUDE.md). The old "CV-content staleness" DaisyUI toast (`toast-bottom toast-center`) is gone entirely — that check is now enforced as a hard block *before* a save can happen at all, surfaced as an inline message inside this same bar (`saveStatus === 'blocked'`, amber), not a separate floating notice. | `editable-profile-section.tsx` |
 | Sticky nav header | `sticky top-0 z-50` | `site-nav.tsx` |
 
-Both bottom corners are claimed. A new floating notice belongs at `toast-bottom toast-center` (see §2) or, if it must be a corner, check this table is still current first — it will drift as the app grows, so re-grep before trusting it stale:
+The bottom-right corner is claimed (the FAB); the full width of the bottom edge is now the Save bar's on `/account`. A new floating notice on that page belongs at `toast-bottom toast-center` (see §2) or inline inside the Save bar itself, not a third independent fixed element — check this table is still current first either way, since it will drift as the app grows:
 ```
 grep -rn "fixed bottom\|fixed top\|z-40\|z-50" src --include="*.tsx"
 ```

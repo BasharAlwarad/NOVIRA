@@ -20,7 +20,8 @@ public record IntakeProfileResponse(
     string? Certifications,
     string? Hobbies,
     IntakeStatus Status,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    DateTime? SummaryGeneratedAt);
 
 // A one-time starter suggestion for a blank form, built only from data this
 // app already trusts (Verified* fields, or an Approved document's own
@@ -42,7 +43,19 @@ public record IntakePrefillResponse(
     LanguageLevel? EnglishLevel,
     bool HasCertifiedLanguageProof);
 
-public record IntakeGetResponse(IntakeProfileResponse? Profile, IntakePrefillResponse? Prefill);
+// CanGenerateSummary/CannotGenerateSummaryReason are computed server-side
+// (see EvaluateSummaryGateAsync) and sent unconditionally — not nested
+// under Profile, since the gate (tier + approved-document count) applies
+// even before an IntakeProfile row exists at all. Lets the frontend render
+// the right disabled/enabled state and explanatory message without
+// re-deriving the gate logic itself.
+public record IntakeGetResponse(
+    IntakeProfileResponse? Profile,
+    IntakePrefillResponse? Prefill,
+    bool CanGenerateSummary,
+    string? CannotGenerateSummaryReason);
+
+public record GenerateSummaryResponse(string Summary, IntakeProfileResponse Profile);
 
 public record SaveIntakeRequest(
     string? PhoneNumber,
@@ -58,9 +71,16 @@ public record SaveIntakeRequest(
 
 // The Tier 2 CV-generation intake form's backend (Architecture.md's "Tier 2
 // services" section, step 1). Session-authenticated like /documents and
-// /account — deliberately NOT tier-gated: any signed-up user can fill this
-// in, same "free to contribute, paid to act on" shape as document upload.
-// Only the later "request a CV" action (not built yet) checks Tier2+.
+// /account. Filling the form in (GET/PUT below) stays deliberately NOT
+// tier-gated — same "free to contribute, paid to act on" shape as document
+// upload, so the content is already there whenever someone upgrades.
+// Submitting it for an actual human review (POST /submit) is a different,
+// labor-cost action, not just data entry — gated to Tier2+ 2026-11-29
+// (founder's own call: Silver/Tier2's marketing already prices "CV &
+// cover letter per application" as a paid deliverable, and an unbounded
+// free-tier human-review queue doesn't scale past a handful of users, let
+// alone thousands). Same gating shape `CvRequestsEndpoints.cs`'s "request a
+// CV for this match" action already uses.
 public static class IntakeEndpoints
 {
     private const long MaxPhotoSizeBytes = 5 * 1024 * 1024; // 5 MB
@@ -79,14 +99,15 @@ public static class IntakeEndpoints
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
             var profile = await db.IntakeProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
+            var (canGenerate, reason) = await EvaluateSummaryGateAsync(user, profile, db);
 
             if (profile is not null)
             {
-                return Results.Ok(new IntakeGetResponse(ToResponse(profile), null));
+                return Results.Ok(new IntakeGetResponse(ToResponse(profile), null, canGenerate, reason));
             }
 
             var prefill = await BuildPrefillAsync(user, db);
-            return Results.Ok(new IntakeGetResponse(null, prefill));
+            return Results.Ok(new IntakeGetResponse(null, prefill, canGenerate, reason));
         });
 
         group.MapPut("/", async (SaveIntakeRequest request, HttpContext httpContext, AppDbContext db) =>
@@ -134,9 +155,21 @@ public static class IntakeEndpoints
         // A distinct explicit action, not just "the last save" — gives the
         // admin side a real, visible signal of "waiting on us" vs. "still
         // being filled in," per Architecture.md's case-status reasoning.
+        // Tier2+-gated (2026-11-29, see this file's own top comment) — the
+        // only one of the three /intake actions that is.
         group.MapPost("/submit", async (HttpContext httpContext, AppDbContext db) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
+
+            var purchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
+            var effectiveTier = EffectiveTierCalculator.Compute(purchases);
+            if (effectiveTier is not (EffectiveTier.Tier2 or EffectiveTier.Tier3))
+            {
+                return Results.Json(
+                    new { message = "Submitting your CV for a human review needs Tier 2 or above." },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
             var profile = await db.IntakeProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
             if (profile is null)
             {
@@ -148,6 +181,53 @@ public static class IntakeEndpoints
             await db.SaveChangesAsync();
 
             return Results.Ok(ToResponse(profile));
+        });
+
+        // The "AI summary" draft button on /account (built 2026-11-29,
+        // founder's own ask). Tier2+-gated like /submit above, plus two
+        // more gates unique to this action: at least 2 Approved documents
+        // (so the draft is grounded in human-verified facts, not whatever a
+        // user happened to upload — same trust boundary as Verified* data
+        // generally), and "one generation per genuine change" (see
+        // EvaluateSummaryGateAsync) rather than a flat usage cap. The
+        // generated text is returned for the frontend to pre-fill into the
+        // Summary textarea — never written to the profile's Summary field
+        // directly, so the user can still freely edit or discard it before
+        // the normal PUT /intake save.
+        group.MapPost("/generate-summary", async (
+            HttpContext httpContext, AppDbContext db, ProfileSummaryGenerationService generation) =>
+        {
+            var user = (User)httpContext.Items["CurrentUser"]!;
+            var profile = await db.IntakeProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
+
+            var (canGenerate, reason) = await EvaluateSummaryGateAsync(user, profile, db);
+            if (!canGenerate)
+            {
+                return Results.Json(new { message = reason }, statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            if (profile is null)
+            {
+                profile = new IntakeProfile { UserId = user.Id };
+                db.IntakeProfiles.Add(profile);
+            }
+
+            var promptText = BuildSummaryPrompt(user, profile);
+            var outcome = await generation.GenerateAsync(promptText);
+
+            if (outcome.Result is null)
+            {
+                return Results.Json(
+                    new { message = outcome.Error ?? "Generation failed — try again." },
+                    statusCode: StatusCodes.Status502BadGateway);
+            }
+
+            // Set the moment generation succeeds, not when/if the user
+            // later saves the result — see the field's own comment on why.
+            profile.SummaryGeneratedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+
+            return Results.Ok(new GenerateSummaryResponse(outcome.Result.Summary, ToResponse(profile)));
         });
 
         group.MapPost("/photo", async (
@@ -284,7 +364,126 @@ public static class IntakeEndpoints
         p.Id, p.PhoneNumber, p.Address, p.PhotoBlobName is not null, p.DateOfBirth, p.Summary,
         JsonSerializer.Deserialize<List<IntakeExperienceEntry>>(p.ExperienceJson) ?? [],
         JsonSerializer.Deserialize<List<IntakeEducationEntry>>(p.EducationJson) ?? [],
-        p.TechnicalSkills, p.DrivingLicence, p.Certifications, p.Hobbies, p.Status, p.UpdatedAt);
+        p.TechnicalSkills, p.DrivingLicence, p.Certifications, p.Hobbies, p.Status, p.UpdatedAt,
+        p.SummaryGeneratedAt);
+
+    private const int MinApprovedDocumentsForSummary = 2;
+
+    // Three independent gates, checked in a fixed order so the message the
+    // user sees always names the FIRST real blocker, not a confusing
+    // combination: tier, then approved-document count, then freshness.
+    // Shared by GET /intake (informational — drives the button's disabled
+    // state) and POST /intake/generate-summary (authoritative — re-checked
+    // there since a client-side gate is never trusted to be the real one).
+    private static async Task<(bool CanGenerate, string? Reason)> EvaluateSummaryGateAsync(
+        User user, IntakeProfile? profile, AppDbContext db)
+    {
+        var purchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
+        var effectiveTier = EffectiveTierCalculator.Compute(purchases);
+        if (effectiveTier is not (EffectiveTier.Tier2 or EffectiveTier.Tier3))
+        {
+            return (false, "Generating an AI summary needs Tier 2 or above.");
+        }
+
+        var approvedDocumentCount = await db.UserDocuments
+            .CountAsync(d => d.UserId == user.Id && d.ReviewStatus == DocumentReviewStatus.Approved);
+        if (approvedDocumentCount < MinApprovedDocumentsForSummary)
+        {
+            return (false, "Upload at least two approved documents (for example a passport and an education or language certificate) to generate an accurate summary.");
+        }
+
+        // "One generation per genuine change," not a flat usage cap
+        // (founder's own ask) — allowed again only once something that
+        // would actually change the output has changed since the last
+        // successful generation: a profile edit, a newly Approved document
+        // (RecomputeVerifiedData bumps VerifiedDataUpdatedAt), or a manual
+        // CV-form save. A resave that changes nothing doesn't bump
+        // IntakeProfile.UpdatedAt in the first place, so this can't be
+        // bypassed by just re-clicking Save with no real edit.
+        if (profile?.SummaryGeneratedAt is { } generatedAt)
+        {
+            var latestRelevantChange = new[] { user.ProfileUpdatedAt, user.VerifiedDataUpdatedAt, profile.UpdatedAt }
+                .Where(t => t is not null)
+                .Select(t => t!.Value)
+                .DefaultIfEmpty(DateTime.MinValue)
+                .Max();
+
+            if (generatedAt >= latestRelevantChange)
+            {
+                return (false, "You've already generated a summary for your current profile — update your profile or CV details, or get a new document approved, then try again.");
+            }
+        }
+
+        return (true, null);
+    }
+
+    // Deliberately NOT tailored to one opportunity (unlike CvRequestsAdminEndpoints'
+    // BuildPrompt) — this is the account-level base summary, later
+    // customized per-application by the real CV-generation pipeline. Draws
+    // only from data this app already trusts: Verified* fields (preferred
+    // over self-reported when present, same precedence as everywhere else
+    // Verified* data is used) and whatever the user has already typed into
+    // the CV form — never re-reads raw document AI-extraction directly,
+    // since Verified*/the CV form already resolve that once, correctly.
+    private static string BuildSummaryPrompt(User user, IntakeProfile profile)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("You are drafting a short professional CV summary paragraph for NOVIRA, a platform helping people from the Middle East/North Africa region find study/Ausbildung/employment pathways to Germany.");
+        sb.AppendLine();
+        sb.AppendLine("CRITICAL: never invent work history, dates, qualifications, or any fact not actually given below. If information is thin, write a brief, honest summary rather than fabricating detail — a CV with a false claim is a real, serious problem for a real person's real application.");
+        sb.AppendLine();
+        sb.AppendLine("Candidate's information:");
+
+        var fullName = user.VerifiedFullName ?? user.FullName;
+        if (!string.IsNullOrWhiteSpace(fullName)) sb.AppendLine($"Name: {fullName}");
+        if (!string.IsNullOrWhiteSpace(user.Country)) sb.AppendLine($"From: {user.Country}");
+
+        var highestEducation = user.VerifiedHighestEducation ?? user.HighestEducation;
+        if (highestEducation is not null) sb.AppendLine($"Highest education: {highestEducation}");
+        if (!string.IsNullOrWhiteSpace(user.VerifiedFieldOfStudy)) sb.AppendLine($"Field of study: {user.VerifiedFieldOfStudy}");
+
+        var occupationField = user.VerifiedOccupationField ?? user.OccupationField;
+        if (!string.IsNullOrWhiteSpace(occupationField)) sb.AppendLine($"Occupation field: {occupationField}");
+        if (user.WorkExperience is not null) sb.AppendLine($"Work experience level: {user.WorkExperience}");
+        if (user.DesiredPath is not null) sb.AppendLine($"Pathway to Germany they're pursuing: {user.DesiredPath}");
+
+        var germanLevel = user.VerifiedGermanLevel ?? user.GermanLevel;
+        if (germanLevel is not null) sb.AppendLine($"German level: {germanLevel}");
+        var englishLevel = user.VerifiedEnglishLevel ?? user.EnglishLevel;
+        if (englishLevel is not null) sb.AppendLine($"English level: {englishLevel}");
+        if (user.VerifiedHasCertifiedLanguageProof) sb.AppendLine("Has a certified language proof document.");
+
+        if (!string.IsNullOrWhiteSpace(profile.TechnicalSkills)) sb.AppendLine($"Technical/software skills: {profile.TechnicalSkills}");
+        if (!string.IsNullOrWhiteSpace(profile.Certifications)) sb.AppendLine($"Certifications: {profile.Certifications}");
+
+        var experience = SafeDeserialize<List<IntakeExperienceEntry>>(profile.ExperienceJson) ?? [];
+        if (experience.Count > 0)
+        {
+            sb.AppendLine("Experience:");
+            foreach (var entry in experience)
+            {
+                sb.AppendLine($"- {entry.Title} at {entry.Employer} ({entry.StartDate ?? "?"} - {entry.EndDate ?? "present"})");
+            }
+        }
+
+        var education = SafeDeserialize<List<IntakeEducationEntry>>(profile.EducationJson) ?? [];
+        if (education.Count > 0)
+        {
+            sb.AppendLine("Education:");
+            foreach (var entry in education)
+            {
+                sb.AppendLine($"- {entry.Qualification}, {entry.Institution} ({entry.StartDate ?? "?"} - {entry.EndDate ?? "present"})");
+            }
+        }
+
+        sb.AppendLine();
+        sb.AppendLine("Write a 2-4 sentence professional CV summary paragraph in the standard implied-first-person CV style (e.g. \"Motivated nursing graduate with two years of clinical experience seeking Ausbildung opportunities in Germany...\"). Do not address a specific employer or opportunity — this is a general summary, not a cover letter.");
+
+        return sb.ToString();
+    }
+
+    private static T? SafeDeserialize<T>(string? json) =>
+        string.IsNullOrWhiteSpace(json) ? default : JsonSerializer.Deserialize<T>(json);
 
     // Coarse caps, same spirit as DocumentsEndpoints.cs's IsWithinSizeLimits
     // — this is a signed-in, non-anonymous surface, not attacker-facing

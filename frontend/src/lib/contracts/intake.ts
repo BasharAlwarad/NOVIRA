@@ -45,6 +45,7 @@ export interface IntakeProfile {
   hobbies: string | null;
   status: IntakeStatus;
   updatedAt: string | null;
+  summaryGeneratedAt: string | null;
 }
 
 // A one-time starter suggestion for a blank form — see the backend record's
@@ -62,9 +63,20 @@ export interface IntakePrefill {
   hasCertifiedLanguageProof: boolean;
 }
 
+// canGenerateSummary/cannotGenerateSummaryReason are computed server-side
+// (tier, approved-document count, and "changed since last generation" —
+// see backend/Endpoints/IntakeEndpoints.cs's EvaluateSummaryGateAsync) and
+// sent unconditionally, even before an IntakeProfile row exists.
 export interface IntakeGetResponse {
   profile: IntakeProfile | null;
   prefill: IntakePrefill | null;
+  canGenerateSummary: boolean;
+  cannotGenerateSummaryReason: string | null;
+}
+
+export interface GenerateSummaryResponse {
+  summary: string;
+  profile: IntakeProfile;
 }
 
 // Mirrors backend/Endpoints/IntakeEndpoints.cs's SaveIntakeRequest.

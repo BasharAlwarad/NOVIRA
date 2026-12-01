@@ -29,7 +29,8 @@ public static class PurchasesEndpoints
             HttpContext httpContext,
             AppDbContext db,
             StripeCheckoutClient stripeClient,
-            IHubContext<MessagesHub> hub) =>
+            IHubContext<MessagesHub> hub,
+            ILoggerFactory loggerFactory) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
 
@@ -59,6 +60,35 @@ public static class PurchasesEndpoints
                 return Results.Ok(await BuildResponseAsync(db, user.Id, alreadyProcessed: true));
             }
 
+            // Loaded once here and reused below (Tier2's carry-up branch used
+            // to run its own separate query for this) — also the real,
+            // general duplicate-purchase guard (found live 2026-11-26,
+            // full-app QA pass: one account ended up with 3 separate Paid
+            // Tier2 Purchase rows from genuinely distinct Stripe sessions a
+            // few minutes apart — a double-click, a refreshed redirect, or
+            // two open tabs). If this session's tier doesn't move the user
+            // past where they already are, there's nothing new to grant —
+            // short-circuit before even contacting Stripe, rather than
+            // insert another real Purchase row for a tier already owned.
+            var priorPurchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
+            var currentEffectiveTier = EffectiveTierCalculator.Compute(priorPurchases);
+            if (PurchaseTierRank(tier) <= EffectiveTierRank(currentEffectiveTier))
+            {
+                // Not dev-only — this is a real production billing-safety
+                // signal. Doesn't issue a refund itself (that stays a human/
+                // Stripe-dashboard action, same as every other refund in
+                // this app); it just leaves a trace that a genuinely new
+                // session was verified-paid for a tier the user already has,
+                // so the founder can check Stripe for a duplicate charge.
+                loggerFactory.CreateLogger("Purchases").LogWarning(
+                    "Duplicate purchase attempt: user {UserId} is already {CurrentTier}, but verified a new " +
+                    "session {SessionId} for {Tier}. Not recorded as a new purchase — check Stripe for a " +
+                    "possible duplicate charge needing a refund.",
+                    user.Id, currentEffectiveTier, request.SessionId, tier);
+
+                return Results.Ok(new VerifySessionResponse(currentEffectiveTier.ToString(), AlreadyProcessed: true));
+            }
+
             var session = await stripeClient.GetSessionAsync(request.SessionId);
             if (session is null)
             {
@@ -70,22 +100,28 @@ public static class PurchasesEndpoints
                 return Results.BadRequest(new { message = "This checkout session has not been paid." });
             }
 
-            // Tier 3's upfront amount is carry-up adjusted per user (see
+            // Tier 3's first-month amount is carry-up adjusted per user (see
             // Tier3PricingCalculator) and frozen onto the case at
             // send-agreement time — never TierPricing's flat constant,
             // unlike Tier1. Also requires the agreement to actually have
             // been sent and signed first; payment is never sufficient on
-            // its own for this tier, since it's not self-checkout.
+            // its own for this tier, since it's not self-checkout. A
+            // renewal (month 2 onward — any prior Paid Tier3 purchase
+            // already exists, whether or not it's still active) is NOT
+            // re-discounted — same one-time-credit rule as every other
+            // tier — so it charges Tier3PricingCalculator.FullGoldMonthlyEur
+            // instead of the frozen first-month amount.
             //
             // Tier 2 also carries up a credit (Tier2PricingCalculator) but,
             // unlike Tier3, stays self-checkout — no agreement/signature
             // gate, just recomputed fresh from the Purchase ledger here.
             Tier3Case? tier3Case = null;
+            var isFirstTier3Payment = false;
             int expectedAmountEur;
             if (tier == PurchaseTier.Tier3)
             {
                 tier3Case = await db.Tier3Cases.FirstOrDefaultAsync(c => c.UserId == user.Id);
-                if (tier3Case is null || tier3Case.UpfrontAmountEur is null)
+                if (tier3Case is null || tier3Case.MonthlyAmountEur is null)
                 {
                     return Results.BadRequest(new { message = "No Tier 3 agreement has been sent for this account yet." });
                 }
@@ -93,11 +129,14 @@ public static class PurchasesEndpoints
                 {
                     return Results.BadRequest(new { message = "Please sign the agreement before paying." });
                 }
-                expectedAmountEur = tier3Case.UpfrontAmountEur.Value;
+
+                isFirstTier3Payment = !priorPurchases.Any(p => p.Tier == PurchaseTier.Tier3 && p.Status == PurchaseStatus.Paid);
+                expectedAmountEur = isFirstTier3Payment
+                    ? tier3Case.MonthlyAmountEur.Value
+                    : Tier3PricingCalculator.FullGoldMonthlyEur;
             }
             else if (tier == PurchaseTier.Tier2)
             {
-                var priorPurchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
                 expectedAmountEur = Tier2PricingCalculator.GetExpectedAmountEur(priorPurchases);
             }
             else
@@ -112,15 +151,31 @@ public static class PurchasesEndpoints
                 return Results.BadRequest(new { message = "The paid amount does not match the expected price for this tier." });
             }
 
+            // Monthly-access restructure (Monetization-Strategy.md §4.2e,
+            // 2026-11-30) — every new purchase grants exactly one calendar
+            // month of access, not forever. The duplicate-purchase guard
+            // above already short-circuits a repurchase attempt while this
+            // tier is still active (EffectiveTierCalculator.Compute reads
+            // ExpiresAt too), so reaching this line while already holding
+            // an unexpired purchase at this tier shouldn't happen — this is
+            // always either a brand-new purchase or a genuine renewal of a
+            // lapsed one.
             db.Purchases.Add(new Purchase
             {
                 UserId = user.Id,
                 Tier = tier,
                 AmountEur = expectedAmountEur,
                 StripeSessionId = request.SessionId,
+                ExpiresAt = DateTime.UtcNow.AddMonths(1),
             });
 
-            if (tier3Case is not null)
+            // Only the FIRST Tier3 payment advances the case to
+            // AgreementSigned — a routine monthly renewal on an
+            // already-advanced case (e.g. ActiveSearch, Secured) must not
+            // reset its status backward (real bug found during the
+            // monthly-access restructure, 2026-12-01: this used to run
+            // unconditionally on every Tier3 payment verification).
+            if (tier3Case is not null && isFirstTier3Payment)
             {
                 tier3Case.Status = Tier3CaseStatus.AgreementSigned;
                 tier3Case.UpdatedAt = DateTime.UtcNow;
@@ -138,12 +193,19 @@ public static class PurchasesEndpoints
                 return Results.Ok(await BuildResponseAsync(db, user.Id, alreadyProcessed: true));
             }
 
-            if (tier3Case is not null)
+            if (tier3Case is not null && isFirstTier3Payment)
             {
                 await MessagesEndpoints.CreateAdminMessageAsync(
                     db, hub, user.Id,
                     "You're now Tier 3",
                     "Your payment and signed agreement are both confirmed — you now have full Tier 3 access. We'll be in touch here as your case moves forward.");
+            }
+            else if (tier3Case is not null)
+            {
+                await MessagesEndpoints.CreateAdminMessageAsync(
+                    db, hub, user.Id,
+                    "Tier 3 monthly fee received",
+                    "Thanks — this month's Document & Profile Support Fee is confirmed. Your case continues as before.");
             }
 
             return Results.Ok(await BuildResponseAsync(db, user.Id, alreadyProcessed: false));
@@ -155,4 +217,25 @@ public static class PurchasesEndpoints
         var purchases = await db.Purchases.Where(p => p.UserId == userId).ToListAsync();
         return new VerifySessionResponse(EffectiveTierCalculator.Compute(purchases).ToString(), alreadyProcessed);
     }
+
+    // Comparable ranks across the two separate enums (PurchaseTier has no
+    // Free value, EffectiveTier does) — mirrors the TIER_RANK map
+    // frontend/src/components/tier-upgrade-options.tsx already uses
+    // client-side for the same "is this tier already covered" comparison.
+    private static int PurchaseTierRank(PurchaseTier tier) => tier switch
+    {
+        PurchaseTier.Tier1 => 1,
+        PurchaseTier.Tier2 => 2,
+        PurchaseTier.Tier3 => 3,
+        _ => 0,
+    };
+
+    private static int EffectiveTierRank(EffectiveTier tier) => tier switch
+    {
+        EffectiveTier.Free => 0,
+        EffectiveTier.Tier1 => 1,
+        EffectiveTier.Tier2 => 2,
+        EffectiveTier.Tier3 => 3,
+        _ => 0,
+    };
 }

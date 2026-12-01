@@ -202,6 +202,9 @@ namespace Novira.Backend.Migrations
                     b.Property<string>("Summary")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("SummaryGeneratedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("TechnicalSkills")
                         .HasColumnType("text");
 
@@ -426,6 +429,9 @@ namespace Novira.Backend.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("RefundedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -502,6 +508,12 @@ namespace Novira.Backend.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("MonthlyAmountEur")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Path")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("SignedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -531,9 +543,6 @@ namespace Novira.Backend.Migrations
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("UpfrontAmountEur")
-                        .HasColumnType("integer");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");

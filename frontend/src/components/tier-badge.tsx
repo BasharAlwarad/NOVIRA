@@ -52,9 +52,26 @@ export function TierBadge({
   // circle for ribbon tails that don't fit at this scale anyway. Found
   // live 2026-11-01: reusing that viewBox left the circle sitting in the
   // upper two-thirds of the pill, reading as off-center.
+  //
+  // `shrink-0` on both this wrapper and the sm/lg one below (found live
+  // 2026-11-27, AccountNavMenu's dropdown header): without it, a flex row
+  // tight on horizontal space (like that header, badge + two-line text
+  // block in gap-2) can compress this div's rendered width below its
+  // specified `width` via ordinary flex-shrink, while its height is
+  // untouched (shrinking only acts on the row's main axis). The circle SVG
+  // below (sized via HTML width/height attributes, a "replaced element"
+  // that CSS positions at its own intrinsic size regardless of a shrunk
+  // container) stays visually 28px wide either way, but the Icon
+  // (centered via `left: 50%` + `translate(-50%, -50%)`, true CSS
+  // percentages that resolve against whatever the container's *actual*
+  // rendered width is) silently recenters itself against the compressed
+  // box instead — the two end up centered on two different widths, so the
+  // icon visibly drifts off from the circle's true center. `shrink-0`
+  // keeps this div at its real size no matter what flex row it's dropped
+  // into, so both children always agree on the same 28px to center within.
   if (size === 'xs') {
     return (
-      <div className="relative mx-auto" style={{ width, height }}>
+      <div className="relative mx-auto shrink-0" style={{ width, height }}>
         <svg viewBox="9 1 82 82" width={width} height={height} className="absolute inset-0">
           <defs>
             {metal && (
@@ -92,7 +109,7 @@ export function TierBadge({
   }
 
   return (
-    <div className="relative mx-auto" style={{ width, height, marginTop }}>
+    <div className="relative mx-auto shrink-0" style={{ width, height, marginTop }}>
       <svg viewBox="0 0 100 125" width={width} height={height} className="absolute inset-0">
         {/* Ribbon tails, drawn first so the medal circle overlaps their top
             edge — only the three paid tiers get one; Free stays a plain

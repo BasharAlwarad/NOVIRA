@@ -11,7 +11,12 @@ export interface UserDocumentSummary {
   name: string;
   documentType: DocumentType | null;
   originalFileName: string;
+  contentType: string;
   uploadedAt: string;
+  // Short-lived SAS URL, regenerated on every fetch — never persisted. Lets
+  // the uploader view their own file the same way the admin review UI
+  // already can (added 2026-11-30 — this was missing entirely before).
+  previewUrl: string | null;
   aiVerificationStatus: AiVerificationStatus;
   reviewStatus: DocumentReviewStatus;
   reviewedAt: string | null;

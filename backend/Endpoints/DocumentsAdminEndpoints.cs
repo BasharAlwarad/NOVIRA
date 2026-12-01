@@ -298,9 +298,15 @@ public static class DocumentsAdminEndpoints
             AzureBlobStorageService storage,
             IHubContext<MessagesHub> hub) =>
         {
-            if (request.Status is not (DocumentReviewStatus.Approved or DocumentReviewStatus.Denied or DocumentReviewStatus.FlaggedRed))
+            // PendingReview (added 2026-11-29) is the "revert a mistake"
+            // path — admin-only recovery from a wrong Approve/Deny/FlagRed,
+            // not a new user-facing action. There was previously no way to
+            // undo a FlagRed at all (see the "yet" on User.FraudFlagged's
+            // own comment) — a wrongly-flagged test/real account had no
+            // recourse except a direct DB edit.
+            if (request.Status is not (DocumentReviewStatus.PendingReview or DocumentReviewStatus.Approved or DocumentReviewStatus.Denied or DocumentReviewStatus.FlaggedRed))
             {
-                return Results.BadRequest(new { message = "Status must be Approved, Denied, or FlaggedRed." });
+                return Results.BadRequest(new { message = "Status must be PendingReview, Approved, Denied, or FlaggedRed." });
             }
 
             var document = await db.UserDocuments.FirstOrDefaultAsync(d => d.Id == documentId && d.UserId == userId);
@@ -315,19 +321,42 @@ public static class DocumentsAdminEndpoints
                 return Results.NotFound();
             }
 
-            document.ReviewStatus = request.Status;
-            document.ReviewedAt = DateTime.UtcNow;
-            document.ReviewNote = request.Note;
+            var isRevert = request.Status == DocumentReviewStatus.PendingReview;
+            var wasFraudFlagged = user.FraudFlagged;
 
-            // FlagRed is a per-document button but a user-level consequence —
-            // one fraudulent document is a signal about the person, not just
-            // that document (see the comment on User.FraudFlagged). Blocks
-            // further self-service uploads until manually cleared.
+            document.ReviewStatus = request.Status;
+            document.ReviewedAt = isRevert ? null : DateTime.UtcNow;
+            document.ReviewNote = isRevert ? null : request.Note;
+
             if (request.Status == DocumentReviewStatus.FlaggedRed)
             {
+                // FlagRed is a per-document button but a user-level
+                // consequence — one fraudulent document is a signal about
+                // the person, not just that document (see the comment on
+                // User.FraudFlagged). Blocks further self-service uploads
+                // until manually cleared.
                 user.FraudFlagged = true;
                 user.FraudFlaggedAt = DateTime.UtcNow;
                 user.FraudFlagNote = request.Note;
+            }
+            else
+            {
+                // Re-derive FraudFlagged from scratch rather than only ever
+                // setting it — same "full re-derivation, not incremental
+                // unwind" discipline as RecomputeVerifiedData below. Checks
+                // every OTHER document still on file: clears the flag only
+                // if none of them are still FlaggedRed, so reverting/
+                // reclassifying the one document that caused it correctly
+                // un-blocks the account, without ever clearing a flag that
+                // a *different* document still legitimately earns.
+                var stillFlagged = await db.UserDocuments
+                    .AnyAsync(d => d.UserId == userId && d.Id != documentId && d.ReviewStatus == DocumentReviewStatus.FlaggedRed);
+                if (!stillFlagged)
+                {
+                    user.FraudFlagged = false;
+                    user.FraudFlaggedAt = null;
+                    user.FraudFlagNote = null;
+                }
             }
 
             // The Approve-gated trust boundary — see the comment on
@@ -355,6 +384,22 @@ public static class DocumentsAdminEndpoints
                 await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, subject, body);
 
                 document.RejectionMessageSent = await emailService.SendMessageNotificationAsync(user.Email);
+                await db.SaveChangesAsync();
+            }
+            else if (isRevert && wasFraudFlagged && !user.FraudFlagged)
+            {
+                // Only worth telling the user anything when the revert
+                // actually changed something they'd notice — i.e. it just
+                // lifted the block on their uploads. A plain PendingReview
+                // revert with no fraud flag involved (e.g. undoing a
+                // mistaken Approve/Deny) is an internal admin correction,
+                // not something that needs its own notification.
+                await MessagesEndpoints.CreateAdminMessageAsync(
+                    db,
+                    hub,
+                    user.Id,
+                    "You can upload documents again",
+                    "On review, the issue with your document has been cleared. You're welcome to upload documents again.");
                 await db.SaveChangesAsync();
             }
 

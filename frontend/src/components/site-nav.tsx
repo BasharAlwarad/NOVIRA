@@ -319,7 +319,7 @@ function AccountNavMenu({
           role="menu"
           className="absolute right-0 top-full z-10 mt-2 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1.5 shadow-[0_16px_48px_rgba(15,23,42,0.12)]"
         >
-          <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
+          <div className="flex items-start gap-2 border-b border-slate-100 px-4 py-3">
             <TierBadge icon={config.icon} variant={config.variant} size="xs" />
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-slate-900">{config.label}</p>

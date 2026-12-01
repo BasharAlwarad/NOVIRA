@@ -53,7 +53,11 @@ const VARIANT_CONFIG: Record<
 // match count on /matches but a static "Unlock every match" on the
 // homepage), so callers build that one bullet list themselves, prepending
 // their own first line to BRONZE_BULLETS_TAIL.
-export const BRONZE_BULLETS_TAIL = ['Human review of your profile', 'Compare against real requirements'];
+// "Human review of your profile" dropped 2026-11-26 (full-app QA pass) —
+// /plans/tier-1 itself already dropped that claim (2026-11-12, see
+// Monetization-Strategy.md §4.2b), but this shared constant still fed
+// /#services and the compact upgrade card with the stale line.
+export const BRONZE_BULLETS_TAIL = ['Compare against real requirements'];
 export const SILVER_BULLETS = [
   'CV & cover letter per application',
   'Interview preparation',
@@ -97,10 +101,23 @@ export function TierCard({
   // (e.g. a Tier1 user only sees Silver+Gold); that row is a flex
   // container with `justify-center`, which only has something to center
   // once the cards stop growing to fill 100% of the row.
+  // Narrowed from sm:w-52 (208px) to sm:w-40 (160px) 2026-11-27 (founder
+  // screenshot: all three cards wrap to two rows, Gold always landing on
+  // its own line) — both callers (/account, /matches) sit inside a
+  // max-w-2xl page container, so the row's real available width is capped
+  // regardless of actual browser width, not just narrow ones: worst case
+  // is right at the `sm:` breakpoint (viewport exactly 640px, the point
+  // this row first becomes `flex-row` instead of stacking), which works
+  // out to ~560px of real content width (confirmed via the page's own
+  // container/padding classes, not guessed). 3 cards at the old 208px
+  // width needed 648px — could never fit on any screen size. 160px leaves
+  // real margin even at that worst case (3×160 + 2×12px gaps = 504px, 56px
+  // of slack under the ~560px ceiling) rather than sitting right at the
+  // edge of fitting.
   fixedWidth?: boolean;
 }) {
   const config = VARIANT_CONFIG[variant];
-  const sizeClass = fixedWidth ? 'w-full sm:w-52 sm:flex-none' : 'min-w-48 flex-1';
+  const sizeClass = fixedWidth ? 'w-full sm:w-40 sm:flex-none' : 'min-w-48 flex-1';
 
   return (
     <div

@@ -10,11 +10,13 @@ namespace Novira.Backend.Endpoints;
 public record Tier3CaseResponse(
     Guid Id,
     Tier3CaseStatus Status,
+    bool IsPaymentOverdue,
+    DesiredPath? Path,
     string? TargetOpportunityTitle,
     string? TargetOpportunityProvider,
     DateTime? AgreementSentAt,
     string? AgreementText,
-    int? UpfrontAmountEur,
+    int? MonthlyAmountEur,
     DateTime? SignedAt,
     DateTime? SuccessFeeRequestedAt,
     DateTime? SuccessFeePaidAt,
@@ -44,7 +46,7 @@ public static class Tier3Endpoints
             var user = (User)httpContext.Items["CurrentUser"]!;
 
             var tier3Case = await db.Tier3Cases.FirstOrDefaultAsync(c => c.UserId == user.Id);
-            return Results.Ok(tier3Case is null ? null : ToResponse(tier3Case));
+            return Results.Ok(tier3Case is null ? null : await BuildResponseAsync(db, tier3Case));
         });
 
         // Create-or-return-existing, same "a double-click or a retried
@@ -61,7 +63,7 @@ public static class Tier3Endpoints
             var existing = await db.Tier3Cases.FirstOrDefaultAsync(c => c.UserId == user.Id);
             if (existing is not null)
             {
-                return Results.Ok(ToResponse(existing));
+                return Results.Ok(await BuildResponseAsync(db, existing));
             }
 
             var tier3Case = new Tier3Case { UserId = user.Id };
@@ -79,7 +81,7 @@ public static class Tier3Endpoints
                 "We've received your Tier 3 request",
                 "Thanks for your interest in full-service help. We'll reach out here to schedule a real conversation before anything else happens — no payment or commitment yet.");
 
-            return Results.Ok(ToResponse(tier3Case));
+            return Results.Ok(await BuildResponseAsync(db, tier3Case));
         });
 
         // Records the signature immediately — captured even if the user
@@ -109,7 +111,7 @@ public static class Tier3Endpoints
 
             if (tier3Case.SignedAt is not null)
             {
-                return Results.Ok(ToResponse(tier3Case));
+                return Results.Ok(await BuildResponseAsync(db, tier3Case));
             }
 
             tier3Case.SignedAt = DateTime.UtcNow;
@@ -118,18 +120,27 @@ public static class Tier3Endpoints
             tier3Case.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
 
-            return Results.Ok(ToResponse(tier3Case));
+            return Results.Ok(await BuildResponseAsync(db, tier3Case));
         });
 
         // Deliberately separate from PurchasesEndpoints.cs's
         // /purchases/verify-session — that endpoint's Tier3 branch checks
-        // against the frozen UpfrontAmountEur, which is wrong for this
+        // against the frozen MonthlyAmountEur, which is wrong for this
         // second, differently-amounted charge (see TierPricing.cs's own
         // comment, written in step 3, anticipating exactly this split).
         // Still writes a Purchase row (so revenue tracking stays in one
-        // table — Purchase.cs's own comment on this), but never touches
-        // EffectiveTierCalculator's inputs in a way that matters: the user
-        // is already Tier3 from the upfront purchase.
+        // table — Purchase.cs's own comment on this), but gives it an
+        // already-expired ExpiresAt (see below) so it never independently
+        // satisfies EffectiveTierCalculator's Tier3 check — the user's
+        // actual Tier3 access comes from their monthly Purchase rows, not
+        // this one-time milestone payment.
+        //
+        // University-only (Monetization-Strategy.md §4.2e / Legal.md §4's
+        // "second follow-up"): Ausbildung has no success fee at all under
+        // the path-split restructure, so there is nothing for this endpoint
+        // to verify on that path — rejected outright below rather than
+        // silently accepting a payment that doesn't correspond to anything
+        // in the signed agreement.
         group.MapPost("/verify-success-fee-session", async (
             VerifySuccessFeeSessionRequest request,
             HttpContext httpContext,
@@ -150,11 +161,16 @@ public static class Tier3Endpoints
                 return Results.BadRequest(new { message = "No success fee has been requested for this account." });
             }
 
+            if (!Tier3PricingCalculator.UniversitySuccessFeeApplies(tier3Case.Path))
+            {
+                return Results.BadRequest(new { message = "No success fee applies to this case's path." });
+            }
+
             if (tier3Case.SuccessFeePaidAt is not null)
             {
                 // Idempotent — a page refresh after a successful payment
                 // shouldn't error, same discipline as /purchases/verify-session.
-                return Results.Ok(ToResponse(tier3Case));
+                return Results.Ok(await BuildResponseAsync(db, tier3Case));
             }
 
             var existingPurchase = await db.Purchases.FirstOrDefaultAsync(p => p.StripeSessionId == request.SessionId);
@@ -174,20 +190,26 @@ public static class Tier3Endpoints
                 return Results.BadRequest(new { message = "This checkout session has not been paid." });
             }
 
-            var expectedAmountCents = Tier3PricingCalculator.SuccessFeeEur * 100L;
+            var expectedAmountCents = Tier3PricingCalculator.UniversitySuccessFeeEur * 100L;
             if (session.Currency?.ToLowerInvariant() != "eur" || session.AmountTotal != expectedAmountCents)
             {
                 return Results.BadRequest(new { message = "The paid amount does not match the success fee." });
             }
 
+            // Already-expired ExpiresAt, not null — see the comment above
+            // this endpoint's declaration for why: this is a one-time
+            // milestone payment, not a recurring access grant, so it must
+            // never independently satisfy EffectiveTierCalculator's "is
+            // there an active Tier3 purchase" check.
             if (existingPurchase is null)
             {
                 db.Purchases.Add(new Purchase
                 {
                     UserId = user.Id,
                     Tier = PurchaseTier.Tier3,
-                    AmountEur = Tier3PricingCalculator.SuccessFeeEur,
+                    AmountEur = Tier3PricingCalculator.UniversitySuccessFeeEur,
                     StripeSessionId = request.SessionId,
+                    ExpiresAt = DateTime.UtcNow.AddSeconds(-1),
                 });
             }
 
@@ -203,7 +225,7 @@ public static class Tier3Endpoints
             {
                 // Lost a race against a concurrent call verifying the same
                 // session id — same idempotent outcome as above.
-                return Results.Ok(ToResponse(tier3Case));
+                return Results.Ok(await BuildResponseAsync(db, tier3Case));
             }
 
             await MessagesEndpoints.CreateAdminMessageAsync(
@@ -211,12 +233,22 @@ public static class Tier3Endpoints
                 "Your Tier 3 case is complete",
                 "Your success fee payment is confirmed — thank you for working with us. Congratulations again on securing your opportunity!");
 
-            return Results.Ok(ToResponse(tier3Case));
+            return Results.Ok(await BuildResponseAsync(db, tier3Case));
         });
     }
 
-    private static Tier3CaseResponse ToResponse(Tier3Case c) => new(
-        c.Id, c.Status, c.TargetOpportunityTitle, c.TargetOpportunityProvider,
-        c.AgreementSentAt, c.AgreementText, c.UpfrontAmountEur, c.SignedAt,
-        c.SuccessFeeRequestedAt, c.SuccessFeePaidAt, c.CreatedAt, c.UpdatedAt);
+    // Phase 4 (Monetization-Strategy.md §4.2e's "Gold mid-case handling") —
+    // IsPaymentOverdue needs to know whether an active Tier3 purchase
+    // exists, which this record's own fields don't carry, so building the
+    // response now needs a DB round-trip rather than being a pure mapper.
+    private static async Task<Tier3CaseResponse> BuildResponseAsync(AppDbContext db, Tier3Case c)
+    {
+        var purchases = await db.Purchases.Where(p => p.UserId == c.UserId && p.Tier == PurchaseTier.Tier3).ToListAsync();
+        var overdue = Tier3PricingCalculator.IsPaymentOverdue(c.Status, Tier3PricingCalculator.HasActiveTier3Purchase(purchases));
+
+        return new(
+            c.Id, c.Status, overdue, c.Path, c.TargetOpportunityTitle, c.TargetOpportunityProvider,
+            c.AgreementSentAt, c.AgreementText, c.MonthlyAmountEur, c.SignedAt,
+            c.SuccessFeeRequestedAt, c.SuccessFeePaidAt, c.CreatedAt, c.UpdatedAt);
+    }
 }

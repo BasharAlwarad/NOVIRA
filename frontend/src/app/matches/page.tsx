@@ -20,8 +20,8 @@ import {
 } from '@/lib/application-help';
 import { getTier1PaymentLink, isTier1PurchaseEnabled } from '@/lib/tier-pricing';
 import { TierUpgradeOptions } from '@/components/tier-upgrade-options';
+import { AccessStatus } from '@/components/access-status';
 import { Tier3RequestCard } from '@/components/tier3-request';
-import { CollapsibleSection } from '@/components/collapsible-section';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 
@@ -34,6 +34,9 @@ type PageState =
       matches: MatchResult[];
       blurredCount: number;
       effectiveTier: EffectiveTier;
+      tierExpiresAt: string | null;
+      lapsedTier: 'Tier1' | 'Tier2' | null;
+      lapsedTierExpiresAt: string | null;
       hasProfile: boolean;
       stateBreakdown: StateCount[];
       pathBreakdown: PathCount[];
@@ -206,6 +209,38 @@ function cvRequestedEmptyMessage(): ReactNode {
         Upgrade to Silver →
       </Link>
     </>
+  );
+}
+
+// Added 2026-11-29 (founder's own call) — found a real gap in the journey:
+// the only mention anywhere on this page that uploaded documents improve
+// match accuracy was buried inside the small "ⓘ" info popover next to the
+// page title (easy to miss, click-to-open). Document upload is free for
+// every tier (CLAUDE.md's "Tier 1's deliverable wasn't quantified" entry),
+// so this sits right after the paid "Upgrade options" row in both tier
+// branches below — a free way to improve results, immediately following
+// the paid ones, not instead of them. Links straight to the Documents
+// section on /account (`id="documents"`, account/page.tsx) rather than
+// just the bare page, so it doesn't drop someone at the top of a long page
+// they then have to scroll through themselves.
+function DocumentUploadNudge() {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5">
+      <div>
+        <p className="text-sm font-semibold text-slate-900">Want more accurate matches?</p>
+        <p className="mt-1 text-xs text-slate-500">
+          Upload your passport, education certificates, or language proof — once a document&apos;s
+          approved, we use the verified details instead of your self-reported answers for
+          better-matched results.
+        </p>
+      </div>
+      <Link
+        href="/account#documents"
+        className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-emerald-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+      >
+        Upload documents
+      </Link>
+    </div>
   );
 }
 
@@ -908,6 +943,9 @@ function MatchesPageContent() {
             matches: matchesResponse.matches,
             blurredCount: matchesResponse.blurredCount,
             effectiveTier: matchesResponse.effectiveTier,
+            tierExpiresAt: matchesResponse.tierExpiresAt,
+            lapsedTier: matchesResponse.lapsedTier,
+            lapsedTierExpiresAt: matchesResponse.lapsedTierExpiresAt,
             hasProfile: user?.hasProfile ?? false,
             stateBreakdown: matchesResponse.stateBreakdown,
             pathBreakdown: matchesResponse.pathBreakdown,
@@ -1063,20 +1101,30 @@ function MatchesPageContent() {
                 <>
                   <GermanyMatchesMap stateBreakdown={state.stateBreakdown} />
                   <div className="mt-4 space-y-4">
+                    {/* Phase 5 (Monetization-Strategy.md §4.2e's in-app
+                      expiry reminder) — the lapsed-tier branch only ever
+                      applies while effectiveTier is Free, so this is the
+                      one branch of /matches where it can actually render
+                      (see access-status.tsx's own comment). */}
+                    <AccessStatus
+                      effectiveTier={state.effectiveTier}
+                      tierExpiresAt={state.tierExpiresAt}
+                      lapsedTier={state.lapsedTier}
+                      lapsedTierExpiresAt={state.lapsedTierExpiresAt}
+                    />
                     {/* Outside the collapsible (fixed 2026-11-09) — see the
                       non-Free branch below for the full reasoning (same fix,
                       same component, same regression it closes). */}
-                    <Tier3RequestCard effectiveTier={state.effectiveTier} compact />
-                    {/* Collapsed by default — same fix and reasoning as the
-                      non-Free branch above. */}
-                    <CollapsibleSection title="Upgrade options" defaultOpen={false}>
-                      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
-                        <TierUpgradeOptions
-                          effectiveTier={state.effectiveTier}
-                          totalMatchCount={state.blurredCount + state.matches.length}
-                        />
-                      </div>
-                    </CollapsibleSection>
+                    <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" />
+                    {/* TierUpgradeOptions owns its own collapsible shell
+                      (open by default, 2026-11-27 — see its own comment)
+                      and the full Bronze/Silver/Gold picture — no wrapping
+                      CollapsibleSection needed here anymore. */}
+                    <TierUpgradeOptions
+                      effectiveTier={state.effectiveTier}
+                      totalMatchCount={state.blurredCount + state.matches.length}
+                    />
+                    <DocumentUploadNudge />
                   </div>
 
                   <div className="mt-6">
@@ -1133,27 +1181,43 @@ function MatchesPageContent() {
               </div>
 
               <div className="mb-6 space-y-4">
+                {/* Phase 5 (Monetization-Strategy.md §4.2e's in-app expiry
+                  reminder) — a Tier1/2 user mostly lives here, not on
+                  /account, so the near/past-expiry banner needs to render
+                  here too; renders nothing for Free/Tier3 or when not near
+                  expiry (see access-status.tsx's own comment). */}
+                <AccessStatus
+                  effectiveTier={state.effectiveTier}
+                  tierExpiresAt={state.tierExpiresAt}
+                  lapsedTier={state.lapsedTier}
+                  lapsedTierExpiresAt={state.lapsedTierExpiresAt}
+                />
                 {/* Outside the collapsible (fixed 2026-11-09, found by the
                   tier-journey study — Monetization-Strategy.md §4.2b): a
                   user's own active Tier 3 case status (e.g. "we'll reach
                   out to schedule a conversation") was getting buried behind
                   this same collapsed accordion, confirmed live with a real
-                  in-progress case. Tier3RequestCard self-decides whether to
-                  show that status or, with no case yet, just a single
-                  compact Gold pitch card — small enough alone not to
-                  reintroduce the FAB-overlap problem below. */}
-                <Tier3RequestCard effectiveTier={state.effectiveTier} compact />
-                {/* Collapsed by default (found live 2026-11-09, same
-                  reasoning as /account's own copy of this section) —
-                  upsell content open by default pushed the path tabs
-                  below far enough on mobile to land under the floating
-                  contact button, which actually swallowed taps meant for
-                  the rightmost tab. */}
-                <CollapsibleSection title="Upgrade options" defaultOpen={false}>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
-                    <TierUpgradeOptions effectiveTier={state.effectiveTier} />
-                  </div>
-                </CollapsibleSection>
+                  in-progress case. This 'standalone' instance only ever
+                  renders that status, nothing else (found live 2026-11-27 —
+                  see tier3-request.tsx's own comment for why the idle Gold
+                  pitch moved into the collapsible below instead of sitting
+                  here unconditionally). */}
+                <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" />
+                {/* TierUpgradeOptions owns its own collapsible shell (open
+                  by default — founder's own call, 2026-11-27, reversing
+                  the 2026-11-09 "collapsed by default" fix's tradeoff).
+                  That earlier fix existed because open-by-default upsell
+                  content pushed the path tabs below far enough on mobile
+                  to land under the floating contact button, swallowing
+                  taps meant for the rightmost tab — re-verified live after
+                  this change (see CLAUDE.md) that this specific regression
+                  does NOT reappear, since the card row's own height is
+                  unchanged by this switch, only the default open/closed
+                  state is. If a future change grows this section taller,
+                  re-check that same mobile tap-target scenario before
+                  assuming it still holds. */}
+                <TierUpgradeOptions effectiveTier={state.effectiveTier} />
+                <DocumentUploadNudge />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">

@@ -88,4 +88,15 @@ public class IntakeProfile
     public IntakeStatus Status { get; set; } = IntakeStatus.NotStarted;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
+
+    // The AI "write my summary for me" feature's rate limit (built
+    // 2026-11-29, founder's own ask): not a flat per-account cap, but "one
+    // generation per genuine change" — allowed again only once something
+    // that would actually change the output has changed since this
+    // timestamp (see IntakeEndpoints.cs's EvaluateSummaryGateAsync, which
+    // compares this against User.ProfileUpdatedAt, User.VerifiedDataUpdatedAt,
+    // and this profile's own UpdatedAt). Set the moment a generation call
+    // succeeds, regardless of whether the user ends up saving the result —
+    // the call itself is the billed, limited resource, not whether they kept it.
+    public DateTime? SummaryGeneratedAt { get; set; }
 }
