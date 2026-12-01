@@ -43,6 +43,28 @@ function statusLabel(status: UserDocumentSummary['reviewStatus']): string {
   }
 }
 
+// A document row's blob can be missing (confirmed live 2026-12-01 QA pass:
+// several seeded test personas' document rows reference blobs that were
+// never actually uploaded, returning a real 404 from the SAS URL) — without
+// this, the browser just renders a broken-image icon with no explanation.
+function DocumentThumbnail({ previewUrl, alt }: { previewUrl: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <p className="mt-2 text-xs text-slate-400">Preview unavailable.</p>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={previewUrl}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className="mt-2 max-h-40 w-auto rounded-xl border border-slate-200 object-contain"
+    />
+  );
+}
+
 // Shown only for an account with no profile yet — i.e. someone who signed
 // up directly via /signin without ever completing the assessment (see
 // CLAUDE.md's "Sign-up UX" entry, 2026-08-28). Without this, ProfileSection
@@ -200,12 +222,7 @@ function DocumentsSection({
                 </span>
               </div>
               {doc.previewUrl && doc.contentType !== 'application/pdf' && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={doc.previewUrl}
-                  alt={doc.originalFileName}
-                  className="mt-2 max-h-40 w-auto rounded-xl border border-slate-200 object-contain"
-                />
+                <DocumentThumbnail previewUrl={doc.previewUrl} alt={doc.originalFileName} />
               )}
               {doc.reviewNote && doc.reviewStatus !== 'Approved' && (
                 <p className="mt-2 text-xs text-slate-500">{doc.reviewNote}</p>

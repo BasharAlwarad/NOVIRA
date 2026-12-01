@@ -39,6 +39,26 @@ const REVIEW_STATUS_STYLES: Record<AdminDocument['reviewStatus'], string> = {
   FlaggedRed: 'bg-red-50 text-red-700',
 };
 
+// A document row's blob can be missing (confirmed live 2026-12-01 QA pass:
+// several seeded test personas' document rows reference blobs that were
+// never actually uploaded, returning a real 404 from the SAS URL) — without
+// this, the browser just renders a broken-image icon with no explanation.
+function AdminDocumentThumbnail({ previewUrl, alt }: { previewUrl: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <p className="mt-3 text-xs text-slate-400">Preview unavailable.</p>;
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={previewUrl}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className="mt-3 max-h-72 w-auto rounded-2xl border border-slate-200 object-contain"
+    />
+  );
+}
+
 function DocumentCard({
   document,
   onReview,
@@ -94,12 +114,7 @@ function DocumentCard({
             Open PDF
           </a>
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={document.previewUrl}
-            alt={document.originalFileName}
-            className="mt-3 max-h-72 w-auto rounded-2xl border border-slate-200 object-contain"
-          />
+          <AdminDocumentThumbnail previewUrl={document.previewUrl} alt={document.originalFileName} />
         ))}
 
       <div className="mt-4 rounded-2xl bg-slate-50 p-4">

@@ -345,7 +345,19 @@ function CaseCard({
         </button>
       )}
 
-      {tier3Case.status === 'Secured' && tier3Case.path !== 'Ausbildung' &&
+      {/* Must match the server's own gate exactly (Tier3PricingCalculator.
+        UniversitySuccessFeeApplies: path == DesiredPath.University) — a
+        real bug found live during QA (2026-12-01): this used to check
+        `path !== 'Ausbildung'`, which let a `null` path (every Tier3 case
+        that predates the path-split restructure, including every real
+        case seeded before 2026-12-01) through as if it were University,
+        since null isn't literally the string "Ausbildung" either. The
+        button rendered enabled but would have 400'd on click — never a
+        real money/fee risk (the server-side gate was always correct), but
+        a confusing dead end for the admin. Now only an exact 'University'
+        match shows the button; anything else (Ausbildung, or an
+        unmigrated null) shows the same "no success fee" message. */}
+      {tier3Case.status === 'Secured' && tier3Case.path === 'University' &&
         (tier3Case.successFeeRequestedAt ? (
           <p className="mt-3 text-xs text-slate-500">
             Success fee requested {formatDateTime(tier3Case.successFeeRequestedAt)}
@@ -361,8 +373,10 @@ function CaseCard({
             {requestingSuccessFee ? 'Sending…' : 'Request success fee'}
           </button>
         ))}
-      {tier3Case.status === 'Secured' && tier3Case.path === 'Ausbildung' && (
-        <p className="mt-3 text-xs text-slate-500">No success fee applies to this path.</p>
+      {tier3Case.status === 'Secured' && tier3Case.path !== 'University' && (
+        <p className="mt-3 text-xs text-slate-500">
+          No success fee applies to this case{tier3Case.path ? ' (Ausbildung path)' : ' — path not yet set (predates the monthly-access restructure)'}.
+        </p>
       )}
 
       {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
