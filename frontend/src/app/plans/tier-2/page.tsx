@@ -52,10 +52,10 @@ function PriceAndUnlockButton({ variant = 'hero' }: { variant?: 'hero' | 'footer
       <p className={`mt-2 text-xl font-semibold ${variant === 'hero' ? 'text-slate-100' : 'text-slate-600'}`}>
         {hasDiscount && (
           <span className={`mr-2 text-base font-normal line-through ${mutedTextClass}`}>
-            €{TIER2_PRICE_EUR}
+            €{TIER2_PRICE_EUR}/month
           </span>
         )}
-        €{priceEur}
+        €{priceEur}/month
       </p>
       {/* Stated explicitly as its own line (found live 2026-11-09, tier-
         journey study) — a bare lower number next to a full-price line is
@@ -74,7 +74,7 @@ function PriceAndUnlockButton({ variant = 'hero' }: { variant?: 'hero' | 'footer
             href={getTier2PaymentLink(effectiveTier)}
             className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-white transition hover:bg-emerald-600"
           >
-            Unlock — €{priceEur}
+            Unlock — €{priceEur}/month
           </a>
         ) : (
           <p className="text-sm text-slate-500">
@@ -117,15 +117,7 @@ export default function Tier2PlanPage() {
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-                  <span>One structured interview to help you prepare for what&apos;s actually asked.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
                   <span>Direct messaging with our team, not an automated bot.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-                  <span>Priority notice when new matching opportunities are added.</span>
                 </li>
               </ul>
             </section>
@@ -138,10 +130,7 @@ export default function Tier2PlanPage() {
                 genuinely strong candidate to be overlooked before anyone even reads the content. Our
                 team, using AI to move faster without losing quality, knows the conventions
                 institutions and employers in the German market actually expect, and builds each
-                document around that — not a generic template reused for every country. The interview
-                prep works the same way: German institutions and employers tend to ask differently
-                than what you might expect from elsewhere, so preparing for the actual format matters
-                more than general interview advice would.
+                document around that — not a generic template reused for every country.
               </p>
             </section>
 
@@ -153,7 +142,8 @@ export default function Tier2PlanPage() {
                 the same information repeatedly. Request a CV for any match from your account; our
                 team drafts it, you can ask for changes, and the final version is delivered as a real
                 file you can download. Messaging stays open the whole time for anything else that
-                comes up.
+                comes up. Tier 2 runs one month at a time — not an auto-renewing subscription, we&apos;ll
+                remind you before it runs out and it&apos;s a single click to keep it going.
               </p>
             </section>
 

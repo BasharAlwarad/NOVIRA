@@ -18,7 +18,7 @@ function UnlockButton() {
       href={getTier1PaymentLink()}
       className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-white transition hover:bg-emerald-600"
     >
-      Unlock — €{TIER1_PRICE_EUR}
+      Unlock — €{TIER1_PRICE_EUR}/month
     </a>
   );
 }
@@ -44,7 +44,7 @@ export default function Tier1PlanPage() {
           <div className="bg-linear-to-br from-amber-800 to-amber-700 px-6 pt-10 pb-14 sm:px-10">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-100">Bronze — Tier 1</p>
             <h1 className="mt-2 text-3xl font-bold text-white">Unlock every match</h1>
-            <p className="mt-2 text-xl font-semibold text-amber-100">€{TIER1_PRICE_EUR}</p>
+            <p className="mt-2 text-xl font-semibold text-amber-100">€{TIER1_PRICE_EUR}/month</p>
             <div className="mt-6">
               <UnlockButton />
             </div>
@@ -80,9 +80,11 @@ export default function Tier1PlanPage() {
             <section>
               <h2 className="text-lg font-bold text-slate-900">How it works</h2>
               <p className="mt-3 text-sm leading-7 text-slate-600">
-                Pay once, and every matching opportunity on your account unlocks immediately — no
-                waiting. Alongside each match, you&apos;ll see exactly how your profile compares to
-                that program&apos;s own stated requirements.
+                €{TIER1_PRICE_EUR} unlocks every matching opportunity on your account immediately —
+                no waiting — for one month. It&apos;s not an auto-renewing subscription: we&apos;ll
+                remind you before access runs out, and it&apos;s a single click to keep it going.
+                Alongside each match, you&apos;ll see exactly how your profile compares to that
+                program&apos;s own stated requirements.
               </p>
             </section>
 

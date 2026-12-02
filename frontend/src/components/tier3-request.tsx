@@ -323,7 +323,7 @@ export function Tier3RequestCard({
     return (
       <TierCard
         variant="gold"
-        price={`from €${getTier3MonthlyDisplayEur(effectiveTier)}`}
+        price={`from €${getTier3MonthlyDisplayEur(effectiveTier)}/month`}
         bullets={GOLD_BULLETS}
         href="/plans/tier-3"
         fixedWidth

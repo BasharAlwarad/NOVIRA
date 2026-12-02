@@ -92,7 +92,7 @@ export function TierUpgradeOptions({
         {showTier1 && (
           <TierCard
             variant="bronze"
-            price={`€${TIER1_PRICE_EUR}`}
+            price={`€${TIER1_PRICE_EUR}/month`}
             bullets={[
               totalMatchCount !== undefined && totalMatchCount > 0
                 ? `Unlock all ${totalMatchCount} matches`
@@ -107,7 +107,7 @@ export function TierUpgradeOptions({
         {showTier2 && (
           <TierCard
             variant="silver"
-            price={`€${getTier2PriceEur(effectiveTier)}`}
+            price={`€${getTier2PriceEur(effectiveTier)}/month`}
             bullets={SILVER_BULLETS}
             href="/plans/tier-2"
             fixedWidth
@@ -117,7 +117,7 @@ export function TierUpgradeOptions({
         {showTier3 && (
           <TierCard
             variant="gold"
-            price={`from €${getTier3MonthlyDisplayEur(effectiveTier)}`}
+            price={`from €${getTier3MonthlyDisplayEur(effectiveTier)}/month`}
             bullets={GOLD_BULLETS}
             href="/plans/tier-3"
             fixedWidth

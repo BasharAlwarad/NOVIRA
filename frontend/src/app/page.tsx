@@ -120,11 +120,16 @@ export default function Home() {
             <TierCard variant="free" bullets={FREE_BULLETS} href="/assessment" ctaLabel="Start questionnaire" />
             <TierCard
               variant="bronze"
-              price={`€${TIER1_PRICE_EUR}`}
+              price={`€${TIER1_PRICE_EUR}/month`}
               bullets={['Unlock every match', ...BRONZE_BULLETS_TAIL]}
               href="/plans/tier-1"
             />
-            <TierCard variant="silver" price={`€${TIER2_PRICE_EUR}`} bullets={SILVER_BULLETS} href="/plans/tier-2" />
+            <TierCard
+              variant="silver"
+              price={`€${TIER2_PRICE_EUR}/month`}
+              bullets={SILVER_BULLETS}
+              href="/plans/tier-2"
+            />
             {/* Just the recurring monthly fee here, matching Bronze/Silver's
                 bare-price style — the University-only success fee (and
                 Ausbildung's free-mediation counterpart) needs more room than
@@ -133,7 +138,7 @@ export default function Home() {
                 misleading combined figure here. */}
             <TierCard
               variant="gold"
-              price={`€${TIER3_FULL_MONTHLY_EUR}`}
+              price={`€${TIER3_FULL_MONTHLY_EUR}/month`}
               bullets={GOLD_BULLETS}
               href="/plans/tier-3"
             />

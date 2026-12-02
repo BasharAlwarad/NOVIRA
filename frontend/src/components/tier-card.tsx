@@ -58,12 +58,12 @@ const VARIANT_CONFIG: Record<
 // Monetization-Strategy.md §4.2b), but this shared constant still fed
 // /#services and the compact upgrade card with the stale line.
 export const BRONZE_BULLETS_TAIL = ['Compare against real requirements'];
-export const SILVER_BULLETS = [
-  'CV & cover letter per application',
-  'Interview preparation',
-  'Direct team messaging',
-  'Priority match alerts',
-];
+// 'Interview preparation' and 'Priority match alerts' dropped 2026-12-02
+// (full user-journey QA pass) — neither had any real feature behind it
+// anywhere in the codebase (confirmed via a full grep of both frontend and
+// backend), so they were pure marketing copy sold as concrete deliverables
+// to a paying Tier2 customer. Revisit if/when either is actually built.
+export const SILVER_BULLETS = ['CV & cover letter per application', 'Direct team messaging'];
 export const GOLD_BULLETS = ['Full application help', 'Signed agreement first', 'Ongoing case support'];
 export const FREE_BULLETS = ['Personalized verdict', 'One real match', 'No signup required'];
 
