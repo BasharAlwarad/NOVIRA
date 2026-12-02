@@ -1,4 +1,5 @@
 import type {
+  AdminRevenue,
   AdminUserDetail,
   AdminUserListItem,
   InboxEntry,
@@ -39,6 +40,16 @@ export async function listUsers(adminKey: string, search?: string): Promise<Admi
   }
 
   return (await response.json()) as AdminUserListItem[];
+}
+
+export async function getRevenue(adminKey: string): Promise<AdminRevenue> {
+  const response = await adminFetch('/api/admin/revenue', adminKey);
+
+  if (!response.ok) {
+    throw new Error('Failed to load revenue.');
+  }
+
+  return (await response.json()) as AdminRevenue;
 }
 
 export async function listInbox(adminKey: string): Promise<InboxEntry[]> {

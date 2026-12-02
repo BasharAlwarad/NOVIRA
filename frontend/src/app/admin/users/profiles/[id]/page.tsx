@@ -709,6 +709,14 @@ function PurchasesSection({
           {TIER_LABELS[effectiveTier] ?? effectiveTier}
         </span>
       </div>
+      {/* Lifetime total paid by this one account — the founder's own ask
+        (2026-12-02), distinct from the app-wide aggregate on /admin/revenue.
+        Paid (non-refunded) purchases only, computed here from the purchases
+        already in this response rather than a new backend field — this
+        page already has every row it needs. */}
+      <p className="mt-2 text-xs font-semibold text-slate-600">
+        Total paid: €{purchases.filter((p) => p.status === 'Paid').reduce((sum, p) => sum + p.amountEur, 0)}
+      </p>
 
       {/* The real trigger for "check this person's answers for mistakes"
         (tier-journey study, 2026-11-12) — previously an unwritten intention
@@ -747,6 +755,15 @@ function PurchasesSection({
                 <p className="mt-0.5">
                   {formatDateTime(purchase.createdAt)}
                   {purchase.refundedAt ? ` · Refunded ${formatDateTime(purchase.refundedAt)}` : ''}
+                </p>
+                {/* Found missing live 2026-12-02 — with no way to see this,
+                  a new monthly purchase (expires in ~1 month) and an old
+                  grandfathered permanent one (expiresAt null, see
+                  Purchase.cs's own comment) looked identical here. */}
+                <p className="mt-0.5 text-slate-500">
+                  {purchase.expiresAt
+                    ? `Expires ${formatDateTime(purchase.expiresAt)}`
+                    : 'No expiry (pre-restructure, grandfathered)'}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">

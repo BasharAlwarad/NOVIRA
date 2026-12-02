@@ -37,7 +37,15 @@ public record AdminUserListItem(
     // "New purchase" attention flag on /admin/users/profiles, same pattern
     // as PendingDocumentCount's own "Needs review" flag, but a distinct
     // signal: this is about checking the user's *answers*, not a document.
-    bool HasUnreviewedPurchase);
+    bool HasUnreviewedPurchase,
+    // Sum of AmountEur across every Paid (non-refunded) purchase this user
+    // has ever made — lifetime revenue from this one account. Found missing
+    // live 2026-12-02: the list already loads purchasesByUser for every
+    // user (EffectiveTierCalculator needs it), so this is free to compute
+    // here, not a new query. Refunded purchases are excluded — this is
+    // meant to read as "what this user has actually paid and kept," not a
+    // gross lifetime-charged figure.
+    int TotalPaidEur);
 
 public record AdminPurchaseResponse(
     Guid Id,
@@ -46,7 +54,13 @@ public record AdminPurchaseResponse(
     string Status,
     DateTime CreatedAt,
     DateTime? RefundedAt,
-    DateTime? ReviewedAt);
+    DateTime? ReviewedAt,
+    // Found missing live 2026-12-02, during a real sandbox Tier1 purchase
+    // test — the admin purchase list had no way to tell a new monthly
+    // purchase (expires in ~1 month) apart from an old grandfathered
+    // permanent one (ExpiresAt null — see Purchase.cs's own comment on
+    // why NULL means "never expires" for every pre-restructure row).
+    DateTime? ExpiresAt);
 
 public record AdminDocumentResponse(
     Guid Id,
@@ -226,7 +240,10 @@ public static class DocumentsAdminEndpoints
                     pendingCounts.GetValueOrDefault(u.Id, 0), u.CreatedAt,
                     EffectiveTierCalculator.Compute(purchasesByUser.GetValueOrDefault(u.Id, [])).ToString(),
                     u.DeletionScheduledFor, u.DeletionReason,
-                    purchasesByUser.GetValueOrDefault(u.Id, []).Any(p => p.ReviewedAt is null)))
+                    purchasesByUser.GetValueOrDefault(u.Id, []).Any(p => p.ReviewedAt is null),
+                    purchasesByUser.GetValueOrDefault(u.Id, [])
+                        .Where(p => p.Status == PurchaseStatus.Paid)
+                        .Sum(p => p.AmountEur)))
                 .OrderByDescending(u => u.PendingDocumentCount > 0)
                 .ThenByDescending(u => u.PendingDocumentCount)
                 .ThenByDescending(u => u.CreatedAt)
@@ -536,7 +553,7 @@ public static class DocumentsAdminEndpoints
             user.VerifiedOccupationField, user.VerifiedHasCertifiedLanguageProof, user.VerifiedDataUpdatedAt,
             EffectiveTierCalculator.Compute(purchases).ToString(),
             purchases.Select(p => new AdminPurchaseResponse(
-                p.Id, p.Tier.ToString(), p.AmountEur, p.Status.ToString(), p.CreatedAt, p.RefundedAt, p.ReviewedAt)).ToList(),
+                p.Id, p.Tier.ToString(), p.AmountEur, p.Status.ToString(), p.CreatedAt, p.RefundedAt, p.ReviewedAt, p.ExpiresAt)).ToList(),
             documents.Select(d => ToAdminDocumentResponse(d, storage, documents)).ToList(),
             messages.Select(MessagesEndpoints.ToResponse).ToList(),
             intake is null ? null : IntakeEndpoints.ToResponse(intake),

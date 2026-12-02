@@ -27,6 +27,9 @@ export interface AdminUserListItem {
   // person's profile answers" trigger added 2026-11-12, for every tier, not
   // just Tier 1.
   hasUnreviewedPurchase: boolean;
+  // Sum of amountEur across every Paid (non-refunded) purchase — lifetime
+  // revenue from this one account. Added 2026-12-02.
+  totalPaidEur: number;
 }
 
 // Mirrors backend/Endpoints/DocumentsAdminEndpoints.cs's AdminPurchaseResponse —
@@ -39,6 +42,24 @@ export interface AdminPurchase {
   createdAt: string;
   refundedAt: string | null;
   reviewedAt: string | null;
+  // Monthly-access restructure (2026-11-30) — null means "never expires"
+  // (a legacy, pre-restructure purchase); every new purchase sets this.
+  // Added to this response 2026-12-02 — previously invisible to admins.
+  expiresAt: string | null;
+}
+
+// Mirrors backend/Endpoints/RevenueAdminEndpoints.cs's AdminRevenueResponse —
+// lifetime revenue across every user, a separate aggregate view from each
+// user's own totalPaidEur above. Added 2026-12-02.
+export interface AdminRevenue {
+  totalRevenueEur: number;
+  totalRefundedEur: number;
+  tier1RevenueEur: number;
+  tier2RevenueEur: number;
+  tier3RevenueEur: number;
+  paidPurchaseCount: number;
+  refundedPurchaseCount: number;
+  payingUserCount: number;
 }
 
 export interface AdminDocument {

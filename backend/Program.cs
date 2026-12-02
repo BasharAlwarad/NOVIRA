@@ -169,6 +169,7 @@ app.MapOpportunityCountsEndpoints();
 app.MapAuthEndpoints();
 app.MapDocumentsEndpoints();
 app.MapDocumentsAdminEndpoints();
+app.MapRevenueAdminEndpoints();
 app.MapInboxAdminEndpoints();
 app.MapAccountEndpoints();
 app.MapMessagesEndpoints();

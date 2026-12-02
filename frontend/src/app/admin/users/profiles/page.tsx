@@ -63,6 +63,14 @@ function UserRow({ user, hasNewReply }: { user: AdminUserListItem; hasNewReply: 
               {user.effectiveTier}
             </span>
           )}
+          {/* Lifetime total paid — founder's own ask (2026-12-02), shown
+            only once there's something to show (a Free user with 0
+            purchases shouldn't get a "€0" badge cluttering every row). */}
+          {user.totalPaidEur > 0 && (
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+              €{user.totalPaidEur} paid
+            </span>
+          )}
           {user.pendingDocumentCount > 0 && (
             <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
               {user.pendingDocumentCount} document{user.pendingDocumentCount === 1 ? '' : 's'} pending review
