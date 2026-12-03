@@ -176,7 +176,7 @@ Legend — **Status:** ✅ exists · ✏️ exists, improve the text · 🆕 new
 6. E1/E2/E3 expiry reminders (the most important time-based ones, since nothing auto-renews), D5 Gold overdue.
 7. Each sent once per purchase (store which reminders went out, same "once per event" rule).
 
-**Phase 3 — after real usage data:**
+**Phase 3 — BUILT and verified live 2026-12-03** (same hourly job and `SentReminders` table). Decisions: weekly digest for everyone (no instant Silver alerts — the dropped "priority match alerts" claim stays dropped), Free included with the count only. Profile reminder once, 3–14 days after first sign-in; win-back once, 14–21 days after Bronze/Silver ended, only if new matches appeared since; digest Mondays (UTC) only, new = approved in the last 7 days (and after sign-up) and matching the profile. Cap: one nudge per user per 7 days, none within 7 days of a payment; priority profile → win-back → digest. Verified with throwaway accounts and a temporary `[TEST]` listing (left `Denied`): Free count-only digest, no repeat, profile reminder timing + once, payment-week block, and no win-back when nothing is new. **Not live-tested**: the paid digest (with titles) and a win-back that actually sends — both need an approval dated after a payment/lapse, which can't be simulated without moving the real clock. Original plan:
 8. I1 weekly new-matches digest, E4 win-back, A3 profile nudge — the promotional/nudge messages, capped at one per user per week.
 
 **Before Phase 2's emails mean anything:** the Resend sending domain must be verified (CLAUDE.md pre-deployment blocker #1) — until then email pings only reach the founder.

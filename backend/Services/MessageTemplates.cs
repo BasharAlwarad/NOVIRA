@@ -277,6 +277,44 @@ public static class MessageTemplates
         $"Your matches are back to preview-only. Nothing was deleted — {WhatStays(tier)} are all still here, " +
         "and renewing unlocks everything again straight away (the Plan tab on your account).");
 
+    // ---- Nudges (ReminderService, Phase 3) -------------------------------
+    // Capped: at most one per user per 7 days, none in a week with a payment.
+
+    // A3 — signed in 3+ days ago, profile still empty. Sent once.
+    public static MessageText ProfileReminder() => new(
+        "Finish your profile to see your matches",
+        "Your matches are based on your profile, and yours isn't filled in yet. It takes about 5 minutes — " +
+        "start from Assessment in the top menu, and your matching opportunities will appear under My matches.");
+
+    // I1 — weekly digest of newly approved opportunities that fit the
+    // user's profile. Paid tiers see titles; Free sees the count only,
+    // matching what /matches shows them (details are locked on Free).
+    public static MessageText WeeklyNewMatches(IReadOnlyList<(string Title, string Provider)> newMatches, bool detailsUnlocked)
+    {
+        var count = newMatches.Count;
+        var subject = count == 1 ? "1 new match for you this week" : $"{count} new matches for you this week";
+
+        if (!detailsUnlocked)
+        {
+            return new(subject,
+                $"{(count == 1 ? "A new opportunity that fits" : $"{count} new opportunities that fit")} your profile " +
+                $"{(count == 1 ? "was added this week. You can see it" : "were added this week. You can see them")} under My matches — " +
+                $"the full details unlock with Bronze (€{TierPricing.GetExpectedAmountEur(PurchaseTier.Tier1)}/month, the Plan tab on your account).");
+        }
+
+        const int shown = 3;
+        var lines = string.Join("\n", newMatches.Take(shown).Select(m => $"• {m.Title} — {m.Provider}"));
+        var more = count > shown ? $"\n…and {count - shown} more." : "";
+        return new(subject,
+            $"New opportunities that fit your profile were added this week:\n\n{lines}{more}\n\nSee the full details under My matches.");
+    }
+
+    // E4 — 14 days after Bronze/Silver ended, only if something real is new.
+    public static MessageText WinBack(int newMatchCount) => new(
+        "Your matches have changed since you left",
+        $"{(newMatchCount == 1 ? "There's 1 new match" : $"There are {newMatchCount} new matches")} for your profile since your access ended. " +
+        "You can see them under My matches, and renewing (the Plan tab on your account) unlocks the full details again.");
+
     // D5 — Gold monthly fee overdue. Never threatens to stop the case:
     // the founder decides that in conversation, not an automated message.
     public static MessageText Tier3FeeOverdue(DateTime dueSince) => new(

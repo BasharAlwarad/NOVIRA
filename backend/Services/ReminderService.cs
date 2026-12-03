@@ -32,6 +32,21 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
     public const string AccessEnded = "AccessEnded";             // E3
     public const string Tier3FeeOverdue = "Tier3FeeOverdue";     // D5
 
+    // Phase 3 nudges — capped (see NudgeCap), unlike everything above.
+    public const string ProfileReminder = "ProfileReminder";     // A3
+    public const string WinBack = "WinBack";                     // E4
+    public const string WeeklyNewMatches = "WeeklyNewMatches";   // I1
+    private static readonly string[] NudgeKinds = [ProfileReminder, WinBack, WeeklyNewMatches];
+
+    // Study §3 rule 7: at most one nudge per user per 7 days, and none in a
+    // week with a payment (transactional messages are never capped).
+    private static readonly TimeSpan NudgeCap = TimeSpan.FromDays(7);
+    private static readonly TimeSpan ProfileReminderAfter = TimeSpan.FromDays(3);
+    private static readonly TimeSpan ProfileReminderUntil = TimeSpan.FromDays(14);
+    private static readonly TimeSpan WinBackAfter = TimeSpan.FromDays(14);
+    private static readonly TimeSpan WinBackUntil = TimeSpan.FromDays(21);
+    private static readonly TimeSpan DigestPeriod = TimeSpan.FromDays(7);
+
     private static readonly TimeSpan EndingSoonWindow = TimeSpan.FromDays(7);
     private static readonly TimeSpan LastDayWindow = TimeSpan.FromDays(1);
     private static readonly TimeSpan EndedWindow = TimeSpan.FromDays(3);
@@ -59,42 +74,137 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
             if (onlyUserId is not null && userId != onlyUserId) continue;
 
             var due = PickAccessReminder(purchases, now) ?? PickOverdueReminder(purchases, tier3Cases.GetValueOrDefault(userId), now);
-            if (due is null) continue;
-
-            var (kind, dueAt, text) = due.Value;
-            var alreadySent = await db.SentReminders.AnyAsync(r => r.UserId == userId && r.Kind == kind && r.DueAt == dueAt);
-            if (alreadySent) continue;
-
-            if (dryRun)
-            {
-                result.Details.Add($"[dry run] {kind} -> {userId} (due {dueAt:O}): {text.Subject}");
-                continue;
-            }
-
-            // Added to the context before the message, so CreateAdminMessageAsync's
-            // own SaveChangesAsync persists both together.
-            db.SentReminders.Add(new SentReminder { UserId = userId, Kind = kind, DueAt = dueAt });
-            try
-            {
-                await MessagesEndpoints.CreateAdminMessageAsync(db, hub, userId, text);
-            }
-            catch (DbUpdateException ex)
-            {
-                // Lost a race with a concurrent run — the other run sent it.
-                logger.LogWarning(ex, "Reminder {Kind} for user {UserId} was already recorded", kind, userId);
-                db.ChangeTracker.Clear();
-                continue;
-            }
-
-            result.Details.Add($"{kind} -> {userId} (due {dueAt:O}): {text.Subject}");
-            result = result with { Sent = result.Sent + 1 };
+            if (due is not null) result = await TrySendAsync(userId, due.Value, dryRun, result);
         }
+
+        result = await RunNudgesAsync(now, onlyUserId, dryRun, purchasesByUser, result);
 
         if (result.Sent > 0)
         {
             logger.LogInformation("Reminder run sent {Count} message(s)", result.Sent);
         }
         return result;
+    }
+
+    private async Task<ReminderRunResult> TrySendAsync(
+        Guid userId, (string Kind, DateTime DueAt, MessageText Text) due, bool dryRun, ReminderRunResult result)
+    {
+        var (kind, dueAt, text) = due;
+        var alreadySent = await db.SentReminders.AnyAsync(r => r.UserId == userId && r.Kind == kind && r.DueAt == dueAt);
+        if (alreadySent) return result;
+
+        if (dryRun)
+        {
+            result.Details.Add($"[dry run] {kind} -> {userId} (due {dueAt:O}): {text.Subject}");
+            return result;
+        }
+
+        // Added to the context before the message, so CreateAdminMessageAsync's
+        // own SaveChangesAsync persists both together.
+        db.SentReminders.Add(new SentReminder { UserId = userId, Kind = kind, DueAt = dueAt });
+        try
+        {
+            await MessagesEndpoints.CreateAdminMessageAsync(db, hub, userId, text);
+        }
+        catch (DbUpdateException ex)
+        {
+            // Lost a race with a concurrent run — the other run sent it.
+            logger.LogWarning(ex, "Reminder {Kind} for user {UserId} was already recorded", kind, userId);
+            db.ChangeTracker.Clear();
+            return result;
+        }
+
+        result.Details.Add($"{kind} -> {userId} (due {dueAt:O}): {text.Subject}");
+        return result with { Sent = result.Sent + 1 };
+    }
+
+    // ---- Phase 3 nudges (A3 profile reminder, E4 win-back, I1 digest) ----
+    // At most one per user per run, in that priority order, and only when
+    // the user hasn't had a nudge or made a payment in the last 7 days.
+    // "New match" = an Approved opportunity whose ReviewedAt (approval time)
+    // falls in the period and that MatchingService matches to the profile —
+    // the same rules /matches uses, so the numbers agree with that page.
+    private async Task<ReminderRunResult> RunNudgesAsync(
+        DateTime now, Guid? onlyUserId, bool dryRun, Dictionary<Guid, List<Purchase>> purchasesByUser, ReminderRunResult result)
+    {
+        var users = await db.Users
+            .Where(u => u.DeletionScheduledFor == null && (onlyUserId == null || u.Id == onlyUserId))
+            .ToListAsync();
+        var capSince = now - NudgeCap;
+        var recentlyNudged = (await db.SentReminders
+            .Where(r => NudgeKinds.Contains(r.Kind) && r.SentAt > capSince)
+            .Select(r => r.UserId)
+            .ToListAsync()).ToHashSet();
+        var opportunities = await db.Opportunities.Where(o => o.Status == OpportunityStatus.Approved).ToListAsync();
+        var reviewedAt = opportunities.ToDictionary(o => o.Id, o => o.ReviewedAt);
+
+        List<MatchResult> NewMatches(User user, DateTime since) => MatchingService.Match(user, opportunities)
+            .Where(m => reviewedAt[m.OpportunityId] is { } r && r > since && r <= now)
+            .ToList();
+
+        foreach (var user in users)
+        {
+            if (recentlyNudged.Contains(user.Id)) continue;
+            var purchases = purchasesByUser.GetValueOrDefault(user.Id) ?? [];
+            if (purchases.Any(p => p.Status == PurchaseStatus.Paid && p.CreatedAt > capSince && p.CreatedAt <= now)) continue;
+
+            var nudge = PickProfileReminder(user, now)
+                ?? PickWinBack(user, purchases, now, NewMatches)
+                ?? PickWeeklyDigest(user, purchases, now, NewMatches);
+            if (nudge is not null) result = await TrySendAsync(user.Id, nudge.Value, dryRun, result);
+        }
+        return result;
+    }
+
+    // A3 — once, between 3 and 14 days after the first sign-in (the upper
+    // bound keeps long-dormant accounts from all getting it at deploy time).
+    private static (string, DateTime, MessageText)? PickProfileReminder(User user, DateTime now)
+    {
+        if (user.ProfileUpdatedAt is not null || user.WelcomedAt is not { } welcomedAt) return null;
+        var since = now - welcomedAt;
+        if (since < ProfileReminderAfter || since > ProfileReminderUntil) return null;
+        return (ProfileReminder, welcomedAt, MessageTemplates.ProfileReminder());
+    }
+
+    // E4 — once per lapse, 14–21 days after Bronze/Silver ended with
+    // nothing active since, and only if real new matches appeared since.
+    private static (string, DateTime, MessageText)? PickWinBack(
+        User user, List<Purchase> purchases, DateTime now, Func<User, DateTime, List<MatchResult>> newMatches)
+    {
+        if (user.ProfileUpdatedAt is null || purchases.Any(p => p.Tier == PurchaseTier.Tier3)) return null;
+        if (purchases.Any(p => Active(p, PurchaseTier.Tier1, now) || Active(p, PurchaseTier.Tier2, now))) return null;
+
+        var lapsedAt = purchases
+            .Where(p => (p.Tier is PurchaseTier.Tier1 or PurchaseTier.Tier2) && p.Status == PurchaseStatus.Paid && p.ExpiresAt <= now)
+            .Select(p => p.ExpiresAt)
+            .Max();
+        if (lapsedAt is not { } ended) return null;
+        var since = now - ended;
+        if (since < WinBackAfter || since > WinBackUntil) return null;
+
+        var count = newMatches(user, ended).Count;
+        return count == 0 ? null : (WinBack, ended, MessageTemplates.WinBack(count));
+    }
+
+    // I1 — Mondays (UTC) only, so a week's approvals arrive as one message
+    // rather than one per approval batch; keyed by the Monday's date.
+    private static (string, DateTime, MessageText)? PickWeeklyDigest(
+        User user, List<Purchase> purchases, DateTime now, Func<User, DateTime, List<MatchResult>> newMatches)
+    {
+        if (now.DayOfWeek != DayOfWeek.Monday || user.ProfileUpdatedAt is null) return null;
+
+        // Anything approved before they signed up was already there when
+        // they first looked — not "new" to them.
+        var since = now - DigestPeriod > user.CreatedAt ? now - DigestPeriod : user.CreatedAt;
+        var matches = newMatches(user, since);
+        if (matches.Count == 0) return null;
+
+        var detailsUnlocked = purchases.Any(p =>
+            Active(p, PurchaseTier.Tier1, now) || Active(p, PurchaseTier.Tier2, now) || Active(p, PurchaseTier.Tier3, now)
+            || (p.Tier == PurchaseTier.Tier3 && p.Status == PurchaseStatus.Refunded));
+        var monday = DateTime.SpecifyKind(now.Date, DateTimeKind.Utc);
+        return (WeeklyNewMatches, monday,
+            MessageTemplates.WeeklyNewMatches(matches.Select(m => (m.Title, m.Provider)).ToList(), detailsUnlocked));
     }
 
     private static bool Active(Purchase p, PurchaseTier tier, DateTime now) =>

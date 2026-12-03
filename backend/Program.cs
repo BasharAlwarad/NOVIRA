@@ -212,15 +212,15 @@ if (app.Environment.IsDevelopment())
 // Manual trigger for the reminder job (admin-key protected). Always
 // available as a dry run, or a real run against the real clock; `asOf`
 // (simulate a different date) is honoured only in Development, and only
-// together with a single userId, so a simulated run can't message — or
-// record reminders against — anyone else.
+// together with a single userId or as a dry run, so a simulated run can't
+// message — or record reminders against — anyone else.
 app.MapPost("/admin/reminders/run", async (
     ReminderService reminders, IHostEnvironment environment,
     Guid? userId, DateTime? asOf, bool? dryRun) =>
 {
-    if (asOf is not null && (!environment.IsDevelopment() || userId is null))
+    if (asOf is not null && (!environment.IsDevelopment() || (userId is null && dryRun != true)))
     {
-        return Results.BadRequest(new { message = "asOf is development-only and needs a userId." });
+        return Results.BadRequest(new { message = "asOf is development-only and needs a userId or dryRun=true." });
     }
     var now = asOf?.ToUniversalTime() ?? DateTime.UtcNow;
     return Results.Ok(await reminders.RunAsync(now, userId, dryRun ?? false));
