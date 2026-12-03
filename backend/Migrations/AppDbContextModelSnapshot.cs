@@ -461,6 +461,33 @@ namespace Novira.Backend.Migrations
                     b.ToTable("Purchases");
                 });
 
+            modelBuilder.Entity("Novira.Backend.Models.SentReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Kind", "DueAt")
+                        .IsUnique();
+
+                    b.ToTable("SentReminders");
+                });
+
             modelBuilder.Entity("Novira.Backend.Models.Session", b =>
                 {
                     b.Property<Guid>("Id")
@@ -872,6 +899,15 @@ namespace Novira.Backend.Migrations
                 });
 
             modelBuilder.Entity("Novira.Backend.Models.Purchase", b =>
+                {
+                    b.HasOne("Novira.Backend.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Novira.Backend.Models.SentReminder", b =>
                 {
                     b.HasOne("Novira.Backend.Models.User", null)
                         .WithMany()

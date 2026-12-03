@@ -172,7 +172,7 @@ Legend — **Status:** ✅ exists · ✏️ exists, improve the text · 🆕 new
 4. H2/H3/H4/H7 Tier 3 status-change messages.
 5. G1 intake acknowledgement, A2 deletion cancelled, F5 verified-profile milestone.
 
-**Phase 2 — add one small daily background job (~1 day):**
+**Phase 2 — BUILT and verified live 2026-12-03, in-app only (founder's decision: email stays reserved for the few genuinely critical messages).** `backend/Services/ReminderService.cs` runs hourly in-process (`ReminderBackgroundService`; `Reminders:Enabled=false` switches it off), records each sent reminder in `SentReminders` (unique per user + kind + end date) so nothing is sent twice, and catches up with only the one reminder that fits now. `POST /admin/reminders/run` (admin key) triggers a run on demand, with `dryRun=true` and, in Development only, `asOf` + `userId` to simulate a date for one account. Verified with real Stripe test purchases (Bronze → Silver → Gold) and simulated dates: E1/E2/E3 and D5 each sent once at the right moment, no repeats, old lapses skipped, Gold users get no access reminders. Original plan:
 6. E1/E2/E3 expiry reminders (the most important time-based ones, since nothing auto-renews), D5 Gold overdue.
 7. Each sent once per purchase (store which reminders went out, same "once per event" rule).
 
@@ -185,8 +185,8 @@ Legend — **Status:** ✅ exists · ✏️ exists, improve the text · 🆕 new
 
 ## 7. Open decisions for the founder
 
-1. **Match count in the Bronze/Silver welcome** — show the real number ("all 12 of your matches") or keep it generic? The real number is more convincing; it can change as listings are added/archived.
-2. **Expiry reminders by email too, or in-app only?** In-app alone only reaches someone who logs in — which a lapsing user by definition might not.
+1. ~~Match count in the Bronze/Silver welcome~~ **Decided 2026-12-03: the real number.**
+2. ~~Expiry reminders by email too, or in-app only?~~ **Decided 2026-12-03: in-app only.** Email is kept for very important things only.
 3. **Win-back (E4) at all?** Recommended only when there's genuinely new to show, never a discount.
 4. **Tier 3 "Consultation Scheduled" (H1)** — worth a message, or keep scheduling in chat?
 

@@ -69,6 +69,13 @@ builder.Services.AddSingleton<LiveMessagingTicketStore>();
 builder.Services.AddSingleton<DevMagicLinkStore>();
 builder.Services.AddSingleton<DevDeletionLinkStore>();
 
+// Time-based automated messages (expiry reminders, Gold overdue) — the
+// app's first background job, see ReminderService.cs. Reminders:Enabled
+// (default true) can switch the hourly job off, e.g. for a second local
+// instance sharing the same database.
+builder.Services.AddScoped<ReminderService>();
+builder.Services.AddHostedService<ReminderBackgroundService>();
+
 // Coarse per-IP ceiling on /leads. Note this only ever sees the Next.js
 // server's IP for browser traffic (the frontend proxies the request
 // server-side, see frontend/src/app/api/leads/route.ts) — real per-visitor
@@ -201,6 +208,23 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/admin/dev-deletion-links", (DevDeletionLinkStore store) => Results.Ok(store.GetRecent()))
         .AddEndpointFilter<AdminAuthFilter>();
 }
+
+// Manual trigger for the reminder job (admin-key protected). Always
+// available as a dry run, or a real run against the real clock; `asOf`
+// (simulate a different date) is honoured only in Development, and only
+// together with a single userId, so a simulated run can't message — or
+// record reminders against — anyone else.
+app.MapPost("/admin/reminders/run", async (
+    ReminderService reminders, IHostEnvironment environment,
+    Guid? userId, DateTime? asOf, bool? dryRun) =>
+{
+    if (asOf is not null && (!environment.IsDevelopment() || userId is null))
+    {
+        return Results.BadRequest(new { message = "asOf is development-only and needs a userId." });
+    }
+    var now = asOf?.ToUniversalTime() ?? DateTime.UtcNow;
+    return Results.Ok(await reminders.RunAsync(now, userId, dryRun ?? false));
+}).AddEndpointFilter<AdminAuthFilter>();
 
 app.MapPost("/leads", async (
     SaveResultRequest request,

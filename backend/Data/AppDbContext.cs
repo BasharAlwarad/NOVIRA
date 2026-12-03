@@ -20,6 +20,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AccountDeletionLog> AccountDeletionLogs => Set<AccountDeletionLog>();
     public DbSet<Tier3Case> Tier3Cases => Set<Tier3Case>();
     public DbSet<UnrecordedPayment> UnrecordedPayments => Set<UnrecordedPayment>();
+    public DbSet<SentReminder> SentReminders => Set<SentReminder>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -72,6 +73,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<UnrecordedPayment>(entity =>
         {
             entity.HasIndex(p => p.StripeSessionId).IsUnique();
+        });
+
+        modelBuilder.Entity<SentReminder>(entity =>
+        {
+            entity.HasIndex(r => new { r.UserId, r.Kind, r.DueAt }).IsUnique();
+            entity.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // One row per user — enforced by a unique index, not just app-level

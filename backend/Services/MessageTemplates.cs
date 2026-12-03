@@ -241,4 +241,46 @@ public static class MessageTemplates
     public static MessageText Tier3Refunded() => new(
         "Your refund has been processed",
         "We've processed your refund. It can take 5–10 business days to show up on your statement, depending on your bank.");
+
+    // ---- E. Bronze/Silver access ending (ReminderService, daily job) -------
+    // In-app only, by the founder's decision (2026-12-03): email stays
+    // reserved for the few genuinely critical messages.
+
+    private static string TierName(PurchaseTier tier) => tier == PurchaseTier.Tier2 ? "Silver" : "Bronze";
+
+    private static string WhatChanges(PurchaseTier tier) =>
+        "your matches go back to preview-only" +
+        (tier == PurchaseTier.Tier2 ? ", and you'll no longer be able to request CVs or reply to messages" : "");
+
+    private static string WhatStays(PurchaseTier tier) =>
+        tier == PurchaseTier.Tier2 ? "your profile, documents and any CVs we've delivered" : "your profile and documents";
+
+    private static string RenewLine(PurchaseTier tier) =>
+        $"To keep going, renew for another month (€{TierPricing.GetExpectedAmountEur(tier)}) from the Plan tab on your account.";
+
+    // E1 — up to 7 days before the end.
+    public static MessageText AccessEndingSoon(PurchaseTier tier, DateTime endsAt) => new(
+        $"Your {TierName(tier)} access ends on {FormatDate(endsAt)}",
+        $"Your {TierName(tier)} access ends on {FormatDate(endsAt)}. After that, {WhatChanges(tier)}. " +
+        $"Everything else — {WhatStays(tier)} — stays on your account either way.\n\n" +
+        RenewLine(tier));
+
+    // E2 — the last day.
+    public static MessageText AccessLastDay(PurchaseTier tier) => new(
+        $"Last day of your {TierName(tier)} access",
+        $"Your {TierName(tier)} access ends within the next day. After that, {WhatChanges(tier)}.\n\n" +
+        RenewLine(tier));
+
+    // E3 — just ended.
+    public static MessageText AccessEnded(PurchaseTier tier) => new(
+        $"Your {TierName(tier)} access has ended",
+        $"Your matches are back to preview-only. Nothing was deleted — {WhatStays(tier)} are all still here, " +
+        "and renewing unlocks everything again straight away (the Plan tab on your account).");
+
+    // D5 — Gold monthly fee overdue. Never threatens to stop the case:
+    // the founder decides that in conversation, not an automated message.
+    public static MessageText Tier3FeeOverdue(DateTime dueSince) => new(
+        "Your monthly payment is overdue",
+        $"We're continuing your case as normal. Your monthly fee (€{Tier3PricingCalculator.FullGoldMonthlyEur}) was due on {FormatDate(dueSince)} " +
+        "and hasn't come through yet — you can pay it from the Plan tab on your account.");
 }
