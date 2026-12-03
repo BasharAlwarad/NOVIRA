@@ -147,7 +147,7 @@ Legend — **Status:** ✅ exists · ✏️ exists, improve the text · 🆕 new
 
 | ID | When (admin moves the status to…) | Subject | Body (draft) | Status / needs |
 |---|---|---|---|---|
-| H1 | Consultation Scheduled | Let's talk — your consultation | Only if a time is set; today the time is agreed in chat, so this is optional. | 🆕 event (optional) |
+| H1 | Consultation Scheduled | — | **Not sent — decided 2026-12-03:** scheduling stays in chat. | ❌ won't build |
 | H2 | Active Search | We're now searching for you | "We've started actively looking for {target, or 'the right opportunity'} for you. We'll message you here as soon as there's something concrete." | 🆕 event |
 | H3 | Application Submitted | Your application has been submitted | "We've submitted your application to {provider} for {title}, under your signed authorization. The decision is theirs; we'll tell you as soon as we hear anything." | 🆕 event |
 | H4 | Secured — Ausbildung | Congratulations — your place is secured! | "Your Ausbildung place at {provider} is confirmed. There's no success fee for Ausbildung. Here's what usually comes next: …" (no visa advice — refer to a licensed lawyer, `Legal.md`) | 🆕 event |
@@ -188,7 +188,7 @@ Legend — **Status:** ✅ exists · ✏️ exists, improve the text · 🆕 new
 1. ~~Match count in the Bronze/Silver welcome~~ **Decided 2026-12-03: the real number.**
 2. ~~Expiry reminders by email too, or in-app only?~~ **Decided 2026-12-03: in-app only.** Email is kept for very important things only.
 3. **Win-back (E4) at all?** Recommended only when there's genuinely new to show, never a discount.
-4. **Tier 3 "Consultation Scheduled" (H1)** — worth a message, or keep scheduling in chat?
+4. ~~Tier 3 "Consultation Scheduled" (H1)~~ **Decided 2026-12-03: no message — scheduling stays in chat.**
 
 ---
 
