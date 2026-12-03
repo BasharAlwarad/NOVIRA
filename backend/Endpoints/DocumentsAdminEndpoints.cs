@@ -341,6 +341,7 @@ public static class DocumentsAdminEndpoints
             var isRevert = request.Status == DocumentReviewStatus.PendingReview;
             var wasFraudFlagged = user.FraudFlagged;
             var wasApproved = document.ReviewStatus == DocumentReviewStatus.Approved;
+            var wasProfileVerified = IsProfileVerified(user);
 
             document.ReviewStatus = request.Status;
             document.ReviewedAt = isRevert ? null : DateTime.UtcNow;
@@ -398,8 +399,9 @@ public static class DocumentsAdminEndpoints
             // persisted regardless of Resend's availability.
             if (request.Status is DocumentReviewStatus.Denied or DocumentReviewStatus.FlaggedRed)
             {
-                var (subject, body) = BuildDecisionMessageText(document.Name ?? document.OriginalFileName, request.Status, request.Note);
-                await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, subject, body);
+                await MessagesEndpoints.CreateAdminMessageAsync(
+                    db, hub, user.Id,
+                    MessageTemplates.DocumentDecision(document.Name ?? document.OriginalFileName, request.Status, request.Note));
 
                 document.RejectionMessageSent = await emailService.SendMessageNotificationAsync(user.Email);
                 await db.SaveChangesAsync();
@@ -414,13 +416,16 @@ public static class DocumentsAdminEndpoints
                 // ping: unlike a rejection, there's nothing the user has
                 // to go and do.
                 await MessagesEndpoints.CreateAdminMessageAsync(
-                    db,
-                    hub,
-                    user.Id,
-                    "Your document was approved",
-                    $"Document: {document.Name ?? document.OriginalFileName}\n\n" +
-                    "Good news — we've reviewed this document and approved it. The details it confirms now count as " +
-                    "verified on your profile and are used for your matches.");
+                    db, hub, user.Id, MessageTemplates.DocumentApproved(document.Name ?? document.OriginalFileName));
+
+                // Study F5 — a one-time milestone the moment identity AND
+                // education are both confirmed. Detected as a false → true
+                // transition across this decision, so it only fires on the
+                // approval that completes the pair.
+                if (!wasProfileVerified && IsProfileVerified(user))
+                {
+                    await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.ProfileVerified());
+                }
             }
             else if (isRevert && wasFraudFlagged && !user.FraudFlagged)
             {
@@ -430,12 +435,7 @@ public static class DocumentsAdminEndpoints
                 // revert with no fraud flag involved (e.g. undoing a
                 // mistaken Approve/Deny) is an internal admin correction,
                 // not something that needs its own notification.
-                await MessagesEndpoints.CreateAdminMessageAsync(
-                    db,
-                    hub,
-                    user.Id,
-                    "You can upload documents again",
-                    "On review, the issue with your document has been cleared. You're welcome to upload documents again.");
+                await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.UploadsUnblocked());
                 await db.SaveChangesAsync();
             }
 
@@ -523,7 +523,7 @@ public static class DocumentsAdminEndpoints
         // where the user's own side never has a subject at all (see
         // MessagesEndpoints.cs's POST / and Message.cs's comment). The
         // underlying Message.Subject column stays required — the
-        // Deny/FlagRed auto-notices (BuildDecisionMessageText) still carry
+        // Deny/FlagRed auto-notices (MessageTemplates.DocumentDecision) still carry
         // a real, meaningful subject; only this free-text send gets a
         // fixed generic one.
         group.MapPost("/{userId:guid}/message", async (
@@ -847,21 +847,10 @@ public static class DocumentsAdminEndpoints
     // the old BuildDecisionEmailHtml, removed 2026-08-27 when this content
     // moved from email into a real Message row. No HTML-encoding needed:
     // the frontend renders this as plain text (React auto-escapes).
-    private static (string Subject, string Body) BuildDecisionMessageText(string documentName, DocumentReviewStatus status, string? note)
-    {
-        var subject = status == DocumentReviewStatus.FlaggedRed
-            ? "We need more information about a document you submitted"
-            : "Your document needs another look";
-        var intro = status == DocumentReviewStatus.FlaggedRed
-            ? "One of the documents you submitted couldn't be verified and has been flagged for manual review. Please get in touch so we can resolve it together."
-            : "We reviewed the document you submitted and it doesn't currently meet what we need. Please see the note below, then go to your account and use \"Upload a corrected version\" on this document to send us a fixed one.";
-
-        var body = $"Document: {documentName}\n\n{intro}";
-        if (!string.IsNullOrWhiteSpace(note))
-        {
-            body += $"\n\nNote from our team:\n{note}";
-        }
-
-        return (subject, body);
-    }
+    // Identity (from an approved passport) and highest education (from an
+    // approved certificate) both confirmed — the two facts every CV and
+    // application depends on. Feeds the one-time "profile verified"
+    // message (MessageTemplates.ProfileVerified).
+    private static bool IsProfileVerified(User user) =>
+        user.VerifiedFullName is not null && user.VerifiedHighestEducation is not null;
 }

@@ -173,6 +173,13 @@ public static class MessagesEndpoints
     // recipients still get the message, just via the existing 45s poll,
     // same as before this feature existed. Attachment params are optional —
     // every existing call site (no attachment) is unaffected.
+    // Overload for Services/MessageTemplates.cs — every automated message's
+    // wording lives there; this just unpacks it.
+    public static Task<Message> CreateAdminMessageAsync(
+        AppDbContext db, IHubContext<MessagesHub> hub, Guid userId, MessageText text,
+        string? attachmentBlobName = null, string? attachmentFileName = null, string? attachmentContentType = null) =>
+        CreateAdminMessageAsync(db, hub, userId, text.Subject, text.Body, attachmentBlobName, attachmentFileName, attachmentContentType);
+
     public static async Task<Message> CreateAdminMessageAsync(
         AppDbContext db, IHubContext<MessagesHub> hub, Guid userId, string subject, string body,
         string? attachmentBlobName = null, string? attachmentFileName = null, string? attachmentContentType = null)

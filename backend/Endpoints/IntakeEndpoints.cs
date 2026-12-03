@@ -1,6 +1,8 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Novira.Backend.Data;
+using Novira.Backend.Hubs;
 using Novira.Backend.Models;
 using Novira.Backend.Services;
 
@@ -157,7 +159,7 @@ public static class IntakeEndpoints
         // being filled in," per Architecture.md's case-status reasoning.
         // Tier2+-gated (2026-11-29, see this file's own top comment) — the
         // only one of the three /intake actions that is.
-        group.MapPost("/submit", async (HttpContext httpContext, AppDbContext db) =>
+        group.MapPost("/submit", async (HttpContext httpContext, AppDbContext db, IHubContext<MessagesHub> hub) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
 
@@ -176,9 +178,17 @@ public static class IntakeEndpoints
                 return Results.BadRequest(new { message = "Fill in your details before submitting." });
             }
 
+            var wasAlreadySubmitted = profile.Status == IntakeStatus.Submitted;
             profile.Status = IntakeStatus.Submitted;
             profile.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
+
+            // Automated-Messages-Study.md G1 — acknowledge once per
+            // submission, not on every re-click while already Submitted.
+            if (!wasAlreadySubmitted)
+            {
+                await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.IntakeSubmitted());
+            }
 
             return Results.Ok(ToResponse(profile));
         });

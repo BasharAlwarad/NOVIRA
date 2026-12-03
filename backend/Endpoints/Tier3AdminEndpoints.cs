@@ -75,13 +75,16 @@ public static class Tier3AdminEndpoints
         // never change out from under you") rather than storing a live join
         // — archiving the underlying Opportunity later must not corrupt
         // what this case is actually about.
-        group.MapPatch("/{id:guid}", async (Guid id, UpdateTier3CaseRequest request, AppDbContext db) =>
+        group.MapPatch("/{id:guid}", async (
+            Guid id, UpdateTier3CaseRequest request, AppDbContext db, IHubContext<MessagesHub> hub) =>
         {
             var tier3Case = await db.Tier3Cases.FindAsync(id);
             if (tier3Case is null)
             {
                 return Results.NotFound();
             }
+
+            var previousStatus = tier3Case.Status;
 
             if (request.Status is { } status)
             {
@@ -120,6 +123,30 @@ public static class Tier3AdminEndpoints
             }
             tier3Case.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
+
+            // Automated case-progress messages (Automated-Messages-Study.md
+            // H2/H3/H4/H7) — only on a real status change, so re-saving the
+            // same status (or just editing notes) never re-sends. University
+            // "Secured" is deliberately silent here: that path already has
+            // its own success-fee request message.
+            if (tier3Case.Status != previousStatus)
+            {
+                var title = tier3Case.TargetOpportunityTitle;
+                var provider = tier3Case.TargetOpportunityProvider;
+                MessageText? text = tier3Case.Status switch
+                {
+                    Tier3CaseStatus.ActiveSearch => MessageTemplates.Tier3ActiveSearch(tier3Case.Path, title, provider),
+                    Tier3CaseStatus.ApplicationSubmitted => MessageTemplates.Tier3ApplicationSubmitted(title, provider),
+                    Tier3CaseStatus.Secured when tier3Case.Path != DesiredPath.University =>
+                        MessageTemplates.Tier3SecuredNoFee(tier3Case.Path, title, provider),
+                    Tier3CaseStatus.Refunded => MessageTemplates.Tier3Refunded(),
+                    _ => null,
+                };
+                if (text is not null)
+                {
+                    await MessagesEndpoints.CreateAdminMessageAsync(db, hub, tier3Case.UserId, text);
+                }
+            }
 
             var user = await db.Users.FindAsync(tier3Case.UserId);
             return Results.Ok(await BuildResponseAsync(db, tier3Case, user?.Email ?? "(deleted user)"));
@@ -207,10 +234,7 @@ public static class Tier3AdminEndpoints
             tier3Case.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
 
-            await MessagesEndpoints.CreateAdminMessageAsync(
-                db, hub, user.Id,
-                "Your Tier 3 agreement is ready",
-                $"We've sent over the full-service agreement for your Tier 3 case — the first month's fee is €{monthlyAmountEur}. Review and sign it on your account page whenever you're ready.");
+            await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.Tier3AgreementReady(monthlyAmountEur));
 
             var overdue = Tier3PricingCalculator.IsPaymentOverdue(
                 tier3Case.Status, tier3Case.SignedAt is not null, Tier3PricingCalculator.HasActiveTier3Purchase(existingPurchases));
@@ -259,10 +283,7 @@ public static class Tier3AdminEndpoints
             tier3Case.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
 
-            await MessagesEndpoints.CreateAdminMessageAsync(
-                db, hub, user.Id,
-                "Your opportunity is secured — one last step",
-                $"Congratulations — your application succeeded. The final success fee (€{Tier3PricingCalculator.UniversitySuccessFeeEur}) is now due, as agreed in your signed agreement. Pay it on your account page whenever you're ready.");
+            await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.Tier3UniversitySecured());
 
             return Results.Ok(await BuildResponseAsync(db, tier3Case, user.Email));
         });

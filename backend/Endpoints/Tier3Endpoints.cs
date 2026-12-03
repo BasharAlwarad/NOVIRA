@@ -76,10 +76,7 @@ public static class Tier3Endpoints
             // notification system. No live SignalR push to the admin side —
             // same precedent CV requests already set (the founder discovers
             // a new request by visiting the admin page, not a push).
-            await MessagesEndpoints.CreateAdminMessageAsync(
-                db, hub, user.Id,
-                "We've received your Tier 3 request",
-                "Thanks for your interest in full-service help. We'll reach out here to schedule a real conversation before anything else happens — no payment or commitment yet.");
+            await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.Tier3Requested());
 
             return Results.Ok(await BuildResponseAsync(db, tier3Case));
         });
@@ -228,10 +225,7 @@ public static class Tier3Endpoints
                 return Results.Ok(await BuildResponseAsync(db, tier3Case));
             }
 
-            await MessagesEndpoints.CreateAdminMessageAsync(
-                db, hub, user.Id,
-                "Your Tier 3 case is complete",
-                "Your success fee payment is confirmed — thank you for working with us. Congratulations again on securing your opportunity!");
+            await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.Tier3Complete());
 
             return Results.Ok(await BuildResponseAsync(db, tier3Case));
         });

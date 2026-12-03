@@ -280,13 +280,22 @@ public static class AccountEndpoints
             return Results.Ok(new ConfirmDeleteResponse(user.DeletionScheduledFor.Value));
         });
 
-        group.MapPost("/cancel-deletion", async (HttpContext httpContext, AppDbContext db) =>
+        group.MapPost("/cancel-deletion", async (
+            HttpContext httpContext, AppDbContext db, IHubContext<MessagesHub> hub) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
+            var wasScheduled = user.DeletionScheduledFor is not null;
             user.DeletionRequestedAt = null;
             user.DeletionScheduledFor = null;
             user.DeletionReason = null;
             await db.SaveChangesAsync();
+
+            // Automated-Messages-Study.md A2 — only when a deletion was
+            // actually pending, so a repeated cancel never re-sends.
+            if (wasScheduled)
+            {
+                await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.DeletionCancelled());
+            }
 
             return Results.Ok(new { cancelled = true });
         });

@@ -34,7 +34,7 @@ public static class Tier2PricingCalculator
     // monthly price 2026-11-30 (§4.2e) — Tier1's own price (€5) is
     // unchanged from Phase 1, only Tier2's full price dropped (€40 → €20)
     // as part of the move to monthly billing.
-    private const int FullTier2Eur = 20;
+    public const int FullTier2Eur = 20;
 
     public static int GetExpectedAmountEur(IEnumerable<Purchase> purchases)
     {

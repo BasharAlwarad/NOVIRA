@@ -250,16 +250,7 @@ public static class AuthEndpoints
             {
                 var purchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
                 var canReply = EffectiveTierCalculator.Compute(purchases) is EffectiveTier.Tier2 or EffectiveTier.Tier3;
-                await MessagesEndpoints.CreateAdminMessageAsync(
-                    db,
-                    hub,
-                    user.Id,
-                    "Welcome to NOVIRA 👋",
-                    "Your account is ready. Here's how to get the most out of it:\n\n" +
-                    "• Complete your profile, so your matches are as accurate as possible.\n" +
-                    "• Upload your documents (passport, certificates, language certificates) to get them verified.\n" +
-                    "• Check My matches for opportunities that fit you." +
-                    (canReply ? "\n\nQuestions? Reply here anytime." : ""));
+                await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.Welcome(canReply));
             }
 
             return Results.Ok(new VerifyResponse(rawSessionToken, user.Email, user.ProfileUpdatedAt is not null));

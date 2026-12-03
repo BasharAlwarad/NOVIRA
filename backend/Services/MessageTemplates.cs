@@ -1,0 +1,244 @@
+using System.Globalization;
+using Novira.Backend.Models;
+
+namespace Novira.Backend.Services;
+
+public record MessageText(string Subject, string Body);
+
+// Every automated in-app message's wording, in one place (2026-12-03 —
+// Automated-Messages-Study.md §4, Phase 1). Before this, each message's
+// text was written inline at its own call site across 7 files; keeping
+// them here makes the copy reviewable and legal-checkable in one pass
+// (novira-legal-check: "help you apply", never promised outcomes, no
+// visa/residence advice) and translatable in one place once the Arabic
+// localisation pass happens.
+//
+// Two rules every template here follows (study §3):
+// - Never say "reply here" to someone below Tier 2 — Free/Bronze can't
+//   send messages back (MessagesEndpoints.cs's POST /). Templates that can
+//   reach any tier take a canReply flag.
+// - Messages are plain text (the frontend renders them as-is, no links),
+//   so "next steps" name the place in the app rather than linking to it.
+//
+// The IDs in comments (A1, B1, …) refer to the study's catalogue (§5).
+public static class MessageTemplates
+{
+    private static string FormatDate(DateTime date) =>
+        date.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+    private static string MatchLine(int? matchCount) => matchCount switch
+    {
+        null => "Complete your profile (the Profile tab on your account) to see which opportunities fit you — every one of them will be unlocked.",
+        0 => "You don't have any matches yet — as new opportunities are added for your profile, they'll all be unlocked for you.",
+        1 => "Your 1 match is now fully unlocked.",
+        _ => $"All {matchCount} of your matches are now unlocked.",
+    };
+
+    // ---- A. Account -------------------------------------------------------
+
+    // A1 — first successful sign-in (AuthEndpoints.cs).
+    public static MessageText Welcome(bool canReply) => new(
+        "Welcome to NOVIRA 👋",
+        "Your account is ready. Here's how to get the most out of it:\n\n" +
+        "• Complete your profile, so your matches are as accurate as possible.\n" +
+        "• Upload your documents (passport, certificates, language certificates) to get them verified.\n" +
+        "• Check My matches for opportunities that fit you." +
+        (canReply ? "\n\nQuestions? Reply here anytime." : ""));
+
+    // A2 — deletion cancelled during the 7-day window.
+    public static MessageText DeletionCancelled() => new(
+        "Your account is safe",
+        "You cancelled your account deletion — nothing was removed, and everything works exactly as before.");
+
+    // ---- B/C. Bronze & Silver purchases ------------------------------------
+
+    // B1/B2 — Bronze bought, first time or after it lapsed.
+    public static MessageText BronzeWelcome(int? matchCount, DateTime accessUntil, bool isReturning) => new(
+        isReturning ? "Welcome back — your matches are unlocked again" : "Welcome to Bronze — all your matches are unlocked",
+        (isReturning ? "Welcome back! " : "") +
+        "Your payment is confirmed.\n\n" +
+        $"{MatchLine(matchCount)} You can see every opportunity's full details, and how your profile compares against each one's real requirements.\n\n" +
+        $"Your access runs until {FormatDate(accessUntil)}. It doesn't renew automatically — we'll remind you before it ends.\n\n" +
+        "Next: open My matches from the top menu.");
+
+    // C1/C2/C3 — Silver bought from Free, as an upgrade from Bronze, or
+    // again after it lapsed. Silver users can always reply, so this one
+    // says so (it's one of the things they just paid for).
+    public static MessageText SilverWelcome(int? matchCount, DateTime accessUntil, int? bronzeCreditEur, bool isReturning)
+    {
+        var subject = isReturning
+            ? "Welcome back to Silver"
+            : bronzeCreditEur is not null ? "You're now on Silver" : "Welcome to Silver";
+
+        var opening = (isReturning ? "Welcome back! " : "") + "Your payment is confirmed." +
+            (bronzeCreditEur is { } credit ? $" Your €{credit} Bronze payment was credited, so you only paid the difference." : "");
+
+        var matches = bronzeCreditEur is not null
+            ? "• Your matches stay fully unlocked, as before."
+            : $"• {MatchLine(matchCount)} You can see every opportunity's full details and how you compare against its requirements.";
+
+        return new MessageText(
+            subject,
+            $"{opening}\n\n" +
+            "Here's what you now have:\n" +
+            $"{matches}\n" +
+            "• A CV and cover letter for any match — press \"Request a CV\" on a match and we'll prepare them for that application.\n" +
+            "• Direct messaging with our team — you can now reply to us right here.\n\n" +
+            $"Your access runs until {FormatDate(accessUntil)}. It doesn't renew automatically — we'll remind you before it ends.\n\n" +
+            "Next: fill in your CV details once (the Profile tab on your account), so every CV we prepare starts from them.");
+    }
+
+    // ---- D. Gold (Tier 3) ---------------------------------------------------
+
+    // D1
+    public static MessageText Tier3Requested() => new(
+        "We've received your Tier 3 request",
+        "Thanks for your interest in full-service help. We'll reach out here to schedule a real conversation before anything else happens — no payment or commitment yet.");
+
+    // D2
+    public static MessageText Tier3AgreementReady(int monthlyAmountEur) => new(
+        "Your Tier 3 agreement is ready",
+        $"We've sent over the full-service agreement for your Tier 3 case — the first month's fee is €{monthlyAmountEur}. Review and sign it on your account page whenever you're ready.");
+
+    private static string PathPhrase(DesiredPath? path) => path switch
+    {
+        DesiredPath.University => "university program",
+        DesiredPath.Ausbildung => "Ausbildung position",
+        _ => "opportunity",
+    };
+
+    // D3 — first monthly payment (improved 2026-12-03: what happens now,
+    // and when the next fee is due).
+    public static MessageText Tier3Started(DesiredPath? path, DateTime nextFeeDue) => new(
+        "Welcome to Gold — we're starting on your case",
+        "Your agreement is signed and your first month is paid — your case is now active.\n\n" +
+        $"What happens now: we start looking for the right {PathPhrase(path)} for you, and we'll message you here at every step.\n\n" +
+        "What you can do: make sure your documents are uploaded (the Documents tab on your account) — they're what we work from.\n\n" +
+        $"Your next monthly fee (€{Tier3PricingCalculator.FullGoldMonthlyEur}) is due on {FormatDate(nextFeeDue)}.");
+
+    // D4 — monthly renewal (improved: adds the next due date).
+    public static MessageText Tier3MonthlyFeeReceived(DateTime nextFeeDue) => new(
+        "Tier 3 monthly fee received",
+        "Thanks — this month's Document & Profile Support Fee is confirmed. Your case continues as before.\n\n" +
+        $"Your next monthly fee is due on {FormatDate(nextFeeDue)}.");
+
+    // D6 — Stripe charged, verify-session couldn't record it.
+    public static MessageText PaymentUnrecorded() => new(
+        "We received your payment — we're sorting it out",
+        "Your payment went through, but we couldn't match it to your account automatically. " +
+        "We've been notified and will either activate your access or refund you in full — " +
+        "there's nothing you need to do, and please don't pay again.");
+
+    // ---- F. Documents -------------------------------------------------------
+
+    // F2
+    public static MessageText DocumentApproved(string documentName) => new(
+        "Your document was approved",
+        $"Document: {documentName}\n\n" +
+        "Good news — we've reviewed this document and approved it. The details it confirms now count as " +
+        "verified on your profile and are used for your matches.");
+
+    // F3 — Denied / FlaggedRed.
+    public static MessageText DocumentDecision(string documentName, DocumentReviewStatus status, string? note)
+    {
+        var subject = status == DocumentReviewStatus.FlaggedRed
+            ? "We need more information about a document you submitted"
+            : "Your document needs another look";
+        var intro = status == DocumentReviewStatus.FlaggedRed
+            ? "One of the documents you submitted couldn't be verified and has been flagged for manual review. Please get in touch so we can resolve it together."
+            : "We reviewed the document you submitted and it doesn't currently meet what we need. Please see the note below, then go to your account and use \"Upload a corrected version\" on this document to send us a fixed one.";
+
+        var body = $"Document: {documentName}\n\n{intro}";
+        if (!string.IsNullOrWhiteSpace(note))
+        {
+            body += $"\n\nNote from our team:\n{note}";
+        }
+
+        return new MessageText(subject, body);
+    }
+
+    // F4
+    public static MessageText UploadsUnblocked() => new(
+        "You can upload documents again",
+        "On review, the issue with your document has been cleared. You're welcome to upload documents again.");
+
+    // F5 — one-time milestone: identity (passport) and education both
+    // confirmed from approved documents.
+    public static MessageText ProfileVerified() => new(
+        "Your profile is now verified",
+        "Your identity and your education are now both confirmed from your approved documents. " +
+        "A verified profile is what we use for CVs and applications, and it makes your matches more accurate.");
+
+    // ---- G. CVs -------------------------------------------------------------
+
+    // G1 — CV details submitted for review (Tier 2+ only, so replying is fine).
+    public static MessageText IntakeSubmitted() => new(
+        "We've got your CV details",
+        "Thanks — we'll review your CV details and get back to you here. You can keep editing them in the meantime.");
+
+    // G2
+    public static MessageText CvRequestReceived(string opportunityTitle, string opportunityProvider) => new(
+        "CV request received",
+        $"We've received your request for a CV/cover letter for \"{opportunityTitle}\" at {opportunityProvider}. We'll review your profile and be in touch.");
+
+    // G3
+    public static MessageText CvReady(string opportunityTitle, string opportunityProvider) => new(
+        "Your CV is ready",
+        $"Your CV for \"{opportunityTitle}\" at {opportunityProvider} is ready — download it below. Reply here if you'd like any changes.");
+
+    public static MessageText CoverLetterReady(string opportunityTitle, string opportunityProvider) => new(
+        "Your cover letter is ready",
+        $"Your cover letter for \"{opportunityTitle}\" at {opportunityProvider} is ready — download it below.");
+
+    // ---- H. Tier 3 case progress -------------------------------------------
+
+    private static string TargetPhrase(string? title, string? provider) =>
+        string.IsNullOrWhiteSpace(title)
+            ? "the right opportunity"
+            : string.IsNullOrWhiteSpace(provider) ? $"\"{title}\"" : $"\"{title}\" at {provider}";
+
+    // H2
+    public static MessageText Tier3ActiveSearch(DesiredPath? path, string? targetTitle, string? targetProvider) => new(
+        "We're now searching for you",
+        string.IsNullOrWhiteSpace(targetTitle)
+            ? $"We've started actively looking for the right {PathPhrase(path)} for you. We'll message you here as soon as there's something concrete."
+            : $"We've started actively working on {TargetPhrase(targetTitle, targetProvider)} for you. We'll message you here as soon as there's something concrete.");
+
+    // H3 — Legal.md §3: this is the one place the authorization IS the
+    // point, so saying it was submitted under it is accurate, not the
+    // marketing-copy "apply on your behalf" the wording rule guards against.
+    public static MessageText Tier3ApplicationSubmitted(string? targetTitle, string? targetProvider) => new(
+        "Your application has been submitted",
+        (string.IsNullOrWhiteSpace(targetTitle)
+            ? "We've submitted your application, under your signed authorization. "
+            : $"We've submitted your application for {TargetPhrase(targetTitle, targetProvider)}, under your signed authorization. ") +
+        "The decision is theirs to make — we'll tell you here as soon as we hear anything.");
+
+    // H4 — Secured, any path other than University (University instead
+    // gets the success-fee request, H5). No visa/residence advice
+    // (Legal.md) — refer out, same as every other tier.
+    public static MessageText Tier3SecuredNoFee(DesiredPath? path, string? targetTitle, string? targetProvider) => new(
+        "Congratulations — your place is secured!",
+        $"Great news: your {PathPhrase(path)}" +
+        (string.IsNullOrWhiteSpace(targetTitle) ? "" : $" ({TargetPhrase(targetTitle, targetProvider)})") +
+        " is confirmed." +
+        (path == DesiredPath.Ausbildung ? " There's no success fee for an Ausbildung." : "") +
+        "\n\nWe'll message you here about anything still to do on our side. For any visa or residence-permit question, " +
+        "we'll refer you to a licensed immigration lawyer — that's outside what we can advise on.");
+
+    // H5
+    public static MessageText Tier3UniversitySecured() => new(
+        "Your opportunity is secured — one last step",
+        $"Congratulations — your application succeeded. The final success fee (€{Tier3PricingCalculator.UniversitySuccessFeeEur}) is now due, as agreed in your signed agreement. Pay it on your account page whenever you're ready.");
+
+    // H6
+    public static MessageText Tier3Complete() => new(
+        "Your Tier 3 case is complete",
+        "Your success fee payment is confirmed — thank you for working with us. Congratulations again on securing your opportunity!");
+
+    // H7 — set by the founder after refunding in Stripe (refunds stay a
+    // manual, human-conversation process — no amount is tracked on the case).
+    public static MessageText Tier3Refunded() => new(
+        "Your refund has been processed",
+        "We've processed your refund. It can take 5–10 business days to show up on your statement, depending on your bank.");
+}

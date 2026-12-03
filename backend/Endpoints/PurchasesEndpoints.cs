@@ -128,12 +128,7 @@ public static class PurchasesEndpoints
                         "Needs a manual grant or a refund.",
                         request.SessionId, tier, user.Id, reason);
 
-                    await MessagesEndpoints.CreateAdminMessageAsync(
-                        db, hub, user.Id,
-                        "We received your payment — we're sorting it out",
-                        "Your payment went through, but we couldn't match it to your account automatically. " +
-                        "We've been notified and will either activate your access or refund you in full — " +
-                        "there's nothing you need to do, and please don't pay again.");
+                    await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.PaymentUnrecorded());
                 }
 
                 return Results.BadRequest(new
@@ -204,14 +199,15 @@ public static class PurchasesEndpoints
             // an unexpired purchase at this tier shouldn't happen — this is
             // always either a brand-new purchase or a genuine renewal of a
             // lapsed one.
-            db.Purchases.Add(new Purchase
+            var purchase = new Purchase
             {
                 UserId = user.Id,
                 Tier = tier,
                 AmountEur = expectedAmountEur,
                 StripeSessionId = request.SessionId,
                 ExpiresAt = DateTime.UtcNow.AddMonths(1),
-            });
+            };
+            db.Purchases.Add(purchase);
 
             // Only the FIRST Tier3 payment advances the case to
             // AgreementSigned — a routine monthly renewal on an
@@ -240,16 +236,46 @@ public static class PurchasesEndpoints
             if (tier3Case is not null && isFirstTier3Payment)
             {
                 await MessagesEndpoints.CreateAdminMessageAsync(
-                    db, hub, user.Id,
-                    "You're now Tier 3",
-                    "Your payment and signed agreement are both confirmed — you now have full Tier 3 access. We'll be in touch here as your case moves forward.");
+                    db, hub, user.Id, MessageTemplates.Tier3Started(tier3Case.Path, purchase.ExpiresAt!.Value));
             }
             else if (tier3Case is not null)
             {
                 await MessagesEndpoints.CreateAdminMessageAsync(
-                    db, hub, user.Id,
-                    "Tier 3 monthly fee received",
-                    "Thanks — this month's Document & Profile Support Fee is confirmed. Your case continues as before.");
+                    db, hub, user.Id, MessageTemplates.Tier3MonthlyFeeReceived(purchase.ExpiresAt!.Value));
+            }
+            else
+            {
+                // Study B1/B2/C1/C2/C3 (2026-12-03, founder's own ask — a
+                // Bronze purchase used to send nothing at all). Says what was
+                // just unlocked, until when, and the one thing to do first.
+                // The match count is the same one /matches shows
+                // (MatchingEndpoints.cs: every Approved opportunity through
+                // MatchingService); null when there's no profile yet, since
+                // matching an empty profile means nothing.
+                int? matchCount = null;
+                if (user.ProfileUpdatedAt is not null)
+                {
+                    var approvedOpportunities = await db.Opportunities
+                        .Where(o => o.Status == OpportunityStatus.Approved)
+                        .ToListAsync();
+                    matchCount = MatchingService.Match(user, approvedOpportunities).Count;
+                }
+
+                // Any earlier Paid purchase at this same tier means it had
+                // lapsed (the duplicate guard above already turned away a
+                // purchase while the tier was still active).
+                var isReturning = priorPurchases.Any(p => p.Tier == tier && p.Status == PurchaseStatus.Paid);
+
+                var welcome = tier == PurchaseTier.Tier2
+                    ? MessageTemplates.SilverWelcome(
+                        matchCount,
+                        purchase.ExpiresAt!.Value,
+                        bronzeCreditEur: expectedAmountEur < Tier2PricingCalculator.FullTier2Eur
+                            ? Tier2PricingCalculator.FullTier2Eur - expectedAmountEur
+                            : null,
+                        isReturning)
+                    : MessageTemplates.BronzeWelcome(matchCount, purchase.ExpiresAt!.Value, isReturning);
+                await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, welcome);
             }
 
             return Results.Ok(await BuildResponseAsync(db, user.Id, alreadyProcessed: false));

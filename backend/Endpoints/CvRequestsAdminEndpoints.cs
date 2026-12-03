@@ -178,14 +178,12 @@ public static class CvRequestsAdminEndpoints
 
             await MessagesEndpoints.CreateAdminMessageAsync(
                 db, hub, cvRequest.UserId,
-                "Your CV is ready",
-                $"Your CV for \"{cvRequest.OpportunityTitle}\" at {cvRequest.OpportunityProvider} is ready — download it below. Reply here if you'd like any changes.",
+                MessageTemplates.CvReady(cvRequest.OpportunityTitle, cvRequest.OpportunityProvider),
                 cvBlobName, cvFileName, "application/pdf");
 
             await MessagesEndpoints.CreateAdminMessageAsync(
                 db, hub, cvRequest.UserId,
-                "Your cover letter is ready",
-                $"Your cover letter for \"{cvRequest.OpportunityTitle}\" at {cvRequest.OpportunityProvider} is ready — download it below.",
+                MessageTemplates.CoverLetterReady(cvRequest.OpportunityTitle, cvRequest.OpportunityProvider),
                 coverLetterBlobName, coverLetterFileName, "application/pdf");
 
             cvRequest.Status = CvRequestStatus.Delivered;

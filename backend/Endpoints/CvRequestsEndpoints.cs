@@ -100,9 +100,7 @@ public static class CvRequestsEndpoints
             // Messages channel — reuses the same mechanism the document-
             // review pipeline already proved, no new notification system.
             await MessagesEndpoints.CreateAdminMessageAsync(
-                db, hub, user.Id,
-                "CV request received",
-                $"We've received your request for a CV/cover letter for \"{opportunity.Title}\" at {opportunity.Provider}. We'll review your profile and be in touch.");
+                db, hub, user.Id, MessageTemplates.CvRequestReceived(opportunity.Title, opportunity.Provider));
 
             // Live nudge for the admin's CV-requests nav dot (2026-11-08) —
             // CreateAdminMessageAsync's own push above only reaches the
