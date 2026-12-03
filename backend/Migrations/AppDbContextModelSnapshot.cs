@@ -557,6 +557,50 @@ namespace Novira.Backend.Migrations
                     b.ToTable("Tier3Cases");
                 });
 
+            modelBuilder.Entity("Novira.Backend.Models.UnrecordedPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("AmountCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StripeSessionId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Tier")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserEmail")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StripeSessionId")
+                        .IsUnique();
+
+                    b.ToTable("UnrecordedPayments");
+                });
+
             modelBuilder.Entity("Novira.Backend.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -671,6 +715,9 @@ namespace Novira.Backend.Migrations
 
                     b.Property<int?>("VerifiedPassportStatus")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("WelcomedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("WorkExperience")
                         .HasColumnType("integer");

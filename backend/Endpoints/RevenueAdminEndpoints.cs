@@ -19,6 +19,20 @@ public record AdminRevenueResponse(
     int RefundedPurchaseCount,
     int PayingUserCount);
 
+// See UnrecordedPayment.cs — a real Stripe charge verify-session refused to
+// record. Shown at the top of /admin/revenue until marked resolved.
+public record AdminUnrecordedPaymentResponse(
+    Guid Id,
+    Guid UserId,
+    string UserEmail,
+    string StripeSessionId,
+    PurchaseTier Tier,
+    long? AmountCents,
+    string? Currency,
+    string Reason,
+    DateTime CreatedAt,
+    DateTime? ResolvedAt);
+
 public static class RevenueAdminEndpoints
 {
     public static void MapRevenueAdminEndpoints(this IEndpointRouteBuilder app)
@@ -42,5 +56,32 @@ public static class RevenueAdminEndpoints
 
             return Results.Ok(response);
         }).AddEndpointFilter<AdminAuthFilter>();
+
+        app.MapGet("/admin/unrecorded-payments", async (AppDbContext db) =>
+        {
+            var rows = await db.UnrecordedPayments
+                .OrderBy(p => p.ResolvedAt != null)
+                .ThenByDescending(p => p.CreatedAt)
+                .ToListAsync();
+            return Results.Ok(rows.Select(ToResponse));
+        }).AddEndpointFilter<AdminAuthFilter>();
+
+        // "Resolved" means the founder has handled it outside the app —
+        // granted access or refunded in the Stripe dashboard. Deliberately
+        // only a flag: neither of those actions is automated here.
+        app.MapPost("/admin/unrecorded-payments/{id:guid}/resolve", async (Guid id, AppDbContext db) =>
+        {
+            var row = await db.UnrecordedPayments.FindAsync(id);
+            if (row is null)
+            {
+                return Results.NotFound();
+            }
+            row.ResolvedAt ??= DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            return Results.Ok(ToResponse(row));
+        }).AddEndpointFilter<AdminAuthFilter>();
     }
+
+    private static AdminUnrecordedPaymentResponse ToResponse(UnrecordedPayment p) => new(
+        p.Id, p.UserId, p.UserEmail, p.StripeSessionId, p.Tier, p.AmountCents, p.Currency, p.Reason, p.CreatedAt, p.ResolvedAt);
 }

@@ -155,7 +155,14 @@ export function Tier3RequestCard({
   // user's own *active* case status from getting buried, but it
   // unconditionally pulled the generic idle pitch out too, which belongs
   // with Bronze/Silver, not above them).
-  placement?: 'combined' | 'standalone';
+  //
+  // 'action-only' (added 2026-12-03, when /account split into tabs): the
+  // urgent strip above every account tab except Plan. Renders only when
+  // the user has something to DO — sign the agreement, pay the first
+  // month, pay a requested success fee, or catch up on an overdue month —
+  // and nothing otherwise. Plain status ("we'll reach out to schedule a
+  // conversation") stays on the Plan tab, via 'standalone'.
+  placement?: 'combined' | 'standalone' | 'action-only';
 }) {
   const [tier3Case, setTier3Case] = useState<Tier3Case | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -176,6 +183,15 @@ export function Tier3RequestCard({
   }
 
   const fullWidthIfCompact = compact ? 'w-full' : '';
+
+  if (tier3Case && placement === 'action-only') {
+    const needsAction =
+      (tier3Case.agreementSentAt && !tier3Case.signedAt) ||
+      (tier3Case.signedAt && tier3Case.status === 'ConsultationScheduled' && tier3Case.monthlyAmountEur) ||
+      (tier3Case.status === 'Secured' && tier3Case.successFeeRequestedAt && !tier3Case.successFeePaidAt) ||
+      tier3Case.isPaymentOverdue;
+    if (!needsAction) return null;
+  }
 
   if (tier3Case) {
     // Awaiting signature — the agreement's been sent but not yet signed.
@@ -293,7 +309,7 @@ export function Tier3RequestCard({
   // The 'standalone' instance only ever shows real case status above —
   // with no case yet, it renders nothing (TierUpgradeOptions shows Gold's
   // idle pitch itself in that case instead — see its own comment).
-  if (placement === 'standalone') {
+  if (placement === 'standalone' || placement === 'action-only') {
     return null;
   }
 

@@ -4,8 +4,10 @@ using System.Net.Mail;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Novira.Backend.Data;
+using Novira.Backend.Hubs;
 using Novira.Backend.Models;
 using Novira.Backend.Services;
 
@@ -158,7 +160,8 @@ public static class AuthEndpoints
         .RequireRateLimiting("auth-request-link");
 
         group.MapPost("/verify", async (
-            VerifyRequest request, AppDbContext db, AzureBlobStorageService storage, ILoggerFactory loggerFactory) =>
+            VerifyRequest request, AppDbContext db, AzureBlobStorageService storage, ILoggerFactory loggerFactory,
+            IHubContext<MessagesHub> hub) =>
         {
             if (string.IsNullOrWhiteSpace(request.Token))
             {
@@ -230,7 +233,34 @@ public static class AuthEndpoints
                 ExpiresAt = DateTime.UtcNow.AddDays(30),
             });
 
+            var isFirstSignIn = user.WelcomedAt is null;
+            if (isFirstSignIn)
+            {
+                user.WelcomedAt = DateTime.UtcNow;
+            }
+
             await db.SaveChangesAsync();
+
+            // A one-time welcome (added 2026-12-03, founder's own ask) —
+            // only after inbox ownership is proven above, and only once
+            // (WelcomedAt). "Reply here" is only offered to Tier2+, the
+            // only tiers that can actually send a message back
+            // (MessagesEndpoints.cs's POST /).
+            if (isFirstSignIn)
+            {
+                var purchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
+                var canReply = EffectiveTierCalculator.Compute(purchases) is EffectiveTier.Tier2 or EffectiveTier.Tier3;
+                await MessagesEndpoints.CreateAdminMessageAsync(
+                    db,
+                    hub,
+                    user.Id,
+                    "Welcome to NOVIRA 👋",
+                    "Your account is ready. Here's how to get the most out of it:\n\n" +
+                    "• Complete your profile, so your matches are as accurate as possible.\n" +
+                    "• Upload your documents (passport, certificates, language certificates) to get them verified.\n" +
+                    "• Check My matches for opportunities that fit you." +
+                    (canReply ? "\n\nQuestions? Reply here anytime." : ""));
+            }
 
             return Results.Ok(new VerifyResponse(rawSessionToken, user.Email, user.ProfileUpdatedAt is not null));
         })

@@ -1,9 +1,122 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AdminUnauthorizedError, getRevenue } from '@/lib/api/admin-users';
-import type { AdminRevenue } from '@/lib/contracts/admin-users';
+import Link from 'next/link';
+import {
+  AdminUnauthorizedError,
+  getRevenue,
+  listUnrecordedPayments,
+  resolveUnrecordedPayment,
+} from '@/lib/api/admin-users';
+import type { AdminRevenue, AdminUnrecordedPayment } from '@/lib/contracts/admin-users';
 import { useAdminKey } from '@/hooks/useAdminKey';
+import { useAdminNavCounts } from '@/hooks/useAdminNavCounts';
+
+const TIER_LABELS: Record<AdminUnrecordedPayment['tier'], string> = {
+  Tier1: 'Tier 1',
+  Tier2: 'Tier 2',
+  Tier3: 'Tier 3',
+};
+
+function formatAmount(payment: AdminUnrecordedPayment): string {
+  if (payment.amountCents === null) return 'unknown amount';
+  const currency = (payment.currency ?? '').toUpperCase();
+  const symbol = currency === 'EUR' ? '€' : `${currency} `;
+  return `${symbol}${(payment.amountCents / 100).toFixed(2).replace(/\.00$/, '')}`;
+}
+
+// A real Stripe charge that verify-session refused to record (added
+// 2026-12-03, see backend/Models/UnrecordedPayment.cs). Each one is money
+// taken with no access granted — the founder either grants access
+// manually or refunds it in the Stripe dashboard, then marks it resolved
+// here. "Resolve" is only a flag; it doesn't refund anything itself.
+function UnrecordedPaymentsPanel() {
+  const { adminKey } = useAdminKey();
+  const { refreshNavCounts } = useAdminNavCounts();
+  const [payments, setPayments] = useState<AdminUnrecordedPayment[] | null>(null);
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    listUnrecordedPayments(adminKey)
+      .then(setPayments)
+      .catch((err) => {
+        if (err instanceof AdminUnauthorizedError) return;
+        setError('Failed to load payments needing attention.');
+      });
+  }, [adminKey]);
+
+  const handleResolve = async (id: string) => {
+    setResolvingId(id);
+    setError(null);
+    try {
+      const updated = await resolveUnrecordedPayment(adminKey, id);
+      setPayments((current) => current?.map((p) => (p.id === id ? updated : p)) ?? null);
+      refreshNavCounts();
+    } catch (err) {
+      if (err instanceof AdminUnauthorizedError) return;
+      setError('Failed to mark that payment resolved.');
+    } finally {
+      setResolvingId(null);
+    }
+  };
+
+  if (payments === null && !error) return null;
+
+  const open = payments?.filter((p) => !p.resolvedAt) ?? [];
+  const resolved = payments?.filter((p) => p.resolvedAt) ?? [];
+
+  return (
+    <div
+      className={`mt-6 rounded-3xl border p-5 ${
+        open.length > 0 ? 'border-red-200 bg-red-50/60' : 'border-slate-200 bg-white'
+      }`}
+    >
+      <h2 className="text-sm font-semibold text-slate-900">Payments needing attention</h2>
+      <p className="mt-1 text-xs text-slate-600">
+        Stripe charged these, but they couldn&apos;t be matched to an account automatically. Grant access or
+        refund in the Stripe dashboard, then mark each one resolved.
+      </p>
+      {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
+      {open.length === 0 && !error && <p className="mt-3 text-sm text-slate-500">Nothing waiting. 👍</p>}
+      <ul className="mt-3 space-y-3">
+        {open.map((payment) => (
+          <li key={payment.id} className="rounded-2xl border border-red-200 bg-white p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <Link
+                  href={`/admin/users/profiles/${payment.userId}`}
+                  className="break-all text-sm font-semibold text-emerald-700 underline underline-offset-2"
+                >
+                  {payment.userEmail}
+                </Link>
+                <p className="mt-1 text-sm text-slate-800">
+                  {formatAmount(payment)} · {TIER_LABELS[payment.tier]} ·{' '}
+                  {new Date(payment.createdAt).toLocaleString()}
+                </p>
+                <p className="mt-1 text-xs text-red-700">{payment.reason}</p>
+                <p className="mt-1 break-all font-mono text-[11px] text-slate-400">{payment.stripeSessionId}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleResolve(payment.id)}
+                disabled={resolvingId === payment.id}
+                className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {resolvingId === payment.id ? 'Saving…' : 'Mark resolved'}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {resolved.length > 0 && (
+        <p className="mt-3 text-xs text-slate-400">
+          {resolved.length} resolved earlier.
+        </p>
+      )}
+    </div>
+  );
+}
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -60,6 +173,8 @@ export default function AdminRevenuePage() {
         </p>
 
         {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+
+        <UnrecordedPaymentsPanel />
 
         {revenue === null && !error && <p className="mt-6 text-sm text-slate-500">Loading…</p>}
 

@@ -62,6 +62,32 @@ export interface AdminRevenue {
   payingUserCount: number;
 }
 
+// Mirrors RevenueAdminEndpoints.cs's AdminUnrecordedPaymentResponse — a
+// real Stripe charge that verify-session refused to record (added
+// 2026-12-03, see backend/Models/UnrecordedPayment.cs).
+export interface AdminUnrecordedPayment {
+  id: string;
+  userId: string;
+  userEmail: string;
+  stripeSessionId: string;
+  tier: 'Tier1' | 'Tier2' | 'Tier3';
+  amountCents: number | null;
+  currency: string | null;
+  reason: string;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+// Mirrors AdminNavEndpoints.cs — how many items on each admin page are
+// waiting on the founder, for the sidebar's count badges.
+export interface AdminNavCounts {
+  inbox: number;
+  users: number;
+  cvRequests: number;
+  tier3Cases: number;
+  revenue: number;
+}
+
 export interface AdminDocument {
   id: string;
   name: string;

@@ -92,7 +92,10 @@ export function SiteNav() {
   // push lands is itself proof it's been seen, so mark it read immediately
   // instead of flagging it as unread.
   useLiveMessages(effectiveTier, () => {
-    if (pathname === '/account') {
+    // Messages live on /account/messages since /account split into tabs
+    // (2026-12-03) — that's now the page where a live push is "already
+    // seen." (The floating button is hidden there, so it can't double up.)
+    if (pathname === '/account/messages') {
       markAllMessagesRead().catch(() => {});
       setHasUnread(false);
     } else {
@@ -231,11 +234,7 @@ export function SiteNav() {
         <FloatingContactButton
           effectiveTier={effectiveTier}
           hasUnread={hasUnread}
-          onOpen={() => {
-            if (pathname !== '/account') {
-              setHasUnread(false);
-            }
-          }}
+          onOpen={() => setHasUnread(false)}
         />
       )}
     </>

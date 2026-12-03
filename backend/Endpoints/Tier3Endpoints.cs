@@ -244,7 +244,7 @@ public static class Tier3Endpoints
     private static async Task<Tier3CaseResponse> BuildResponseAsync(AppDbContext db, Tier3Case c)
     {
         var purchases = await db.Purchases.Where(p => p.UserId == c.UserId && p.Tier == PurchaseTier.Tier3).ToListAsync();
-        var overdue = Tier3PricingCalculator.IsPaymentOverdue(c.Status, Tier3PricingCalculator.HasActiveTier3Purchase(purchases));
+        var overdue = Tier3PricingCalculator.IsPaymentOverdue(c.Status, c.SignedAt is not null, Tier3PricingCalculator.HasActiveTier3Purchase(purchases));
 
         return new(
             c.Id, c.Status, overdue, c.Path, c.TargetOpportunityTitle, c.TargetOpportunityProvider,

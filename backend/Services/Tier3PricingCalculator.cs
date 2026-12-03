@@ -27,6 +27,10 @@ public static class Tier3PricingCalculator
 {
     public const int FullGoldMonthlyEur = 50;
 
+    // Must mirror Tier2PricingCalculator's full Tier2 price — the most a
+    // lower-tier credit toward Gold can ever be worth.
+    private const int Tier2CreditCapEur = 20;
+
     // University-only — see UniversitySuccessFeeApplies below. Flat, no
     // carry-up (same reasoning as the old model's success fee): charged
     // once regardless of prior tier, since it's compensation for a specific
@@ -45,19 +49,20 @@ public static class Tier3PricingCalculator
         bool IsActive(Purchase p, PurchaseTier tier) =>
             p.Tier == tier && p.Status == PurchaseStatus.Paid && (p.ExpiresAt is null || p.ExpiresAt > now);
 
-        var activeTier2 = purchases.Where(p => IsActive(p, PurchaseTier.Tier2)).ToList();
-        if (activeTier2.Count > 0)
-        {
-            return Math.Max(FullGoldMonthlyEur - activeTier2.Max(p => p.AmountEur), 0);
-        }
+        // Credit = what was actually paid for this month's still-active
+        // lower tiers, combined. Found live 2026-12-03 on the founder's own
+        // account: Free → Tier1 (€5) → Tier2 (€15, already Tier1-credited)
+        // → Gold. The old logic credited only the €15 Tier2 payment and
+        // dropped the still-active €5, quoting €35 — breaking "you never
+        // pay twice for the same thing" and matching no Payment Link (only
+        // €50/€45/€30 exist). Capped at the full Tier2 price so the credit
+        // can never exceed what Tier2 access is worth, which also keeps
+        // every possible result on one of those three links.
+        var tier2Paid = purchases.Where(p => IsActive(p, PurchaseTier.Tier2)).Select(p => p.AmountEur).DefaultIfEmpty(0).Max();
+        var tier1Paid = purchases.Where(p => IsActive(p, PurchaseTier.Tier1)).Select(p => p.AmountEur).DefaultIfEmpty(0).Max();
+        var credit = Math.Min(tier1Paid + tier2Paid, Tier2CreditCapEur);
 
-        var activeTier1 = purchases.Where(p => IsActive(p, PurchaseTier.Tier1)).ToList();
-        if (activeTier1.Count > 0)
-        {
-            return Math.Max(FullGoldMonthlyEur - activeTier1.Max(p => p.AmountEur), 0);
-        }
-
-        return FullGoldMonthlyEur;
+        return Math.Max(FullGoldMonthlyEur - credit, 0);
     }
 
     // Phase 4 (Monetization-Strategy.md §4.2e's "Gold mid-case handling"):
@@ -83,6 +88,20 @@ public static class Tier3PricingCalculator
             p.Tier == PurchaseTier.Tier3 && p.Status == PurchaseStatus.Paid && (p.ExpiresAt is null || p.ExpiresAt > now));
     }
 
-    public static bool IsPaymentOverdue(Tier3CaseStatus status, bool hasActiveTier3Purchase) =>
-        InProgressStatuses.Contains(status) && !hasActiveTier3Purchase;
+    // isSigned added 2026-12-03: a case manually moved into an in-progress
+    // status with no signed agreement has nothing anyone agreed to pay —
+    // it must never prompt the user for money (found live: it showed a
+    // "Pay EUR 50" overdue button, and the resulting charge was rejected).
+    public static bool IsPaymentOverdue(Tier3CaseStatus status, bool isSigned, bool hasActiveTier3Purchase) =>
+        isSigned && InProgressStatuses.Contains(status) && !hasActiveTier3Purchase;
+
+    // Statuses that only make sense once a real agreement is signed — the
+    // admin status PATCH refuses them otherwise. Refunded is deliberately
+    // excluded: it can close a case at any stage.
+    public static bool RequiresSignedAgreement(Tier3CaseStatus status) =>
+        status is Tier3CaseStatus.AgreementSigned
+            or Tier3CaseStatus.ActiveSearch
+            or Tier3CaseStatus.ApplicationSubmitted
+            or Tier3CaseStatus.Secured
+            or Tier3CaseStatus.Complete;
 }

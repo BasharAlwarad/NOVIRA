@@ -19,6 +19,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AccountDeletionToken> AccountDeletionTokens => Set<AccountDeletionToken>();
     public DbSet<AccountDeletionLog> AccountDeletionLogs => Set<AccountDeletionLog>();
     public DbSet<Tier3Case> Tier3Cases => Set<Tier3Case>();
+    public DbSet<UnrecordedPayment> UnrecordedPayments => Set<UnrecordedPayment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -64,6 +65,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.HasIndex(p => p.UserId);
             entity.HasIndex(p => p.StripeSessionId).IsUnique();
             entity.HasOne<User>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // One row per Stripe session — a refreshed redirect page re-runs
+        // verify-session, which must not log the same charge twice.
+        modelBuilder.Entity<UnrecordedPayment>(entity =>
+        {
+            entity.HasIndex(p => p.StripeSessionId).IsUnique();
         });
 
         // One row per user — enforced by a unique index, not just app-level

@@ -100,6 +100,49 @@ public static class PurchasesEndpoints
                 return Results.BadRequest(new { message = "This checkout session has not been paid." });
             }
 
+            // From here on Stripe has really taken the money, so any
+            // rejection below must leave a trace the founder will actually
+            // see — not just a red line on the user's page (found live
+            // 2026-12-03, see UnrecordedPayment.cs). Records it once per
+            // session (a refreshed redirect re-runs this), tells the user
+            // plainly what happened, and logs a warning.
+            async Task<IResult> RejectPaidSessionAsync(string reason)
+            {
+                var alreadyLogged = await db.UnrecordedPayments.AnyAsync(u => u.StripeSessionId == request.SessionId);
+                if (!alreadyLogged)
+                {
+                    db.UnrecordedPayments.Add(new UnrecordedPayment
+                    {
+                        UserId = user.Id,
+                        UserEmail = user.Email,
+                        StripeSessionId = request.SessionId,
+                        Tier = tier,
+                        AmountCents = session.AmountTotal,
+                        Currency = session.Currency,
+                        Reason = reason,
+                    });
+                    await db.SaveChangesAsync();
+
+                    loggerFactory.CreateLogger("Purchases").LogWarning(
+                        "Paid Stripe session {SessionId} for {Tier} by user {UserId} was NOT recorded: {Reason}. " +
+                        "Needs a manual grant or a refund.",
+                        request.SessionId, tier, user.Id, reason);
+
+                    await MessagesEndpoints.CreateAdminMessageAsync(
+                        db, hub, user.Id,
+                        "We received your payment — we're sorting it out",
+                        "Your payment went through, but we couldn't match it to your account automatically. " +
+                        "We've been notified and will either activate your access or refund you in full — " +
+                        "there's nothing you need to do, and please don't pay again.");
+                }
+
+                return Results.BadRequest(new
+                {
+                    message = "We received your payment but couldn't match it to your account automatically. " +
+                              "We've been notified and will sort it out — please don't pay again.",
+                });
+            }
+
             // Tier 3's first-month amount is carry-up adjusted per user (see
             // Tier3PricingCalculator) and frozen onto the case at
             // send-agreement time — never TierPricing's flat constant,
@@ -123,11 +166,11 @@ public static class PurchasesEndpoints
                 tier3Case = await db.Tier3Cases.FirstOrDefaultAsync(c => c.UserId == user.Id);
                 if (tier3Case is null || tier3Case.MonthlyAmountEur is null)
                 {
-                    return Results.BadRequest(new { message = "No Tier 3 agreement has been sent for this account yet." });
+                    return await RejectPaidSessionAsync("No Tier 3 agreement has been sent for this account yet.");
                 }
                 if (tier3Case.SignedAt is null)
                 {
-                    return Results.BadRequest(new { message = "Please sign the agreement before paying." });
+                    return await RejectPaidSessionAsync("The Tier 3 agreement was not signed before paying.");
                 }
 
                 isFirstTier3Payment = !priorPurchases.Any(p => p.Tier == PurchaseTier.Tier3 && p.Status == PurchaseStatus.Paid);
@@ -148,7 +191,8 @@ public static class PurchasesEndpoints
 
             if (session.Currency?.ToLowerInvariant() != "eur" || session.AmountTotal != expectedAmountCents)
             {
-                return Results.BadRequest(new { message = "The paid amount does not match the expected price for this tier." });
+                return await RejectPaidSessionAsync(
+                    $"Paid {session.AmountTotal} {session.Currency}, expected {expectedAmountCents} eur for this tier.");
             }
 
             // Monthly-access restructure (Monetization-Strategy.md §4.2e,

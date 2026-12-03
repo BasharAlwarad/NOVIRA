@@ -63,7 +63,7 @@ public static class Tier3AdminEndpoints
             return Results.Ok(cases.Select(c => ToResponse(
                 c,
                 emails.GetValueOrDefault(c.UserId, "(deleted user)"),
-                Tier3PricingCalculator.IsPaymentOverdue(c.Status, usersWithActiveTier3.Contains(c.UserId)))));
+                Tier3PricingCalculator.IsPaymentOverdue(c.Status, c.SignedAt is not null, usersWithActiveTier3.Contains(c.UserId)))));
         });
 
         // Status, AdminNotes, and TargetOpportunityId update together, same
@@ -85,6 +85,22 @@ public static class Tier3AdminEndpoints
 
             if (request.Status is { } status)
             {
+                // Found live 2026-12-03: the dropdown let a case jump to
+                // AgreementSigned with no agreement ever sent or signed —
+                // which then showed the user an "overdue, pay EUR 50"
+                // prompt, and payment verification (rightly) rejected the
+                // resulting real Stripe charge. Every status from
+                // AgreementSigned onward (except Refunded, which can close
+                // a case at any point) now needs a real signature first;
+                // the first payment itself is what normally advances a
+                // case to AgreementSigned (PurchasesEndpoints.cs).
+                if (Tier3PricingCalculator.RequiresSignedAgreement(status) && tier3Case.SignedAt is null)
+                {
+                    return Results.BadRequest(new
+                    {
+                        message = "This case has no signed agreement yet. Send the agreement and wait for the user to sign and pay first.",
+                    });
+                }
                 tier3Case.Status = status;
             }
             if (request.AdminNotes is not null)
@@ -118,7 +134,7 @@ public static class Tier3AdminEndpoints
         // hardcoded placeholder — a real signed agreement can't go out
         // naming nobody in particular.
         group.MapPost("/{id:guid}/send-agreement", async (
-            Guid id, AppDbContext db, IConfiguration configuration, IHubContext<MessagesHub> hub) =>
+            Guid id, AppDbContext db, IConfiguration configuration, IWebHostEnvironment environment, IHubContext<MessagesHub> hub) =>
         {
             var tier3Case = await db.Tier3Cases.FindAsync(id);
             if (tier3Case is null)
@@ -134,7 +150,13 @@ public static class Tier3AdminEndpoints
 
             var founderFullName = configuration["Tier3Agreement:FounderFullName"];
             var businessStatus = configuration["Tier3Agreement:BusinessStatus"];
-            if (string.IsNullOrWhiteSpace(founderFullName) || string.IsNullOrWhiteSpace(businessStatus))
+            // Local dev only: with the real secrets missing, fall back to
+            // Tier3AgreementTemplate.RenderDevTest's short, explicitly
+            // non-binding placeholder so the whole flow stays testable.
+            // Outside Development this still refuses, exactly as before.
+            var useDevTestAgreement = environment.IsDevelopment()
+                && (string.IsNullOrWhiteSpace(founderFullName) || string.IsNullOrWhiteSpace(businessStatus));
+            if (!useDevTestAgreement && (string.IsNullOrWhiteSpace(founderFullName) || string.IsNullOrWhiteSpace(businessStatus)))
             {
                 return Results.Problem(
                     "Tier3Agreement:FounderFullName and Tier3Agreement:BusinessStatus must be configured " +
@@ -164,9 +186,11 @@ public static class Tier3AdminEndpoints
                 _ => "an educational or training opportunity",
             };
 
-            var agreementText = Tier3AgreementTemplate.Render(
-                founderFullName,
-                businessStatus,
+            var agreementText = useDevTestAgreement
+                ? Tier3AgreementTemplate.RenderDevTest(user.FullName ?? user.Email, DateTime.UtcNow, monthlyAmountEur)
+                : Tier3AgreementTemplate.Render(
+                founderFullName!,
+                businessStatus!,
                 user.FullName ?? user.Email,
                 DateTime.UtcNow,
                 tier3Case.Path,
@@ -189,7 +213,7 @@ public static class Tier3AdminEndpoints
                 $"We've sent over the full-service agreement for your Tier 3 case — the first month's fee is €{monthlyAmountEur}. Review and sign it on your account page whenever you're ready.");
 
             var overdue = Tier3PricingCalculator.IsPaymentOverdue(
-                tier3Case.Status, Tier3PricingCalculator.HasActiveTier3Purchase(existingPurchases));
+                tier3Case.Status, tier3Case.SignedAt is not null, Tier3PricingCalculator.HasActiveTier3Purchase(existingPurchases));
             return Results.Ok(ToResponse(tier3Case, user.Email, overdue));
         });
 
@@ -247,7 +271,7 @@ public static class Tier3AdminEndpoints
     private static async Task<AdminTier3CaseResponse> BuildResponseAsync(AppDbContext db, Tier3Case c, string userEmail)
     {
         var purchases = await db.Purchases.Where(p => p.UserId == c.UserId && p.Tier == PurchaseTier.Tier3).ToListAsync();
-        var overdue = Tier3PricingCalculator.IsPaymentOverdue(c.Status, Tier3PricingCalculator.HasActiveTier3Purchase(purchases));
+        var overdue = Tier3PricingCalculator.IsPaymentOverdue(c.Status, c.SignedAt is not null, Tier3PricingCalculator.HasActiveTier3Purchase(purchases));
         return ToResponse(c, userEmail, overdue);
     }
 

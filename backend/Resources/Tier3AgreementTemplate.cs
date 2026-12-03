@@ -83,6 +83,28 @@ public static class Tier3AgreementTemplate
         [OPEN — pending real legal review per Legal.md §3's open note on whether EU/German consumer-protection rules extend to a customer outside the EU. Do not finalize this section without that input.]
         """;
 
+    // Local-dev-only stand-in (added 2026-12-03, founder's own ask) so the
+    // full send → sign → pay flow can be exercised end to end without the
+    // real Tier3Agreement:* secrets configured. Only ever used when
+    // send-agreement runs under IsDevelopment() AND those secrets are
+    // missing — production still refuses outright (see
+    // Tier3AdminEndpoints.cs), so this can never reach a real customer.
+    // Marked non-binding on its face for the same reason. Carries the real
+    // computed amount, since that's exactly what the payment step checks.
+    public static string RenderDevTest(string userFullName, DateTime date, int monthlyAmountEur)
+    {
+        return $"""
+            TEST AGREEMENT — NOT BINDING (local development only)
+
+            Client: {userFullName}
+            Date: {date:yyyy-MM-dd}
+
+            1. This is a placeholder used only to test NOVIRA's Tier 3 sign-and-pay flow.
+            2. First month's fee for this test: EUR {monthlyAmountEur}.
+            3. No real service, authorization, or payment obligation is created by signing this.
+            """;
+    }
+
     public static string Render(
         string founderName,
         string businessStatus,

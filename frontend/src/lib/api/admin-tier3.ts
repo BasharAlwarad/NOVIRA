@@ -31,6 +31,17 @@ export async function listTier3Cases(adminKey: string): Promise<AdminTier3Case[]
   return (await response.json()) as AdminTier3Case[];
 }
 
+// Surfaces the backend's own explanation (e.g. "This case has no signed
+// agreement yet…") instead of a generic failure line.
+async function readErrorMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as { message?: string; detail?: string };
+    return body.message ?? body.detail ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export async function updateTier3Case(
   adminKey: string,
   id: string,
@@ -46,7 +57,7 @@ export async function updateTier3Case(
     }),
   });
   if (!response.ok) {
-    throw new Error('Failed to update that case.');
+    throw new Error(await readErrorMessage(response, 'Failed to update that case.'));
   }
   return (await response.json()) as AdminTier3Case;
 }
@@ -56,7 +67,7 @@ export async function sendTier3Agreement(adminKey: string, id: string): Promise<
     method: 'POST',
   });
   if (!response.ok) {
-    throw new Error('Failed to send the agreement.');
+    throw new Error(await readErrorMessage(response, 'Failed to send the agreement.'));
   }
   return (await response.json()) as AdminTier3Case;
 }

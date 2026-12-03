@@ -1,24 +1,79 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogOut } from 'lucide-react';
+import {
+  Briefcase,
+  Crown,
+  FileText,
+  Inbox,
+  Link2,
+  LogOut,
+  Menu,
+  Users,
+  Wallet,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { AdminKeyContext } from '@/hooks/useAdminKey';
+import { AdminNavCountsContext } from '@/hooks/useAdminNavCounts';
+import { getNavCounts } from '@/lib/api/admin-users';
+import type { AdminNavCounts } from '@/lib/contracts/admin-users';
 import { AdminReplyNotificationsContext } from '@/hooks/useAdminReplyNotifications';
 import { useAdminLiveMessages } from '@/hooks/useAdminLiveMessages';
 
 const ADMIN_KEY_STORAGE_KEY = 'novira.admin.key';
 
-const NAV_ITEMS = [
-  { label: 'Inbox', href: '/admin/inbox' },
-  { label: 'Revenue', href: '/admin/revenue' },
-  { label: 'Opportunities', href: '/admin/opportunities' },
-  { label: 'Users', href: '/admin/users/profiles' },
-  { label: 'CV requests', href: '/admin/cv-requests' },
-  { label: 'Tier 3 cases', href: '/admin/tier3-cases' },
-  { label: 'Dev links', href: '/admin/dev-links' },
+// Grouped sidebar (rebuilt 2026-12-03 — the founder's own ask, once the
+// horizontally-scrolling top strip reached 7 items plus Log out and was
+// clipping "Inbox" to "box" even on desktop). Same shape most admin
+// consoles converge on (Stripe, Shopify, Vercel): a permanent left sidebar
+// on wide screens, and on phones a top bar naming the current page plus a
+// menu button that opens the same list as a drawer. The earlier
+// "visible scroll strip beats a hidden drawer" reasoning (2026-11-07) held
+// at 6 items; past that, a strip hides more than a drawer does. The
+// drawer's discoverability cost is offset by the menu button's own dot
+// whenever any section has something waiting.
+type NavCountKey = keyof AdminNavCounts;
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  countKey?: NavCountKey;
+}
+
+const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+  {
+    title: 'Work',
+    items: [
+      { label: 'Inbox', href: '/admin/inbox', icon: Inbox, countKey: 'inbox' },
+      { label: 'Users', href: '/admin/users/profiles', icon: Users, countKey: 'users' },
+      { label: 'CV requests', href: '/admin/cv-requests', icon: FileText, countKey: 'cvRequests' },
+      { label: 'Tier 3 cases', href: '/admin/tier3-cases', icon: Crown, countKey: 'tier3Cases' },
+    ],
+  },
+  {
+    title: 'Catalog',
+    items: [{ label: 'Opportunities', href: '/admin/opportunities', icon: Briefcase }],
+  },
+  {
+    title: 'Business',
+    items: [{ label: 'Revenue', href: '/admin/revenue', icon: Wallet, countKey: 'revenue' }],
+  },
+  // The backend route behind this page only exists in Development
+  // (Program.cs), so the link only shows there too.
+  ...(process.env.NODE_ENV === 'development'
+    ? [{ title: 'Dev', items: [{ label: 'Dev links', href: '/admin/dev-links', icon: Link2 }] }]
+    : []),
 ];
+
+const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
+
+function isActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 // The single admin gate — every /admin/* page used to duplicate this exact
 // unlock form, sessionStorage read/write, and 401-clearing logic on its
@@ -46,60 +101,45 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setChecked(true);
   }, []);
 
-  // The nav row has 6 destinations plus a logout action — more than fits on
-  // a phone screen at once (found live 2026-11-07: it was clipping off the
-  // right edge entirely, with no way to reach Dev links/Log out). Made it a
-  // horizontally scrollable strip instead of a hamburger drawer — research
-  // (see the UX discussion this came out of) consistently finds hidden nav
-  // hurts discoverability more than a visible scroll strip does, and with
-  // only 6 flat items a drawer would cost an extra tap to reach any of
-  // them. These two fades are the mitigation for scroll's one real
-  // weakness (off-screen items are easy to miss) — a visible edge cue
-  // whenever there's more content in that direction.
-  const navScrollRef = useRef<HTMLElement>(null);
-  const [showLeftFade, setShowLeftFade] = useState(false);
-  const [showRightFade, setShowRightFade] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [navCounts, setNavCounts] = useState<AdminNavCounts | null>(null);
 
-  const updateFades = useCallback(() => {
-    const el = navScrollRef.current;
-    if (!el) return;
-    setShowLeftFade(el.scrollLeft > 4);
-    setShowRightFade(el.scrollWidth - el.scrollLeft - el.clientWidth > 4);
-  }, []);
+  const refreshNavCounts = useCallback(() => {
+    if (!adminKey) return;
+    getNavCounts(adminKey)
+      .then(setNavCounts)
+      // Badges are a convenience — a failed count fetch just leaves the
+      // previous numbers (or none) rather than blocking any page.
+      .catch(() => {});
+  }, [adminKey]);
+
+  // Refresh on every navigation (most actions that change a count happen on
+  // one page and are then followed by moving to another), plus a slow poll
+  // so a long-open tab doesn't go stale.
+  useEffect(() => {
+    refreshNavCounts();
+  }, [refreshNavCounts, pathname]);
 
   useEffect(() => {
-    updateFades();
-    window.addEventListener('resize', updateFades);
-    return () => window.removeEventListener('resize', updateFades);
-    // adminKey is included deliberately (see the effect below's own comment
-    // for why) — this one also reads navScrollRef, which is null until the
-    // nav actually mounts.
-  }, [updateFades, adminKey]);
+    if (!adminKey) return;
+    const interval = window.setInterval(refreshNavCounts, 60_000);
+    return () => window.clearInterval(interval);
+  }, [adminKey, refreshNavCounts]);
 
-  // Keeps whichever page you're actually on scrolled into view on load,
-  // instead of it potentially sitting off-screen in the strip.
-  //
-  // Real root cause of the mobile clipping regression (found live
-  // 2026-11-26, full-app QA pass — "CV requests" clipping to a bare "C" at
-  // 375px): this effect's deps are [pathname, updateFades], but the <nav>
-  // itself (and navScrollRef) doesn't exist in the DOM until AFTER the
-  // admin-key unlock gate above flips adminKey from null to a real value —
-  // a state transition that changes neither pathname nor updateFades. So
-  // this effect's one real firing happens on the very first render, while
-  // navScrollRef.current is still null (the unlock form is what's mounted,
-  // not the nav), and it silently no-ops. It never fires again once the nav
-  // actually appears, since neither dependency changed — the active item
-  // is left wherever it happens to render instead of ever being scrolled
-  // into view, which is how an item straddling the clip boundary (like "CV
-  // requests" on a direct load of /admin/cv-requests) stays stuck
-  // half-visible. The earlier 2026-11-09 fix (widening the fade gradient)
-  // addressed a cosmetic symptom, not this. Adding adminKey here makes the
-  // effect re-fire the moment the nav genuinely mounts, not just when
-  // pathname changes.
+  // The drawer closes itself on navigation and on Escape.
   useEffect(() => {
-    navScrollRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
-    updateFades();
-  }, [pathname, updateFades, adminKey]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDrawerOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen]);
 
   // Closes the gap found live 2026-09-30: a Tier2+ user's reply only ever
   // showed up on the admin's next manual page refresh. Tracks WHICH users
@@ -110,6 +150,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useAdminLiveMessages(
     adminKey,
     (push) => {
+      refreshNavCounts();
       setUnreadReplyUserIds((current) => {
         if (current.has(push.userId)) return current;
         const next = new Set(current);
@@ -122,6 +163,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     // comment. Tracked by cvRequestId, not userId, since one user can have
     // several pending requests independently needing a look.
     (push) => {
+      refreshNavCounts();
       setCvRequestsNeedingAttention((current) => {
         if (current.has(push.cvRequestId)) return current;
         const next = new Set(current);
@@ -190,98 +232,165 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
+  const currentItem = ALL_NAV_ITEMS.find((item) => isActive(pathname, item.href));
+  const hasAnythingWaiting =
+    unreadReplyUserIds.size > 0 ||
+    cvRequestsNeedingAttention.size > 0 ||
+    (navCounts !== null && Object.values(navCounts).some((count) => count > 0));
+
   return (
     <AdminKeyContext.Provider value={{ adminKey, clearAdminKey }}>
       <AdminReplyNotificationsContext.Provider
         value={{ unreadReplyUserIds, markUserReplySeen, cvRequestsNeedingAttention, clearCvRequestsAttention }}
       >
-        <div className="min-h-screen bg-slate-50">
-          <header className="border-b border-slate-200 bg-white">
-            <div className="mx-auto flex w-full max-w-3xl items-center px-4 py-3 sm:px-6">
-              <div className="relative min-w-0 flex-1">
-                {showLeftFade && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-white to-transparent"
-                  />
-                )}
-                <nav
-                  ref={navScrollRef}
-                  onScroll={updateFades}
-                  className="flex items-center gap-1 overflow-x-auto scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                >
-                  {NAV_ITEMS.map((item) => {
-                    const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        data-active={active}
-                        className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
-                          active ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100'
-                        }`}
-                      >
-                        {item.label}
-                        {/* A lightweight ambient cue, not a replacement for the
-                          Users list's own per-user flag (found live
-                          2026-11-07: a reply only ever became visible once
-                          an admin thought to go check Users specifically).
-                          Presence only, no count — same dot-not-count
-                          convention the public-facing SiteNav already uses
-                          for this exact signal. Lives on Inbox now, not
-                          Users (added the same day, right after this dot) —
-                          Inbox is the actually-relevant destination for
-                          "something needs a reply." A badge like this
-                          existed once before and was removed in favor of
-                          the per-user flag alone (2026-09-30) because a
-                          bare aggregate badge didn't say which user; this
-                          isn't that — the per-user flag on the Users list
-                          is unchanged, this is purely "something needs a
-                          look," visible from any admin page. */}
-                        {item.href === '/admin/inbox' && unreadReplyUserIds.size > 0 && (
-                          <span
-                            className="h-2 w-2 rounded-full bg-emerald-500"
-                            aria-label="New message from a user"
-                          />
-                        )}
-                        {/* Same dot-not-count convention as Inbox's above,
-                          for the same reason — added 2026-11-08. Lit by
-                          CvRequestAttentionPush: a brand-new request, or a
-                          pending one whose user's profile changed
-                          underneath it. Cleared on visiting this page
-                          itself (useAdminReplyNotifications's
-                          clearCvRequestsAttention), not per-card. */}
-                        {item.href === '/admin/cv-requests' && cvRequestsNeedingAttention.size > 0 && (
-                          <span
-                            className="h-2 w-2 rounded-full bg-emerald-500"
-                            aria-label="A CV request needs attention"
-                          />
-                        )}
-                      </Link>
-                    );
-                  })}
-                </nav>
-                {showRightFade && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-white to-transparent"
-                  />
-                )}
-              </div>
+        <AdminNavCountsContext.Provider value={{ refreshNavCounts }}>
+          <div className="min-h-screen bg-slate-50">
+            {/* Desktop: permanent sidebar. z-40 = the app's house z-index
+              for fixed chrome (novira-ui-patterns); admin pages render no
+              SiteNav or contact button, so nothing else claims this edge. */}
+            <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 border-r border-slate-200 bg-white lg:flex">
+              <SidebarContents
+                pathname={pathname}
+                counts={navCounts}
+                liveInbox={unreadReplyUserIds.size > 0}
+                liveCvRequests={cvRequestsNeedingAttention.size > 0}
+                onLogout={clearAdminKey}
+              />
+            </aside>
+
+            {/* Mobile: a top bar naming where you are, plus a menu button. */}
+            <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
               <button
                 type="button"
-                onClick={clearAdminKey}
-                aria-label="Log out of admin"
-                className="ml-2 shrink-0 rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 sm:ml-4 sm:rounded-none sm:p-0 sm:text-xs sm:font-medium sm:underline-offset-2 sm:hover:bg-transparent sm:hover:underline"
+                onClick={() => setDrawerOpen(true)}
+                aria-label="Open admin menu"
+                aria-expanded={drawerOpen}
+                className="relative rounded-full p-2 text-slate-700 transition hover:bg-slate-100"
               >
-                <LogOut className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                <span className="hidden sm:inline">Log out of admin</span>
+                <Menu className="h-5 w-5" aria-hidden="true" />
+                {hasAnythingWaiting && (
+                  <span
+                    className="absolute right-1 top-1 h-2 w-2 rounded-full bg-emerald-500"
+                    aria-label="Something needs attention"
+                  />
+                )}
               </button>
-            </div>
-          </header>
-          {children}
-        </div>
+              <p className="min-w-0 truncate text-sm font-semibold text-slate-900">
+                {currentItem?.label ?? 'Admin'}
+              </p>
+            </header>
+
+            {drawerOpen && (
+              <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
+                <button
+                  type="button"
+                  aria-label="Close admin menu"
+                  onClick={() => setDrawerOpen(false)}
+                  className="absolute inset-0 bg-slate-900/40"
+                />
+                <div className="relative flex h-full w-72 max-w-[85vw] bg-white shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(false)}
+                    aria-label="Close admin menu"
+                    className="absolute right-3 top-3 z-10 rounded-full p-2 text-slate-500 transition hover:bg-slate-100"
+                  >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                  <SidebarContents
+                    pathname={pathname}
+                    counts={navCounts}
+                    liveInbox={unreadReplyUserIds.size > 0}
+                    liveCvRequests={cvRequestsNeedingAttention.size > 0}
+                    onLogout={clearAdminKey}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="lg:pl-60">{children}</div>
+          </div>
+        </AdminNavCountsContext.Provider>
       </AdminReplyNotificationsContext.Provider>
     </AdminKeyContext.Provider>
+  );
+}
+
+function SidebarContents({
+  pathname,
+  counts,
+  liveInbox,
+  liveCvRequests,
+  onLogout,
+}: {
+  pathname: string;
+  counts: AdminNavCounts | null;
+  liveInbox: boolean;
+  liveCvRequests: boolean;
+  onLogout: () => void;
+}) {
+  return (
+    <div className="flex w-full flex-col overflow-y-auto px-3 py-5">
+      <p className="px-3 text-sm font-bold tracking-tight text-slate-950">
+        NOVIRA <span className="font-medium text-slate-400">admin</span>
+      </p>
+
+      <nav className="mt-6 flex-1 space-y-6" aria-label="Admin">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.title}>
+            <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{group.title}</p>
+            <ul className="mt-2 space-y-0.5">
+              {group.items.map((item) => {
+                const active = isActive(pathname, item.href);
+                const count = item.countKey && counts ? counts[item.countKey] : 0;
+                // A live push (a user reply / new CV request) can arrive
+                // between count refreshes — show the dot until the count
+                // catches up, same signal the old top strip used.
+                const liveDot =
+                  count === 0 &&
+                  ((item.href === '/admin/inbox' && liveInbox) || (item.href === '/admin/cv-requests' && liveCvRequests));
+                const Icon = item.icon;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                        active ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="flex-1">{item.label}</span>
+                      {count > 0 && (
+                        <span
+                          className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold ${
+                            item.countKey === 'revenue' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                          aria-label={`${count} waiting`}
+                        >
+                          {count}
+                        </span>
+                      )}
+                      {liveDot && (
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" aria-label="Something new" />
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <button
+        type="button"
+        onClick={onLogout}
+        className="mt-6 flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+      >
+        <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+        Log out of admin
+      </button>
+    </div>
   );
 }

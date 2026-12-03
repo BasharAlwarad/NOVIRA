@@ -107,6 +107,13 @@ public class User
     public RegionFlexibility? RegionFlexibility { get; set; }
     public DateTime? ProfileUpdatedAt { get; set; }
 
+    // When the one-time "Welcome to NOVIRA" message was sent — on the first
+    // successful magic-link sign-in, never at link-request time (anyone can
+    // type someone else's email into the request form). Null until then.
+    // Added 2026-12-03; the migration backfills it for every account that
+    // had already signed in, so only genuinely new sign-ins get welcomed.
+    public DateTime? WelcomedAt { get; set; }
+
     // Level 3 of the four-level user-data model — populated only when an
     // admin clicks Approve on a document (DocumentsAdminEndpoints), never
     // from AI extraction alone. This is a deliberate extension of, not an

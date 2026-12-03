@@ -340,6 +340,7 @@ public static class DocumentsAdminEndpoints
 
             var isRevert = request.Status == DocumentReviewStatus.PendingReview;
             var wasFraudFlagged = user.FraudFlagged;
+            var wasApproved = document.ReviewStatus == DocumentReviewStatus.Approved;
 
             document.ReviewStatus = request.Status;
             document.ReviewedAt = isRevert ? null : DateTime.UtcNow;
@@ -402,6 +403,24 @@ public static class DocumentsAdminEndpoints
 
                 document.RejectionMessageSent = await emailService.SendMessageNotificationAsync(user.Email);
                 await db.SaveChangesAsync();
+            }
+            else if (request.Status == DocumentReviewStatus.Approved && !wasApproved)
+            {
+                // Added 2026-12-03 (founder's own ask): Deny/FlagRed always
+                // told the user, Approve said nothing — so the good outcome
+                // was the one a user never heard about. Only on an actual
+                // change to Approved, so re-saving an already-approved
+                // document doesn't send it twice. In-app only, no email
+                // ping: unlike a rejection, there's nothing the user has
+                // to go and do.
+                await MessagesEndpoints.CreateAdminMessageAsync(
+                    db,
+                    hub,
+                    user.Id,
+                    "Your document was approved",
+                    $"Document: {document.Name ?? document.OriginalFileName}\n\n" +
+                    "Good news — we've reviewed this document and approved it. The details it confirms now count as " +
+                    "verified on your profile and are used for your matches.");
             }
             else if (isRevert && wasFraudFlagged && !user.FraudFlagged)
             {

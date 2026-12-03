@@ -1,5 +1,7 @@
 import type {
+  AdminNavCounts,
   AdminRevenue,
+  AdminUnrecordedPayment,
   AdminUserDetail,
   AdminUserListItem,
   InboxEntry,
@@ -50,6 +52,36 @@ export async function getRevenue(adminKey: string): Promise<AdminRevenue> {
   }
 
   return (await response.json()) as AdminRevenue;
+}
+
+export async function listUnrecordedPayments(adminKey: string): Promise<AdminUnrecordedPayment[]> {
+  const response = await adminFetch('/api/admin/unrecorded-payments', adminKey);
+
+  if (!response.ok) {
+    throw new Error('Failed to load unrecorded payments.');
+  }
+
+  return (await response.json()) as AdminUnrecordedPayment[];
+}
+
+export async function resolveUnrecordedPayment(adminKey: string, id: string): Promise<AdminUnrecordedPayment> {
+  const response = await adminFetch(`/api/admin/unrecorded-payments/${id}/resolve`, adminKey, { method: 'POST' });
+
+  if (!response.ok) {
+    throw new Error('Failed to mark that payment resolved.');
+  }
+
+  return (await response.json()) as AdminUnrecordedPayment;
+}
+
+export async function getNavCounts(adminKey: string): Promise<AdminNavCounts> {
+  const response = await adminFetch('/api/admin/nav-counts', adminKey);
+
+  if (!response.ok) {
+    throw new Error('Failed to load nav counts.');
+  }
+
+  return (await response.json()) as AdminNavCounts;
 }
 
 export async function listInbox(adminKey: string): Promise<InboxEntry[]> {

@@ -171,6 +171,7 @@ app.MapDocumentsEndpoints();
 app.MapDocumentsAdminEndpoints();
 app.MapRevenueAdminEndpoints();
 app.MapInboxAdminEndpoints();
+app.MapAdminNavEndpoints();
 app.MapAccountEndpoints();
 app.MapMessagesEndpoints();
 app.MapPurchasesEndpoints();

@@ -35,6 +35,14 @@ const STATUS_OPTIONS: Tier3CaseStatus[] = [
   'Refunded',
 ];
 
+const SIGNATURE_REQUIRED_STATUSES = new Set<Tier3CaseStatus>([
+  'AgreementSigned',
+  'ActiveSearch',
+  'ApplicationSubmitted',
+  'Secured',
+  'Complete',
+]);
+
 const STATUS_STYLES: Record<Tier3CaseStatus, string> = {
   Requested: 'bg-amber-50 text-amber-700',
   ConsultationScheduled: 'bg-sky-50 text-sky-700',
@@ -174,7 +182,7 @@ function CaseCard({
       if (err instanceof AdminUnauthorizedError) {
         clearAdminKey();
       } else {
-        setError('Failed to update the status.');
+        setError(err instanceof Error ? err.message : 'Failed to update the status.');
       }
     } finally {
       setUpdatingStatus(false);
@@ -191,7 +199,7 @@ function CaseCard({
       if (err instanceof AdminUnauthorizedError) {
         clearAdminKey();
       } else {
-        setError('Failed to send the agreement.');
+        setError(err instanceof Error ? err.message : 'Failed to send the agreement.');
       }
     } finally {
       setSendingAgreement(false);
@@ -301,11 +309,21 @@ function CaseCard({
           disabled={updatingStatus}
           className="mt-1 block w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-900 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {STATUS_OPTIONS.map((status) => (
-            <option key={status} value={status}>
-              {humanizeStatus(status)}
-            </option>
-          ))}
+          {/* Mirrors Tier3PricingCalculator.RequiresSignedAgreement — the
+            server refuses these without a signature too (found live
+            2026-12-03: jumping straight to Agreement Signed with no
+            agreement produced an "overdue, pay €50" prompt whose payment
+            then couldn't be recorded). The first payment itself is what
+            normally moves a case to Agreement Signed. */}
+          {STATUS_OPTIONS.map((status) => {
+            const locked = !tier3Case.signedAt && SIGNATURE_REQUIRED_STATUSES.has(status) && status !== tier3Case.status;
+            return (
+              <option key={status} value={status} disabled={locked}>
+                {humanizeStatus(status)}
+                {locked ? ' (needs signed agreement)' : ''}
+              </option>
+            );
+          })}
         </select>
       </label>
 
