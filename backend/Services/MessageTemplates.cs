@@ -271,6 +271,14 @@ public static class MessageTemplates
         $"Your {TierName(tier)} access ends within the next day. After that, {WhatChanges(tier)}.\n\n" +
         RenewLine(tier));
 
+    // Early renewal (2026-12-04): the new month is stacked onto the end of
+    // the current one, so the date here is the new, later end date.
+    public static MessageText AccessRenewed(PurchaseTier tier, DateTime newEndsAt) => new(
+        $"Your {TierName(tier)} access is renewed",
+        $"Your payment is confirmed. Your {TierName(tier)} access now runs until {FormatDate(newEndsAt)} — " +
+        "the new month starts when your current one ends, so you don't lose any days.\n\n" +
+        "It doesn't renew automatically — we'll remind you before it ends.");
+
     // E3 — just ended.
     public static MessageText AccessEnded(PurchaseTier tier) => new(
         $"Your {TierName(tier)} access has ended",

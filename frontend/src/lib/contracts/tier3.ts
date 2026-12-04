@@ -44,6 +44,9 @@ export interface Tier3Case {
   successFeePaidAt: string | null;
   createdAt: string;
   updatedAt: string | null;
+  // End of the currently paid Gold month, null when none is running. Paying
+  // early stacks the next month onto this date (PurchasesEndpoints.cs).
+  currentPeriodEndsAt: string | null;
 }
 
 // Mirrors backend/Endpoints/Tier3AdminEndpoints.cs's AdminTier3CaseResponse.

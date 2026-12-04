@@ -72,7 +72,20 @@ public static class PurchasesEndpoints
             // insert another real Purchase row for a tier already owned.
             var priorPurchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
             var currentEffectiveTier = EffectiveTierCalculator.Compute(priorPurchases);
-            if (PurchaseTierRank(tier) <= EffectiveTierRank(currentEffectiveTier))
+
+            // Early renewal (2026-12-04, founder's call): paying again for
+            // the tier you currently hold, while a dated month of it is
+            // still running, stacks a new month onto the end of the current
+            // one — before this, the duplicate guard below turned it away
+            // as a duplicate, so the 7-day reminder's "renew now" took the
+            // money and granted nothing. Applies to Bronze, Silver and Gold
+            // alike. Not a renewal: grandfathered never-expiring purchases
+            // (nothing to extend) and a lower tier than the one held.
+            var now = DateTime.UtcNow;
+            var currentPeriodEnd = CurrentPeriodEnd(priorPurchases, tier, now);
+            var isEarlyRenewal = PurchaseTierRank(tier) == EffectiveTierRank(currentEffectiveTier) && currentPeriodEnd is not null;
+
+            if (PurchaseTierRank(tier) <= EffectiveTierRank(currentEffectiveTier) && !isEarlyRenewal)
             {
                 // Not dev-only — this is a real production billing-safety
                 // signal. Doesn't issue a refund itself (that stays a human/
@@ -175,7 +188,12 @@ public static class PurchasesEndpoints
             }
             else if (tier == PurchaseTier.Tier2)
             {
-                expectedAmountEur = Tier2PricingCalculator.GetExpectedAmountEur(priorPurchases);
+                // The Bronze credit is for upgrading, once. Renewing Silver is
+                // always the full price, even if an older Bronze month that
+                // was credited at upgrade time is technically still running.
+                expectedAmountEur = isEarlyRenewal
+                    ? Tier2PricingCalculator.FullTier2Eur
+                    : Tier2PricingCalculator.GetExpectedAmountEur(priorPurchases);
             }
             else
             {
@@ -191,21 +209,17 @@ public static class PurchasesEndpoints
             }
 
             // Monthly-access restructure (Monetization-Strategy.md §4.2e,
-            // 2026-11-30) — every new purchase grants exactly one calendar
-            // month of access, not forever. The duplicate-purchase guard
-            // above already short-circuits a repurchase attempt while this
-            // tier is still active (EffectiveTierCalculator.Compute reads
-            // ExpiresAt too), so reaching this line while already holding
-            // an unexpired purchase at this tier shouldn't happen — this is
-            // always either a brand-new purchase or a genuine renewal of a
-            // lapsed one.
+            // 2026-11-30) — every purchase grants exactly one calendar
+            // month of access. An early renewal starts that month when the
+            // current one ends (no paid days lost); anything else — a new
+            // tier, or renewing after access already lapsed — starts now.
             var purchase = new Purchase
             {
                 UserId = user.Id,
                 Tier = tier,
                 AmountEur = expectedAmountEur,
                 StripeSessionId = request.SessionId,
-                ExpiresAt = DateTime.UtcNow.AddMonths(1),
+                ExpiresAt = (currentPeriodEnd ?? now).AddMonths(1),
             };
             db.Purchases.Add(purchase);
 
@@ -243,6 +257,11 @@ public static class PurchasesEndpoints
                 await MessagesEndpoints.CreateAdminMessageAsync(
                     db, hub, user.Id, MessageTemplates.Tier3MonthlyFeeReceived(purchase.ExpiresAt!.Value));
             }
+            else if (isEarlyRenewal)
+            {
+                await MessagesEndpoints.CreateAdminMessageAsync(
+                    db, hub, user.Id, MessageTemplates.AccessRenewed(tier, purchase.ExpiresAt!.Value));
+            }
             else
             {
                 // Study B1/B2/C1/C2/C3 (2026-12-03, founder's own ask — a
@@ -262,8 +281,7 @@ public static class PurchasesEndpoints
                 }
 
                 // Any earlier Paid purchase at this same tier means it had
-                // lapsed (the duplicate guard above already turned away a
-                // purchase while the tier was still active).
+                // lapsed (a still-running one is the early-renewal branch above).
                 var isReturning = priorPurchases.Any(p => p.Tier == tier && p.Status == PurchaseStatus.Paid);
 
                 var welcome = tier == PurchaseTier.Tier2
@@ -287,6 +305,16 @@ public static class PurchasesEndpoints
         var purchases = await db.Purchases.Where(p => p.UserId == userId).ToListAsync();
         return new VerifySessionResponse(EffectiveTierCalculator.Compute(purchases).ToString(), alreadyProcessed);
     }
+
+    // The end of the latest still-running, dated month at this tier — null
+    // when there is none (nothing active, or only grandfathered purchases
+    // with no end date). Also excludes the Tier3 success-fee row, whose
+    // ExpiresAt is deliberately already in the past.
+    private static DateTime? CurrentPeriodEnd(IEnumerable<Purchase> purchases, PurchaseTier tier, DateTime now) =>
+        purchases
+            .Where(p => p.Tier == tier && p.Status == PurchaseStatus.Paid && p.ExpiresAt > now)
+            .Select(p => p.ExpiresAt)
+            .Max();
 
     // Comparable ranks across the two separate enums (PurchaseTier has no
     // Free value, EffectiveTier does) — mirrors the TIER_RANK map

@@ -298,6 +298,7 @@ export function Tier3RequestCard({
             )}
           </div>
         )}
+        {!tier3Case.isPaymentOverdue && <Tier3PayEarly periodEndsAt={tier3Case.currentPeriodEndsAt} />}
       </div>
     );
   }
@@ -367,6 +368,43 @@ export function Tier3RequestCard({
       <p className="mt-3 text-xs text-slate-400">
         No payment or commitment yet — we&apos;ll reach out to schedule a conversation.
       </p>
+    </div>
+  );
+}
+
+// Last 7 days of a paid Gold month: offer paying the next month early
+// (2026-12-04). The payment stacks onto the current month's end date
+// (PurchasesEndpoints.cs), so paying early never loses a day. Always the
+// full monthly rate — the carry-up credit only ever applies to month one.
+const PAY_EARLY_WINDOW_DAYS = 7;
+
+function Tier3PayEarly({ periodEndsAt }: { periodEndsAt: string | null }) {
+  if (!periodEndsAt) return null;
+  const endsAt = new Date(periodEndsAt);
+  const now = new Date();
+  const daysLeft = Math.ceil((endsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  if (daysLeft > PAY_EARLY_WINDOW_DAYS || daysLeft <= 0) return null;
+
+  const link = getTier3PaymentLink(TIER3_FULL_MONTHLY_EUR);
+  const formattedDate = endsAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return (
+    <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+      <p className="text-xs font-semibold text-slate-800">
+        Your next monthly fee (€{TIER3_FULL_MONTHLY_EUR}) is due on {formattedDate}
+      </p>
+      <p className="mt-1 text-xs text-slate-600">
+        You can pay it now — the new month starts when the current one ends, so you won&apos;t lose any days.
+      </p>
+      {link ? (
+        <a
+          href={link}
+          className="mt-2 inline-flex h-8 items-center justify-center rounded-full bg-emerald-500 px-4 text-xs font-semibold text-white transition hover:bg-emerald-600"
+        >
+          Pay next month — €{TIER3_FULL_MONTHLY_EUR}
+        </a>
+      ) : (
+        <p className="mt-2 text-xs text-slate-600">Payment isn&apos;t set up yet — contact us via Messages.</p>
+      )}
     </div>
   );
 }

@@ -108,7 +108,7 @@ export function AccessStatus({
         message={
           daysLeft <= 0
             ? `Your ${tierName} access has expired — renew to keep your benefits.`
-            : `${tierName} access renews on ${formattedDate} (${daysLeft} day${daysLeft === 1 ? '' : 's'} left).`
+            : `${tierName} access ends on ${formattedDate} (${daysLeft} day${daysLeft === 1 ? '' : 's'} left). Renewing now adds a month after that — you won't lose any days.`
         }
       />
     );

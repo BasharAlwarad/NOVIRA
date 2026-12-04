@@ -21,7 +21,11 @@ public record Tier3CaseResponse(
     DateTime? SuccessFeeRequestedAt,
     DateTime? SuccessFeePaidAt,
     DateTime CreatedAt,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    // End of the currently paid Gold month (null when none is running) —
+    // lets the account page offer paying the next month early in its last
+    // 7 days; an early payment stacks onto this date (PurchasesEndpoints.cs).
+    DateTime? CurrentPeriodEndsAt);
 
 public record SignAgreementRequest(string FullName);
 
@@ -239,10 +243,15 @@ public static class Tier3Endpoints
     {
         var purchases = await db.Purchases.Where(p => p.UserId == c.UserId && p.Tier == PurchaseTier.Tier3).ToListAsync();
         var overdue = Tier3PricingCalculator.IsPaymentOverdue(c.Status, c.SignedAt is not null, Tier3PricingCalculator.HasActiveTier3Purchase(purchases));
+        var now = DateTime.UtcNow;
+        var periodEnd = purchases
+            .Where(p => p.Status == PurchaseStatus.Paid && p.ExpiresAt > now)
+            .Select(p => p.ExpiresAt)
+            .Max();
 
         return new(
             c.Id, c.Status, overdue, c.Path, c.TargetOpportunityTitle, c.TargetOpportunityProvider,
             c.AgreementSentAt, c.AgreementText, c.MonthlyAmountEur, c.SignedAt,
-            c.SuccessFeeRequestedAt, c.SuccessFeePaidAt, c.CreatedAt, c.UpdatedAt);
+            c.SuccessFeeRequestedAt, c.SuccessFeePaidAt, c.CreatedAt, c.UpdatedAt, periodEnd);
     }
 }
