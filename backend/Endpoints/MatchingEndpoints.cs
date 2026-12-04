@@ -82,7 +82,7 @@ public static class MatchingEndpoints
         // signed-up user, not just the founder.
         var authenticated = app.MapGroup("/").AddEndpointFilter<SessionAuthFilter>();
 
-        authenticated.MapGet("/matches", async (HttpContext httpContext, AppDbContext db) =>
+        authenticated.MapGet("/matches", async (HttpContext httpContext, AppDbContext db, ILoggerFactory loggerFactory) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
 
@@ -141,14 +141,32 @@ public static class MatchingEndpoints
                     .Select(g => g.First())
                     .ToList();
                 var blurredCount = matches.Count - visible.Count;
+                await RecordShownAsync(db, user.Id, visible, loggerFactory);
                 return Results.Ok(new MatchesResponse(
                     effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
                     visible, blurredCount, stateBreakdown, pathBreakdown));
             }
 
+            await RecordShownAsync(db, user.Id, matches, loggerFactory);
             return Results.Ok(new MatchesResponse(
                 effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
                 matches, 0, stateBreakdown, pathBreakdown));
         });
+    }
+
+    // Records "first shown" for the matches actually returned (never the
+    // blurred ones) — Match-Activity-Study.md step 2. Best-effort: a failure
+    // here is logged and must never break the user's /matches page.
+    private static async Task RecordShownAsync(
+        AppDbContext db, Guid userId, List<MatchResult> returned, ILoggerFactory loggerFactory)
+    {
+        try
+        {
+            await MatchInteractionRecorder.RecordShownAsync(db, userId, returned.Select(m => m.OpportunityId).ToList());
+        }
+        catch (Exception ex)
+        {
+            loggerFactory.CreateLogger("Matches").LogWarning(ex, "Could not record shown matches for user {UserId}", userId);
+        }
     }
 }

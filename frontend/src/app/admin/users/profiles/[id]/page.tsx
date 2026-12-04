@@ -12,7 +12,7 @@ import {
   reviewDocument,
   sendMessageToUser,
 } from '@/lib/api/admin-users';
-import type { AdminMatchActivity, AdminDocument, AdminPurchase, AdminUserDetail, ReviewDocumentRequest } from '@/lib/contracts/admin-users';
+import type { AdminMatchActivity, AdminMatchSignals, AdminDocument, AdminPurchase, AdminUserDetail, ReviewDocumentRequest } from '@/lib/contracts/admin-users';
 import { matchStatusLabel, reasonLabel } from '@/lib/match-status';
 import type { IntakeProfile, IntakeStatus } from '@/lib/contracts/intake';
 import { CompactMessageThread } from '@/components/admin/admin-message-thread';
@@ -647,13 +647,36 @@ function IntakeSection({ intake }: { intake: IntakeProfile | null }) {
 // matches", widened 2026-12-04 to every status — Match-Activity-Study.md).
 // Self-reported by the user, same "not yet verified" discipline as
 // everything else on this page — these are claims the user made, not proof.
-function MatchActivitySection({ matchActivity }: { matchActivity: AdminMatchActivity[] }) {
+function MatchActivitySection({
+  matchActivity,
+  matchSignals,
+}: {
+  matchActivity: AdminMatchActivity[];
+  matchSignals: AdminMatchSignals;
+}) {
   return (
     <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5">
       <h2 className="text-sm font-semibold text-slate-900">Match activity</h2>
       <p className="mt-1 text-xs text-slate-500">
         What this user has marked on their matches (self-reported), most recent first.
       </p>
+      <p className="mt-2 text-xs text-slate-600">
+        {matchSignals.shownCount} matches listed to them so far · opened the official page for{' '}
+        {matchSignals.openedCount}
+      </p>
+      {matchSignals.openedWithoutStatus.length > 0 && (
+        <div className="mt-3 rounded-2xl border border-amber-100 bg-amber-50/60 p-3 text-xs">
+          <p className="font-semibold text-amber-900">Opened the official page, no status set yet</p>
+          <ul className="mt-1.5 space-y-1 text-amber-800">
+            {matchSignals.openedWithoutStatus.map((match) => (
+              <li key={match.opportunityId}>
+                {match.opportunityTitle} — {match.opportunityProvider} · opened {match.openCount}×, last{' '}
+                {formatDateTime(match.lastOpenedAt)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {matchActivity.length === 0 ? (
         <p className="mt-3 text-sm text-slate-500">No match activity yet.</p>
@@ -1188,7 +1211,7 @@ export default function AdminUserProfilePage() {
         {tab === 'cv' && (
           <>
             <IntakeSection intake={user.intake} />
-            <MatchActivitySection matchActivity={user.matchActivity} />
+            <MatchActivitySection matchActivity={user.matchActivity} matchSignals={user.matchSignals} />
           </>
         )}
 

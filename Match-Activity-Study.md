@@ -1,6 +1,6 @@
 # Match activity study: richer match actions, history, and advice from it
 
-**Status:** step 1 of §8 built and verified live 2026-12-04 (statuses + reasons, event history with snapshots, grouped filter). Steps 2–7 not built. Written for the founder.
+**Status:** steps 1–2 of §8 built and verified live 2026-12-04 (statuses + reasons, event history with snapshots, grouped filter; first-shown and official-page clicks). Steps 3–7 not built. Written for the founder.
 
 **Question asked:** `/matches` only offers "I've applied to this". Should a user also be able to mark a match as ignored, accepted, rejected and so on? Should the "Show" filter offer more than All / New / I've applied / CV requested / No CV requested yet? The bigger goal: treat what a user does on `/matches` as their search history, store it, and later analyse it to tell them what to do next and why.
 
@@ -149,7 +149,7 @@ Today: All / New / I've applied / CV requested / No CV requested yet. Proposed: 
    - Store an event log alongside the current state, and stop deleting on un-mark.
    - Ship the grouped filter with Hidden excluded by default.
    - Small, and every later step depends on it.
-2. **Passive events.** Outbound-link click and first-shown.
+2. **Passive events.** Outbound-link click and first-shown. ✅ Built 2026-12-04 (`MatchInteraction`, one row per user + match; blurred Free matches are never recorded).
 3. **Follow-up prompts** in the existing hourly job: "any news?" at 14 days, "no response?" at about 6 weeks, deadline reminder for saved matches.
 4. **Personal funnel view** for the user.
 5. **Rule-based insights** (§5 table), each behind a minimum sample, worded as suggestions.

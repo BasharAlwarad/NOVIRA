@@ -158,9 +158,27 @@ export interface AdminUserDetail extends ProfileSnapshot, VerifiedProfile {
   // verified. Mirrors backend/Endpoints/DocumentsAdminEndpoints.cs's
   // AdminMatchActivityResponse.
   matchActivity: AdminMatchActivity[];
+  // Passive signals (backend MatchInteraction.cs): matches listed, official
+  // pages opened, and opened ones with no status yet. Mirrors
+  // AdminMatchSignalsResponse.
+  matchSignals: AdminMatchSignals;
   deletionScheduledFor: string | null;
   deletionReason: string | null;
   hasUnreviewedPurchase: boolean;
+}
+
+export interface AdminOpenedMatch {
+  opportunityId: string;
+  opportunityTitle: string;
+  opportunityProvider: string;
+  openCount: number;
+  lastOpenedAt: string;
+}
+
+export interface AdminMatchSignals {
+  shownCount: number;
+  openedCount: number;
+  openedWithoutStatus: AdminOpenedMatch[];
 }
 
 export interface AdminMatchActivity {

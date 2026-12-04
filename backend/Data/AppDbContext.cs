@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CvReferenceSettings> CvReferenceSettings => Set<CvReferenceSettings>();
     public DbSet<MatchActivity> MatchActivities => Set<MatchActivity>();
     public DbSet<MatchEvent> MatchEvents => Set<MatchEvent>();
+    public DbSet<MatchInteraction> MatchInteractions => Set<MatchInteraction>();
     public DbSet<AccountDeletionToken> AccountDeletionTokens => Set<AccountDeletionToken>();
     public DbSet<AccountDeletionLog> AccountDeletionLogs => Set<AccountDeletionLog>();
     public DbSet<Tier3Case> Tier3Cases => Set<Tier3Case>();
@@ -135,6 +136,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(e => e.Reason).HasMaxLength(32);
             entity.Property(e => e.ReasonNote).HasMaxLength(200);
             entity.Property(e => e.FitLabel).HasMaxLength(32);
+        });
+
+        // Passive signals (MatchInteraction.cs) — one row per (user,
+        // opportunity), enforced so concurrent /matches loads can't duplicate.
+        modelBuilder.Entity<MatchInteraction>(entity =>
+        {
+            entity.HasIndex(i => new { i.UserId, i.OpportunityId }).IsUnique();
+            entity.HasIndex(i => i.OpportunityId);
+            entity.HasOne<User>().WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Opportunity>().WithMany().HasForeignKey(i => i.OpportunityId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<AccountDeletionToken>(entity =>

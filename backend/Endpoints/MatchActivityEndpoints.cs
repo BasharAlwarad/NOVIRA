@@ -135,6 +135,22 @@ public static class MatchActivityEndpoints
             return Results.Ok(ToResponse(activity, isArchived));
         });
 
+        // The user clicked "View official page" (Match-Activity-Study.md step
+        // 2). Fire-and-forget from the browser; 204 either way it lands.
+        group.MapPost("/matches/{opportunityId:guid}/opened-source", async (
+            Guid opportunityId, HttpContext httpContext, AppDbContext db) =>
+        {
+            var user = (User)httpContext.Items["CurrentUser"]!;
+
+            if (!await db.Opportunities.AnyAsync(o => o.Id == opportunityId))
+            {
+                return Results.NotFound();
+            }
+
+            await MatchInteractionRecorder.RecordOpenedSourceAsync(db, user.Id, opportunityId);
+            return Results.NoContent();
+        });
+
         // Clear the status ("undo"). The current-state row goes, so the match
         // is "not decided yet" again, but the clear is still recorded in the
         // history. A no-op 200 if there was nothing to clear.

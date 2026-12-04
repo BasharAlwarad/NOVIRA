@@ -164,6 +164,10 @@ public record AdminUserDetailResponse(
     // saved, hidden (with reason), applied and outcomes — most recently
     // changed first. Self-reported, never verified.
     List<AdminMatchActivityResponse> MatchActivity,
+    // Passive signals (MatchInteraction.cs): how many matches were listed to
+    // this user, how many official pages they opened, and which opened ones
+    // have no status yet — the "probably applied, forgot to mark it" list.
+    AdminMatchSignalsResponse MatchSignals,
     DateTime? DeletionScheduledFor,
     string? DeletionReason,
     bool HasUnreviewedPurchase);
@@ -171,6 +175,12 @@ public record AdminUserDetailResponse(
 public record AdminMatchActivityResponse(
     Guid OpportunityId, string OpportunityTitle, string OpportunityProvider,
     MatchStatus Status, string? Reason, string? ReasonNote, DateTime? AppliedAt, DateTime StatusChangedAt);
+
+public record AdminOpenedMatchResponse(
+    Guid OpportunityId, string OpportunityTitle, string OpportunityProvider, int OpenCount, DateTime LastOpenedAt);
+
+public record AdminMatchSignalsResponse(
+    int ShownCount, int OpenedCount, List<AdminOpenedMatchResponse> OpenedWithoutStatus);
 
 public record ReviewDocumentRequest(DocumentReviewStatus Status, string? Note);
 public record SendMessageRequest(string Body);
@@ -269,8 +279,9 @@ public static class DocumentsAdminEndpoints
             var purchases = await LoadPurchasesAsync(db, id);
             var intake = await LoadIntakeProfileAsync(db, id);
             var matchActivity = await LoadMatchActivityAsync(db, id);
+            var matchSignals = await LoadMatchSignalsAsync(db, id);
 
-            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, matchActivity));
+            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, matchActivity, matchSignals));
         });
 
         // The real trigger behind HasUnreviewedPurchase above — one action
@@ -303,8 +314,9 @@ public static class DocumentsAdminEndpoints
             var messages = await LoadMessagesAsync(db, id);
             var intake = await LoadIntakeProfileAsync(db, id);
             var matchActivity = await LoadMatchActivityAsync(db, id);
+            var matchSignals = await LoadMatchSignalsAsync(db, id);
 
-            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, matchActivity));
+            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, matchActivity, matchSignals));
         });
 
         group.MapPatch("/{userId:guid}/documents/{documentId:guid}", async (
@@ -477,8 +489,9 @@ public static class DocumentsAdminEndpoints
             var purchases = await LoadPurchasesAsync(db, id);
             var intake = await LoadIntakeProfileAsync(db, id);
             var matchActivity = await LoadMatchActivityAsync(db, id);
+            var matchSignals = await LoadMatchSignalsAsync(db, id);
 
-            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, matchActivity));
+            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, matchActivity, matchSignals));
         });
 
         // Admin-initiated full account deletion — the same real, complete
@@ -557,7 +570,8 @@ public static class DocumentsAdminEndpoints
 
     private static AdminUserDetailResponse ToAdminUserDetailResponse(
         User user, List<UserDocument> documents, List<Message> messages, List<Purchase> purchases,
-        AzureBlobStorageService storage, IntakeProfile? intake, List<AdminMatchActivityResponse> matchActivity) =>
+        AzureBlobStorageService storage, IntakeProfile? intake, List<AdminMatchActivityResponse> matchActivity,
+        AdminMatchSignalsResponse matchSignals) =>
         new(
             user.Id, user.Email, user.FullName, user.CreatedAt,
             user.FraudFlagged, user.FraudFlaggedAt, user.FraudFlagNote,
@@ -578,6 +592,7 @@ public static class DocumentsAdminEndpoints
             messages.Select(MessagesEndpoints.ToResponse).ToList(),
             intake is null ? null : IntakeEndpoints.ToResponse(intake),
             matchActivity,
+            matchSignals,
             user.DeletionScheduledFor, user.DeletionReason,
             purchases.Any(p => p.ReviewedAt is null));
 
@@ -591,6 +606,41 @@ public static class DocumentsAdminEndpoints
         db.IntakeProfiles.FirstOrDefaultAsync(p => p.UserId == userId);
 
     // The founder's view of what this user has done with their matches.
+    private static async Task<AdminMatchSignalsResponse> LoadMatchSignalsAsync(AppDbContext db, Guid userId)
+    {
+        var interactions = await db.MatchInteractions
+            .Where(i => i.UserId == userId)
+            .ToListAsync();
+
+        var withStatus = (await db.MatchActivities
+            .Where(a => a.UserId == userId)
+            .Select(a => a.OpportunityId)
+            .ToListAsync())
+            .ToHashSet();
+
+        var openedWithoutStatus = interactions
+            .Where(i => i.OpenedSourceCount > 0 && !withStatus.Contains(i.OpportunityId))
+            .OrderByDescending(i => i.LastOpenedSourceAt)
+            .ToList();
+        var ids = openedWithoutStatus.Select(i => i.OpportunityId).ToList();
+        var opportunities = await db.Opportunities
+            .Where(o => ids.Contains(o.Id))
+            .ToDictionaryAsync(o => o.Id);
+
+        return new AdminMatchSignalsResponse(
+            interactions.Count,
+            interactions.Count(i => i.OpenedSourceCount > 0),
+            openedWithoutStatus
+                .Where(i => opportunities.ContainsKey(i.OpportunityId))
+                .Select(i => new AdminOpenedMatchResponse(
+                    i.OpportunityId,
+                    opportunities[i.OpportunityId].Title,
+                    opportunities[i.OpportunityId].Provider,
+                    i.OpenedSourceCount,
+                    i.LastOpenedSourceAt!.Value))
+                .ToList());
+    }
+
     private static async Task<List<AdminMatchActivityResponse>> LoadMatchActivityAsync(AppDbContext db, Guid userId)
     {
         var activity = await db.MatchActivities

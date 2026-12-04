@@ -51,3 +51,11 @@ export async function clearMatchStatus(opportunityId: string): Promise<void> {
     throw new Error('Failed to undo that.');
   }
 }
+
+// "View official page" was clicked (Match-Activity-Study.md step 2).
+// Fire-and-forget: `keepalive` lets the request finish even if the page is
+// navigating away, and a failure is silently ignored — it's a signal, never
+// something that should get in the user's way.
+export function recordOpenedSource(opportunityId: string): void {
+  fetch(`/api/matches/${opportunityId}/opened-source`, { method: 'POST', keepalive: true }).catch(() => {});
+}

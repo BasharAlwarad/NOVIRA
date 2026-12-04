@@ -363,6 +363,40 @@ namespace Novira.Backend.Migrations
                     b.ToTable("MatchEvents");
                 });
 
+            modelBuilder.Entity("Novira.Backend.Models.MatchInteraction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("FirstOpenedSourceAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("FirstShownAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastOpenedSourceAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("OpenedSourceCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("OpportunityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OpportunityId");
+
+                    b.HasIndex("UserId", "OpportunityId")
+                        .IsUnique();
+
+                    b.ToTable("MatchInteractions");
+                });
+
             modelBuilder.Entity("Novira.Backend.Models.Message", b =>
                 {
                     b.Property<Guid>("Id")
@@ -960,6 +994,21 @@ namespace Novira.Backend.Migrations
                 });
 
             modelBuilder.Entity("Novira.Backend.Models.MatchEvent", b =>
+                {
+                    b.HasOne("Novira.Backend.Models.Opportunity", null)
+                        .WithMany()
+                        .HasForeignKey("OpportunityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Novira.Backend.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Novira.Backend.Models.MatchInteraction", b =>
                 {
                     b.HasOne("Novira.Backend.Models.Opportunity", null)
                         .WithMany()

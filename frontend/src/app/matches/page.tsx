@@ -8,7 +8,7 @@ import { Info } from 'lucide-react';
 import { getCurrentUser } from '@/lib/api/auth';
 import { fetchMyMatches, NotSignedInError } from '@/lib/api/matches';
 import { listMyCvRequests, requestCv } from '@/lib/api/cv-requests';
-import { listMyMatchActivity } from '@/lib/api/match-activity';
+import { listMyMatchActivity, recordOpenedSource } from '@/lib/api/match-activity';
 import type { MatchResult, PathCount, StateCount } from '@/lib/contracts/matches';
 import type { CvRequest, CvRequestStatus } from '@/lib/contracts/cv-requests';
 import type { MatchActivity } from '@/lib/contracts/match-activity';
@@ -735,6 +735,9 @@ function MatchCard({
           href={match.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
+          // onAuxClick covers a middle-click "open in new tab" too.
+          onClick={() => recordOpenedSource(match.opportunityId)}
+          onAuxClick={(e) => e.button === 1 && recordOpenedSource(match.opportunityId)}
           className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
         >
           View official page →
