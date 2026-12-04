@@ -18,3 +18,15 @@ export interface VerifySessionResponse {
   // This payment stacked a month onto a still-running one.
   renewed: boolean;
 }
+
+// One of the user's own payments, for the Plan tab's "Payments" list —
+// mirrors the backend's PurchaseListItem (PurchasesEndpoints.cs).
+export interface PurchaseListItem {
+  id: string;
+  tier: 'Tier1' | 'Tier2' | 'Tier3';
+  amountEur: number;
+  status: 'Paid' | 'Refunded';
+  paidAt: string;
+  refundedAt: string | null;
+  hasInvoice: boolean;
+}

@@ -210,6 +210,7 @@ public static class Tier3Endpoints
                     Tier = PurchaseTier.Tier3,
                     AmountEur = Tier3PricingCalculator.UniversitySuccessFeeEur,
                     StripeSessionId = request.SessionId,
+                    StripeInvoiceId = session.Invoice,
                     ExpiresAt = DateTime.UtcNow.AddSeconds(-1),
                 });
             }

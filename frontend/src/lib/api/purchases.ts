@@ -1,4 +1,4 @@
-import type { VerifySessionRequest, VerifySessionResponse } from '@/lib/contracts/purchases';
+import type { PurchaseListItem, VerifySessionRequest, VerifySessionResponse } from '@/lib/contracts/purchases';
 
 export class NotSignedInError extends Error {
   constructor() {
@@ -26,4 +26,27 @@ export async function verifyCheckoutSession(request: VerifySessionRequest): Prom
   }
 
   return data as VerifySessionResponse;
+}
+
+export async function getPurchases(): Promise<PurchaseListItem[]> {
+  const response = await fetch('/api/purchases');
+
+  if (response.status === 401) {
+    throw new NotSignedInError();
+  }
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    throw new Error(data?.message ?? 'Could not load your payments.');
+  }
+
+  return data as PurchaseListItem[];
+}
+
+// A plain link target, not a fetch: the route redirects to the Stripe-hosted
+// invoice (see app/api/purchases/[id]/invoice/route.ts for why).
+export function invoiceHref(purchaseId: string): string {
+  return `/api/purchases/${purchaseId}/invoice`;
 }

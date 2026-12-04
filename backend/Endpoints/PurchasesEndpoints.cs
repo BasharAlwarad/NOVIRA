@@ -9,6 +9,9 @@ namespace Novira.Backend.Endpoints;
 
 public record VerifySessionRequest(string Tier, string SessionId);
 
+public record PurchaseListItem(
+    Guid Id, string Tier, int AmountEur, string Status, DateTime PaidAt, DateTime? RefundedAt, bool HasInvoice);
+
 // AccessUntil: when the current tier's paid period ends (the Gold
 // monthly fee's next due date for Tier3); null for grandfathered
 // never-expiring access. Renewed: this payment stacked a month onto a
@@ -223,6 +226,7 @@ public static class PurchasesEndpoints
                 Tier = tier,
                 AmountEur = expectedAmountEur,
                 StripeSessionId = request.SessionId,
+                StripeInvoiceId = session.Invoice,
                 ExpiresAt = (currentPeriodEnd ?? now).AddMonths(1),
             };
             db.Purchases.Add(purchase);
@@ -301,6 +305,61 @@ public static class PurchasesEndpoints
             }
 
             return Results.Ok(await BuildResponseAsync(db, user.Id, alreadyProcessed: false, renewed: isEarlyRenewal));
+        });
+
+        // The user's own payments, newest first — the "Payments" list on the
+        // Plan tab (added 2026-12-04 with invoices). HasInvoice only says
+        // whether a Stripe invoice id is stored; the link itself is fetched
+        // fresh on click (GET /purchases/{id}/invoice).
+        group.MapGet("/", async (HttpContext httpContext, AppDbContext db) =>
+        {
+            var user = (User)httpContext.Items["CurrentUser"]!;
+            var purchases = await db.Purchases
+                .Where(p => p.UserId == user.Id)
+                .OrderByDescending(p => p.CreatedAt)
+                .Select(p => new PurchaseListItem(
+                    p.Id, p.Tier.ToString(), p.AmountEur, p.Status.ToString(), p.CreatedAt, p.RefundedAt,
+                    p.StripeInvoiceId != null))
+                .ToListAsync();
+            return Results.Ok(purchases);
+        });
+
+        // Invoices (2026-12-04, founder's call: Stripe issues them). Every
+        // Payment Link has post-payment invoices turned on, with the § 19
+        // UStG small-business footer; Stripe numbers, stores and hosts the
+        // invoice, and the seller details come from the Stripe account's
+        // own business settings. This only returns a fresh link to it, for
+        // the signed-in user's own payment. Payments from before invoices
+        // were turned on have none (404). If the id wasn't stored at
+        // verification time, it's looked up once from the checkout session
+        // and kept.
+        group.MapGet("/{id:guid}/invoice", async (Guid id, HttpContext httpContext, AppDbContext db, StripeCheckoutClient stripeClient) =>
+        {
+            var user = (User)httpContext.Items["CurrentUser"]!;
+            var purchase = await db.Purchases.FirstOrDefaultAsync(p => p.Id == id && p.UserId == user.Id);
+            if (purchase is null)
+            {
+                return Results.NotFound(new { message = "Payment not found." });
+            }
+
+            if (purchase.StripeInvoiceId is null)
+            {
+                var session = await stripeClient.GetSessionAsync(purchase.StripeSessionId);
+                if (session?.Invoice is null)
+                {
+                    return Results.NotFound(new { message = "There's no invoice for this payment." });
+                }
+                purchase.StripeInvoiceId = session.Invoice;
+                await db.SaveChangesAsync();
+            }
+
+            var invoice = await stripeClient.GetInvoiceAsync(purchase.StripeInvoiceId);
+            var url = invoice?.HostedInvoiceUrl ?? invoice?.InvoicePdf;
+            if (url is null)
+            {
+                return Results.Json(new { message = "Could not load the invoice from Stripe. Please try again." }, statusCode: 502);
+            }
+            return Results.Ok(new { url, number = invoice!.Number });
         });
     }
 

@@ -76,4 +76,10 @@ public class Purchase
     // look again, not something one past review should silently cover
     // forever. Null means "not yet reviewed by an admin."
     public DateTime? ReviewedAt { get; set; }
+
+    // The Stripe post-payment invoice for this payment (added 2026-12-04,
+    // when invoice creation was turned on for every Payment Link). Null for
+    // payments made before that — those have no invoice. Stripe issues and
+    // numbers the invoice; NOVIRA only keeps the id to link to it.
+    public string? StripeInvoiceId { get; set; }
 }

@@ -9,7 +9,21 @@ public record StripeCheckoutSession(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("payment_status")] string? PaymentStatus,
     [property: JsonPropertyName("amount_total")] long? AmountTotal,
-    [property: JsonPropertyName("currency")] string? Currency);
+    [property: JsonPropertyName("currency")] string? Currency,
+    // The post-payment invoice Stripe created for this session (enabled on
+    // every Payment Link since 2026-12-04); null for sessions from before
+    // that, or if invoice creation is ever turned off on a link.
+    [property: JsonPropertyName("invoice")] string? Invoice = null);
+
+// Only what the "Invoice" link on the Plan tab needs. Both URLs are
+// Stripe-hosted; hosted_invoice_url is the invoice page with a download
+// button, invoice_pdf the PDF itself.
+public record StripeInvoice(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("number")] string? Number,
+    [property: JsonPropertyName("status")] string? Status,
+    [property: JsonPropertyName("hosted_invoice_url")] string? HostedInvoiceUrl,
+    [property: JsonPropertyName("invoice_pdf")] string? InvoicePdf);
 
 // Minimal, read-only Stripe REST wrapper — just enough to retrieve a
 // Checkout Session and check what was actually paid, mirroring
@@ -23,12 +37,18 @@ public class StripeCheckoutClient(
     IConfiguration configuration,
     ILogger<StripeCheckoutClient> logger)
 {
-    public async Task<StripeCheckoutSession?> GetSessionAsync(string sessionId)
+    public Task<StripeCheckoutSession?> GetSessionAsync(string sessionId) =>
+        GetAsync<StripeCheckoutSession>($"checkout/sessions/{Uri.EscapeDataString(sessionId)}", "checkout session");
+
+    public Task<StripeInvoice?> GetInvoiceAsync(string invoiceId) =>
+        GetAsync<StripeInvoice>($"invoices/{Uri.EscapeDataString(invoiceId)}", "invoice");
+
+    private async Task<T?> GetAsync<T>(string path, string what) where T : class
     {
         var secretKey = configuration["Stripe:SecretKey"];
         if (string.IsNullOrWhiteSpace(secretKey))
         {
-            logger.LogError("Stripe:SecretKey is not configured — cannot verify checkout sessions.");
+            logger.LogError("Stripe:SecretKey is not configured — cannot look up a Stripe {What}.", what);
             return null;
         }
 
@@ -39,24 +59,23 @@ public class StripeCheckoutClient(
 
         try
         {
-            var response = await httpClient.GetAsync(
-                $"https://api.stripe.com/v1/checkout/sessions/{Uri.EscapeDataString(sessionId)}");
+            var response = await httpClient.GetAsync($"https://api.stripe.com/v1/{path}");
 
             if (!response.IsSuccessStatusCode)
             {
-                // Covers both "not configured right" and "bad/expired session
-                // id from a tampered or stale redirect URL" — either way,
-                // the caller should treat this as "could not verify," not a
+                // Covers both "not configured right" and "bad/expired id
+                // from a tampered or stale redirect URL" — either way, the
+                // caller should treat this as "could not verify," not a
                 // hard 500.
-                logger.LogWarning("Stripe checkout session lookup failed: {StatusCode}", response.StatusCode);
+                logger.LogWarning("Stripe {What} lookup failed: {StatusCode}", what, response.StatusCode);
                 return null;
             }
 
-            return await response.Content.ReadFromJsonAsync<StripeCheckoutSession>();
+            return await response.Content.ReadFromJsonAsync<T>();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            logger.LogError(ex, "Stripe checkout session lookup threw.");
+            logger.LogError(ex, "Stripe {What} lookup threw.", what);
             return null;
         }
     }

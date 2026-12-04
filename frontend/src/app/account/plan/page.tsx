@@ -8,6 +8,7 @@ import { TierBadge } from '@/components/tier-badge';
 import { EFFECTIVE_TIER_ICON_CONFIG } from '@/components/current-tier-badge';
 import { AccountShell } from '@/components/account/account-shell';
 import { useAccount } from '@/hooks/useAccount';
+import { PaymentsList } from '@/components/account/payments-list';
 
 const PLAN_DETAILS: Record<EffectiveTier, { name: string; summary: string }> = {
   Free: { name: 'Free', summary: 'One match unlocked, the rest previewed.' },
@@ -61,6 +62,7 @@ export default function AccountPlanPage() {
           <CurrentPlanCard account={account} />
           <Tier3RequestCard effectiveTier={account.effectiveTier} compact placement="standalone" />
           <TierUpgradeOptions effectiveTier={account.effectiveTier} />
+          <PaymentsList />
         </>
       )}
     </AccountShell>

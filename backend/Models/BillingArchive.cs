@@ -22,6 +22,7 @@ public class ArchivedPurchase
     public required PurchaseTier Tier { get; set; }
     public required int AmountEur { get; set; }
     public required string StripeSessionId { get; set; }
+    public string? StripeInvoiceId { get; set; }
     public required PurchaseStatus Status { get; set; }
     public required DateTime PaidAt { get; set; }
     public DateTime? RefundedAt { get; set; }

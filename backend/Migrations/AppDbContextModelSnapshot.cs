@@ -115,6 +115,9 @@ namespace Novira.Backend.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<string>("StripeInvoiceId")
+                        .HasColumnType("text");
+
                     b.Property<string>("StripeSessionId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -645,6 +648,9 @@ namespace Novira.Backend.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
+
+                    b.Property<string>("StripeInvoiceId")
+                        .HasColumnType("text");
 
                     b.Property<string>("StripeSessionId")
                         .IsRequired()

@@ -32,6 +32,7 @@ public static class BillingArchiveService
                 Tier = p.Tier,
                 AmountEur = p.AmountEur,
                 StripeSessionId = p.StripeSessionId,
+                StripeInvoiceId = p.StripeInvoiceId,
                 Status = p.Status,
                 PaidAt = p.CreatedAt,
                 RefundedAt = p.RefundedAt,
