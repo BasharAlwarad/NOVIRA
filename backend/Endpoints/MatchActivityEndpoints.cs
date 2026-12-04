@@ -94,15 +94,9 @@ public static class MatchActivityEndpoints
             // Only matches still marked as applied-or-later count; a mark
             // that was undone or moved back to Saved no longer does.
             var applied = activity.Where(a => MatchStatusReasons.IsAfterApplying(a.Status)).ToList();
-            // History only counts for matches that have since closed (e.g.
-            // rejected after an interview, or an offer later declined). A
-            // match moved back to an earlier stage is a correction — "I
-            // tapped Interview by mistake" — and counts where it is now.
-            static bool Closed(MatchStatus s) => s is MatchStatus.Rejected or MatchStatus.NoResponse or MatchStatus.Withdrawn;
-            var interview = applied.Count(a => a.Status is MatchStatus.Interview or MatchStatus.Offer
-                || (Closed(a.Status) && everInterview.Contains(a.OpportunityId)));
-            var offer = applied.Count(a => a.Status == MatchStatus.Offer
-                || (Closed(a.Status) && everOffer.Contains(a.OpportunityId)));
+            // See MatchOutcomes for how history counts (closed matches only).
+            var interview = applied.Count(a => MatchOutcomes.ReachedInterview(a, everInterview.Contains(a.OpportunityId)));
+            var offer = applied.Count(a => MatchOutcomes.ReachedOffer(a, everOffer.Contains(a.OpportunityId)));
 
             // "Shown" started being recorded with step 2; anything the user
             // acted on before that was obviously shown too.

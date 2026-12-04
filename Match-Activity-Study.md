@@ -1,6 +1,6 @@
 # Match activity study: richer match actions, history, and advice from it
 
-**Status:** steps 1–5 of §8 built and verified live 2026-12-04 (statuses + reasons, event history with snapshots, grouped filter; first-shown and official-page clicks; follow-up prompts; personal funnel; rule-based suggestions — `MatchInsightsService.cs`). Steps 6–7 not built. Written for the founder.
+**Status:** steps 1–6 of §8 built and verified live 2026-12-04 (statuses + reasons, event history with snapshots, grouped filter; first-shown and official-page clicks; follow-up prompts; personal funnel; rule-based suggestions — `MatchInsightsService.cs`; founder analytics — `/admin/match-analytics`). Step 7 not built. Written for the founder.
 
 **Question asked:** `/matches` only offers "I've applied to this". Should a user also be able to mark a match as ignored, accepted, rejected and so on? Should the "Show" filter offer more than All / New / I've applied / CV requested / No CV requested yet? The bigger goal: treat what a user does on `/matches` as their search history, store it, and later analyse it to tell them what to do next and why.
 
@@ -153,7 +153,7 @@ Today: All / New / I've applied / CV requested / No CV requested yet. Proposed: 
 3. **Follow-up prompts** in the existing hourly job: "any news?" at 14 days, "no response?" at about 6 weeks, deadline reminder for saved matches. ✅ Built 2026-12-04, plus a "did you apply?" prompt from the step 2 click signal (Automated-Messages-Study.md I2–I5). Follow-ups come before the weekly digest in the one-nudge-a-week cap; the deadline reminder isn't capped.
 4. **Personal funnel view** for the user. ✅ Built 2026-12-04 on `/matches`: Shown → Applied → Interview → Offer (cumulative, from the event history), plus current Waiting/Saved/Rejected/No response/Withdrew/Hidden counts; shown once the user has marked anything.
 5. **Rule-based insights** (§5 table), each behind a minimum sample, worded as suggestions.
-6. **Founder analytics:** per-opportunity dismiss reasons, per-provider response rates, fit label vs. outcome.
+6. **Founder analytics:** per-opportunity dismiss reasons, per-provider response rates, fit label vs. outcome. ✅ Built 2026-12-04 at `/admin/match-analytics` (`GET /admin/match-analytics`): totals, hide and rejection reasons, fit label at the moment of applying vs. outcome, per-provider response rate (heard back ÷ heard back + no response), and per-opportunity counts. Aggregate only, fixed reason keys only (free-text notes never read); rates on fewer than 5 applications are greyed and starred.
 7. **Later, once real volume exists:** feed dismissals and outcomes into `MatchingService` ranking (LinkedIn-style). Start with a visible re-ordering, never silent exclusion.
 
 ## 9. Open decisions for the founder

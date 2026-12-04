@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  BarChart3,
   Briefcase,
   Crown,
   FileText,
@@ -60,7 +61,10 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   },
   {
     title: 'Business',
-    items: [{ label: 'Revenue', href: '/admin/revenue', icon: Wallet, countKey: 'revenue' }],
+    items: [
+      { label: 'Revenue', href: '/admin/revenue', icon: Wallet, countKey: 'revenue' },
+      { label: 'Match analytics', href: '/admin/match-analytics', icon: BarChart3 },
+    ],
   },
   // The backend route behind this page only exists in Development
   // (Program.cs), so the link only shows there too.

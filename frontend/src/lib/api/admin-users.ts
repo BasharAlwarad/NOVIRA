@@ -9,6 +9,7 @@ import type {
   SendMessageRequest,
 } from '@/lib/contracts/admin-users';
 import type { AdminDocument } from '@/lib/contracts/admin-users';
+import type { AdminMatchAnalytics } from '@/lib/contracts/admin-match-analytics';
 
 export class AdminUnauthorizedError extends Error {
   constructor() {
@@ -42,6 +43,16 @@ export async function listUsers(adminKey: string, search?: string): Promise<Admi
   }
 
   return (await response.json()) as AdminUserListItem[];
+}
+
+export async function getMatchAnalytics(adminKey: string): Promise<AdminMatchAnalytics> {
+  const response = await adminFetch('/api/admin/match-analytics', adminKey);
+
+  if (!response.ok) {
+    throw new Error('Failed to load match analytics.');
+  }
+
+  return (await response.json()) as AdminMatchAnalytics;
 }
 
 export async function getRevenue(adminKey: string): Promise<AdminRevenue> {
