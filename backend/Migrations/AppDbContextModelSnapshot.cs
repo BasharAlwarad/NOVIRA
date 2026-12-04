@@ -790,8 +790,14 @@ namespace Novira.Backend.Migrations
                     b.Property<int?>("HighestEducation")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("InactivityWarnedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("LanguageCertificate")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastActiveAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("OccupationField")
                         .HasColumnType("text");

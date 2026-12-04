@@ -42,6 +42,18 @@ public class SessionAuthFilter(AppDbContext db) : IEndpointFilter
             return Results.Unauthorized();
         }
 
+        // Activity for the inactive-account rule (InactiveAccountService):
+        // at most one write a day per user, and it cancels a pending
+        // "inactive" warning. A direct UPDATE, so it never rides along with
+        // (or depends on) whatever the endpoint itself saves.
+        var now = DateTime.UtcNow;
+        if (user.LastActiveAt is null || now - user.LastActiveAt.Value > TimeSpan.FromDays(1) || user.InactivityWarnedAt is not null)
+        {
+            await db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(set => set
+                .SetProperty(u => u.LastActiveAt, now)
+                .SetProperty(u => u.InactivityWarnedAt, (DateTime?)null));
+        }
+
         context.HttpContext.Items["CurrentUser"] = user;
         return await next(context);
     }

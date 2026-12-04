@@ -482,6 +482,9 @@ public class ReminderBackgroundService(
                 // retention (MatchHistoryRetentionService). A no-op query when
                 // nothing is due.
                 await scope.ServiceProvider.GetRequiredService<MatchHistoryRetentionService>().RunAsync(DateTime.UtcNow);
+                // And the inactive-account rule (InactiveAccountService):
+                // warns, then deletes, accounts unused for 24 months.
+                await scope.ServiceProvider.GetRequiredService<InactiveAccountService>().RunAsync(DateTime.UtcNow);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

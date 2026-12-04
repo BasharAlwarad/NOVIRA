@@ -183,4 +183,13 @@ public class User
     public DateTime? DeletionRequestedAt { get; set; }
     public DateTime? DeletionScheduledFor { get; set; }
     public string? DeletionReason { get; set; }
+
+    // Inactive-account rule (InactiveAccountService, decided 2026-12-04).
+    // LastActiveAt = the last day the user used the app while signed in
+    // (SessionAuthFilter writes it at most once a day); null for an email
+    // captured on /leads that never signed in, where CreatedAt counts
+    // instead. InactivityWarnedAt = when the "your account will be deleted"
+    // email went out; any later activity clears it.
+    public DateTime? LastActiveAt { get; set; }
+    public DateTime? InactivityWarnedAt { get; set; }
 }

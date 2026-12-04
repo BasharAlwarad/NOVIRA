@@ -77,6 +77,9 @@ builder.Services.AddScoped<ReminderService>();
 // Match-history retention (MatchHistory:RetentionMonths, default 24) runs
 // in the same hourly job — see MatchHistoryRetentionService.cs.
 builder.Services.AddScoped<MatchHistoryRetentionService>();
+// The inactive-account rule (InactiveAccounts:Months, default 24) — same
+// hourly job, see InactiveAccountService.cs.
+builder.Services.AddScoped<InactiveAccountService>();
 builder.Services.AddHostedService<ReminderBackgroundService>();
 
 // Coarse per-IP ceiling on /leads. Note this only ever sees the Next.js
@@ -236,6 +239,19 @@ app.MapPost("/admin/reminders/run", async (
 app.MapPost("/admin/match-history/retention/run", async (MatchHistoryRetentionService retention, bool? dryRun) =>
     Results.Ok(await retention.RunAsync(DateTime.UtcNow, dryRun ?? false)))
     .AddEndpointFilter<AdminAuthFilter>();
+
+// Runs the inactive-account rule now. A simulated date (asOf) is
+// development-only and only with dryRun=true: a real run deletes accounts,
+// so it only ever uses the real clock.
+app.MapPost("/admin/inactive-accounts/run", async (
+    InactiveAccountService inactive, IHostEnvironment environment, DateTime? asOf, bool? dryRun) =>
+{
+    if (asOf is not null && (!environment.IsDevelopment() || dryRun != true))
+    {
+        return Results.BadRequest(new { message = "asOf is development-only and needs dryRun=true." });
+    }
+    return Results.Ok(await inactive.RunAsync(asOf?.ToUniversalTime() ?? DateTime.UtcNow, dryRun ?? false));
+}).AddEndpointFilter<AdminAuthFilter>();
 
 app.MapPost("/leads", async (
     SaveResultRequest request,

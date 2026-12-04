@@ -30,6 +30,12 @@ Germany's *Rechtsdienstleistungsgesetz* (RDG) restricts who may give legal advic
 
 This is triggered by the product's basic mechanics (an Egyptian user's email/documents leaving their browser and landing on a German server), not an edge case — and it can't be solved by hosting choice alone (`Plan.md` §7 has the hosting-region discussion; also see `CLAUDE.md`'s Pre-deployment blockers for the current West-US-not-EU database gap, a related but distinct problem). The likely fix is the same instinct already planned for GDPR: **specific, explicit consent that names the international transfer**, not a generic ToS checkbox — but this needs confirmation from someone who actually knows Egyptian law, not an assumption. **Egypt's PDPL needs to be an explicit line item in the Phase 0 legal consultation**, alongside German RDG/GDPR, given the imminent enforcement date and criminal exposure.
 
+**Retention (storage limitation, GDPR Art. 5(1)(e)) — decided and built 2026-12-04, pending the lawyer's review.** GDPR sets no fixed period; the common practice found (e.g. Koofr, Mailjet, Zoho) is 12–24 months of inactivity, at least one warning email, then a grace period. NOVIRA's rules:
+- **Inactive accounts** (`InactiveAccountService.cs`): no signed-in use for 24 months → warning email → deleted 30 days later if still unused. Never deleted without a successfully sent warning; any sign-in cancels it.
+- **Match history** (`MatchHistoryRetentionService.cs`): status-change history kept in full for 24 months, then stripped of the profile snapshot and free-text notes.
+- **Open conflict to raise with the lawyer/tax adviser**: deleting an account (self-service, admin, or inactive) cascades to its `Purchases` rows and Tier 3 agreement, while German law keeps billing records for 8 years (§147 AO, §14b UStG; Stripe holds its own copies, which may or may not be enough). Until payment records are kept apart from the account, the inactive-account rule never auto-deletes an account that has paid.
+- **The privacy notice must state all of this** (periods, the warning, the profiling for match suggestions) before launch.
+
 ---
 
 ## 3. Tier 3 (applying on the user's behalf) — the Vollmacht decision
