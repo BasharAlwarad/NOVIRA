@@ -8,12 +8,13 @@ import { Info } from 'lucide-react';
 import { getCurrentUser } from '@/lib/api/auth';
 import { fetchMyMatches, NotSignedInError } from '@/lib/api/matches';
 import { listMyCvRequests, requestCv } from '@/lib/api/cv-requests';
-import { listMyMatchActivity, recordOpenedSource } from '@/lib/api/match-activity';
+import { fetchMyMatchFunnel, listMyMatchActivity, recordOpenedSource } from '@/lib/api/match-activity';
 import type { MatchResult, PathCount, StateCount } from '@/lib/contracts/matches';
 import type { CvRequest, CvRequestStatus } from '@/lib/contracts/cv-requests';
-import type { MatchActivity } from '@/lib/contracts/match-activity';
+import type { MatchActivity, MatchFunnel } from '@/lib/contracts/match-activity';
 import { isAfterApplying, isClosed, matchStatusLabel, statusSortRank } from '@/lib/match-status';
 import { MatchStatusAction } from '@/components/match-status-action';
+import { MatchFunnelCard } from '@/components/match-funnel';
 import type { EffectiveTier } from '@/lib/contracts/account';
 import {
   APPLICATION_HELP_PRICE_EUR,
@@ -981,6 +982,14 @@ function MatchesPageContent() {
   // Matches acted on since the filter last changed — kept visible so a card
   // doesn't vanish the moment its status leaves the current filter.
   const [pinned, setPinned] = useState<ReadonlyMap<string, number>>(new Map());
+  // The user's own funnel (step 4). Best-effort, like the other secondary
+  // fetches: a failure just means the card doesn't show.
+  const [funnel, setFunnel] = useState<MatchFunnel | null>(null);
+  const refreshFunnel = () => {
+    fetchMyMatchFunnel()
+      .then(setFunnel)
+      .catch(() => {});
+  };
   const setStatusFilter = (next: StatusFilter) => {
     setStatusFilterState(next);
     setPinned(new Map());
@@ -1043,6 +1052,7 @@ function MatchesPageContent() {
           // CV-requests fetch above — a failure here just means the
           // "mark as applied" buttons start unmarked instead of reflecting
           // prior state, not a broken page.
+          refreshFunnel();
           listMyMatchActivity()
             .then((matchActivity) => {
               if (!cancelled) {
@@ -1075,6 +1085,7 @@ function MatchesPageContent() {
   };
 
   const handleMatchActivityChanged = (opportunityId: string, activity: MatchActivity | null) => {
+    refreshFunnel();
     setPinned((current) => {
       if (current.has(opportunityId) || state.status !== 'loaded') return current;
       const previous = state.matchActivity.find((a) => a.opportunityId === opportunityId)?.status;
@@ -1212,6 +1223,12 @@ function MatchesPageContent() {
                     <DocumentUploadNudge />
                   </div>
 
+                  {funnel && (
+                    <div className="mt-6">
+                      <MatchFunnelCard funnel={funnel} />
+                    </div>
+                  )}
+
                   <div className="mt-6">
                     <SectionTabs
                       counts={{
@@ -1304,6 +1321,12 @@ function MatchesPageContent() {
                 <TierUpgradeOptions effectiveTier={state.effectiveTier} />
                 <DocumentUploadNudge />
               </div>
+
+              {funnel && (
+                <div className="mb-6">
+                  <MatchFunnelCard funnel={funnel} />
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <SectionTabs

@@ -61,3 +61,20 @@ export interface SetMatchStatusRequest {
   reason?: MatchStatusReason | null;
   reasonNote?: string | null;
 }
+
+// Mirrors backend/Endpoints/MatchActivityEndpoints.cs's MatchFunnelResponse
+// (Match-Activity-Study.md step 4). shown/applied/interview/offer are
+// cumulative funnel stages ("reached at least"); the rest are counts of the
+// current status. All self-reported.
+export interface MatchFunnel {
+  shown: number;
+  applied: number;
+  interview: number;
+  offer: number;
+  waiting: number;
+  saved: number;
+  hidden: number;
+  rejected: number;
+  noResponse: number;
+  withdrawn: number;
+}

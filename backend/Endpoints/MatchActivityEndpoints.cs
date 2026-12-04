@@ -23,6 +23,23 @@ public record MatchActivityResponse(
     // opportunity's current status, not a frozen-at-mark-time value.
     bool IsArchived);
 
+// The user's own funnel (Match-Activity-Study.md §5, step 4). Funnel
+// stages are cumulative — "reached at least": a match rejected after an
+// interview still counts under Interview, which the current status alone
+// can't tell, so it's read from the MatchEvent history. Saved/Hidden and
+// the closed outcomes are side counts of current status, not stages.
+public record MatchFunnelResponse(
+    int Shown,
+    int Applied,
+    int Interview,
+    int Offer,
+    int Waiting,
+    int Saved,
+    int Hidden,
+    int Rejected,
+    int NoResponse,
+    int Withdrawn);
+
 public record SetMatchStatusRequest(MatchStatus Status, string? Reason, string? ReasonNote);
 
 // The match tracker (Match-Activity-Study.md §3/§4, step 1 of its build
@@ -56,6 +73,52 @@ public static class MatchActivityEndpoints
                 .ToHashSet();
 
             return Results.Ok(activity.Select(a => ToResponse(a, archivedIds.Contains(a.OpportunityId))));
+        });
+
+        group.MapGet("/match-funnel", async (HttpContext httpContext, AppDbContext db) =>
+        {
+            var user = (User)httpContext.Items["CurrentUser"]!;
+
+            var activity = await db.MatchActivities.Where(a => a.UserId == user.Id).ToListAsync();
+            var shownIds = await db.MatchInteractions
+                .Where(i => i.UserId == user.Id)
+                .Select(i => i.OpportunityId)
+                .ToListAsync();
+            var reached = (await db.MatchEvents
+                .Where(e => e.UserId == user.Id && (e.ToStatus == MatchStatus.Interview || e.ToStatus == MatchStatus.Offer))
+                .Select(e => new { e.OpportunityId, e.ToStatus })
+                .ToListAsync());
+            var everInterview = reached.Select(e => e.OpportunityId).ToHashSet();
+            var everOffer = reached.Where(e => e.ToStatus == MatchStatus.Offer).Select(e => e.OpportunityId).ToHashSet();
+
+            // Only matches still marked as applied-or-later count; a mark
+            // that was undone or moved back to Saved no longer does.
+            var applied = activity.Where(a => MatchStatusReasons.IsAfterApplying(a.Status)).ToList();
+            // History only counts for matches that have since closed (e.g.
+            // rejected after an interview, or an offer later declined). A
+            // match moved back to an earlier stage is a correction — "I
+            // tapped Interview by mistake" — and counts where it is now.
+            static bool Closed(MatchStatus s) => s is MatchStatus.Rejected or MatchStatus.NoResponse or MatchStatus.Withdrawn;
+            var interview = applied.Count(a => a.Status is MatchStatus.Interview or MatchStatus.Offer
+                || (Closed(a.Status) && everInterview.Contains(a.OpportunityId)));
+            var offer = applied.Count(a => a.Status == MatchStatus.Offer
+                || (Closed(a.Status) && everOffer.Contains(a.OpportunityId)));
+
+            // "Shown" started being recorded with step 2; anything the user
+            // acted on before that was obviously shown too.
+            var shown = shownIds.Union(activity.Select(a => a.OpportunityId)).Count();
+
+            return Results.Ok(new MatchFunnelResponse(
+                Shown: shown,
+                Applied: applied.Count,
+                Interview: interview,
+                Offer: offer,
+                Waiting: activity.Count(a => a.Status == MatchStatus.Applied),
+                Saved: activity.Count(a => a.Status == MatchStatus.Saved),
+                Hidden: activity.Count(a => a.Status == MatchStatus.NotInterested),
+                Rejected: activity.Count(a => a.Status == MatchStatus.Rejected),
+                NoResponse: activity.Count(a => a.Status == MatchStatus.NoResponse),
+                Withdrawn: activity.Count(a => a.Status == MatchStatus.Withdrawn)));
         });
 
         // Set (create or change) the status. Setting the same status and
