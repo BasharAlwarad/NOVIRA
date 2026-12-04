@@ -1,23 +1,63 @@
 import type { OpportunityPath } from '@/lib/contracts/opportunities';
 
+// Mirrors backend/Models/MatchActivity.cs's MatchStatus. A small,
+// self-reported set (Match-Activity-Study.md §3): before applying, in
+// progress, and closed outcomes.
+export type MatchStatus =
+  | 'Saved'
+  | 'NotInterested'
+  | 'Applied'
+  | 'Interview'
+  | 'Offer'
+  | 'Rejected'
+  | 'NoResponse'
+  | 'Withdrawn';
+
+// Mirrors MatchStatusReasons in the same file — fixed keys, labels here.
+export type NotInterestedReason =
+  | 'WrongField'
+  | 'WrongLocation'
+  | 'PayOrCost'
+  | 'LanguageTooHigh'
+  | 'StartDate'
+  | 'NotMyPath'
+  | 'Other';
+
+export type RejectedReason =
+  | 'Language'
+  | 'DocumentsOrRecognition'
+  | 'Qualifications'
+  | 'VisaOrResidence'
+  | 'PositionFilled'
+  | 'NoReasonGiven'
+  | 'Other';
+
+export type MatchStatusReason = NotInterestedReason | RejectedReason;
+
 // Mirrors backend/Endpoints/MatchActivityEndpoints.cs's MatchActivityResponse
-// — a user's own "I applied to this" marker for a specific match. One row
-// per (user, opportunity) they've marked, created only when they mark it;
-// un-marking deletes it rather than flipping a boolean, so absence from this
-// list just means "not marked," not "marked false."
+// — the user's own status for one match. Absence from the list means "not
+// decided yet". Every change is also kept in a server-side history
+// (MatchEvent), so clearing a status here doesn't erase what happened.
 //
 // opportunityTitle/opportunityProvider/opportunityPath are a snapshot taken
-// at mark-applied time, not a live join — added 2026-10-11 alongside
-// opportunity archiving, since an archived opportunity drops out of
-// /matches' Approved-only result entirely, so this history needs its own
-// display data to keep showing up on /matches. isArchived is the one
-// non-snapshotted field — it's a live check against the opportunity's
-// current status, since archiving can happen well after the user applied.
+// when the match was first marked, not a live join, so archived
+// opportunities (which drop out of /matches) keep their display data.
+// isArchived is a live check against the opportunity's current status.
 export interface MatchActivity {
   opportunityId: string;
-  appliedAt: string;
+  status: MatchStatus;
+  reason: MatchStatusReason | null;
+  reasonNote: string | null;
+  appliedAt: string | null;
+  statusChangedAt: string;
   opportunityTitle: string;
   opportunityProvider: string;
   opportunityPath: OpportunityPath;
   isArchived: boolean;
+}
+
+export interface SetMatchStatusRequest {
+  status: MatchStatus;
+  reason?: MatchStatusReason | null;
+  reasonNote?: string | null;
 }

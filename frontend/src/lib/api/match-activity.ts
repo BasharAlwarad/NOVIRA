@@ -1,4 +1,4 @@
-import type { MatchActivity } from '@/lib/contracts/match-activity';
+import type { MatchActivity, SetMatchStatusRequest } from '@/lib/contracts/match-activity';
 
 export class NotSignedInError extends Error {
   constructor() {
@@ -14,27 +14,35 @@ export async function listMyMatchActivity(): Promise<MatchActivity[]> {
     throw new NotSignedInError();
   }
   if (!response.ok) {
-    throw new Error('Failed to load your applied matches.');
+    throw new Error('Failed to load your match activity.');
   }
 
   return (await response.json()) as MatchActivity[];
 }
 
-export async function markMatchApplied(opportunityId: string): Promise<MatchActivity> {
-  const response = await fetch(`/api/matches/${opportunityId}/applied`, { method: 'POST' });
+export async function setMatchStatus(
+  opportunityId: string,
+  request: SetMatchStatusRequest
+): Promise<MatchActivity> {
+  const response = await fetch(`/api/matches/${opportunityId}/status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
 
   if (response.status === 401) {
     throw new NotSignedInError();
   }
   if (!response.ok) {
-    throw new Error('Failed to mark this as applied.');
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(body?.message ?? 'Failed to save that.');
   }
 
   return (await response.json()) as MatchActivity;
 }
 
-export async function unmarkMatchApplied(opportunityId: string): Promise<void> {
-  const response = await fetch(`/api/matches/${opportunityId}/applied`, { method: 'DELETE' });
+export async function clearMatchStatus(opportunityId: string): Promise<void> {
+  const response = await fetch(`/api/matches/${opportunityId}/status`, { method: 'DELETE' });
 
   if (response.status === 401) {
     throw new NotSignedInError();

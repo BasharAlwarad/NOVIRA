@@ -1,6 +1,6 @@
 # Match activity study: richer match actions, history, and advice from it
 
-**Status:** study only, nothing built (2026-12-04). Written for the founder.
+**Status:** step 1 of §8 built and verified live 2026-12-04 (statuses + reasons, event history with snapshots, grouped filter). Steps 2–7 not built. Written for the founder.
 
 **Question asked:** `/matches` only offers "I've applied to this". Should a user also be able to mark a match as ignored, accepted, rejected and so on? Should the "Show" filter offer more than All / New / I've applied / CV requested / No CV requested yet? The bigger goal: treat what a user does on `/matches` as their search history, store it, and later analyse it to tell them what to do next and why.
 
@@ -144,7 +144,7 @@ Today: All / New / I've applied / CV requested / No CV requested yet. Proposed: 
 
 ## 8. Suggested build order
 
-1. **Statuses + reasons.**
+1. **Statuses + reasons.** ✅ Built 2026-12-04, using the recommended answers to the §9 decisions (reason always offered, never required; hidden matches don't come back on their own but stay one tap away; "Admitted" / "Got an offer" per path; free for every tier).
    - Add Saved, Not interested (+reason), Interview, and the closed outcomes (+rejection reason).
    - Store an event log alongside the current state, and stop deleting on un-mark.
    - Ship the grouped filter with Hidden excluded by default.

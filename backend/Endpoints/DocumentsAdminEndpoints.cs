@@ -160,16 +160,17 @@ public record AdminUserDetailResponse(
     // be built from, anywhere in the admin UI. Reuses
     // IntakeEndpoints.IntakeProfileResponse rather than a second copy.
     IntakeProfileResponse? Intake,
-    // Matches this user has self-marked as applied (MatchActivityEndpoints.cs),
-    // newest first — the founder's first real signal of which matches
-    // actually turn into action, not just which ones were computed as a fit.
-    List<AdminAppliedMatchResponse> AppliedMatches,
+    // Every match this user has set a status on (MatchActivityEndpoints.cs) —
+    // saved, hidden (with reason), applied and outcomes — most recently
+    // changed first. Self-reported, never verified.
+    List<AdminMatchActivityResponse> MatchActivity,
     DateTime? DeletionScheduledFor,
     string? DeletionReason,
     bool HasUnreviewedPurchase);
 
-public record AdminAppliedMatchResponse(
-    Guid OpportunityId, string OpportunityTitle, string OpportunityProvider, DateTime AppliedAt);
+public record AdminMatchActivityResponse(
+    Guid OpportunityId, string OpportunityTitle, string OpportunityProvider,
+    MatchStatus Status, string? Reason, string? ReasonNote, DateTime? AppliedAt, DateTime StatusChangedAt);
 
 public record ReviewDocumentRequest(DocumentReviewStatus Status, string? Note);
 public record SendMessageRequest(string Body);
@@ -267,9 +268,9 @@ public static class DocumentsAdminEndpoints
             var messages = await LoadMessagesAsync(db, id);
             var purchases = await LoadPurchasesAsync(db, id);
             var intake = await LoadIntakeProfileAsync(db, id);
-            var appliedMatches = await LoadAppliedMatchesAsync(db, id);
+            var matchActivity = await LoadMatchActivityAsync(db, id);
 
-            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, appliedMatches));
+            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, matchActivity));
         });
 
         // The real trigger behind HasUnreviewedPurchase above — one action
@@ -301,9 +302,9 @@ public static class DocumentsAdminEndpoints
                 .ToListAsync();
             var messages = await LoadMessagesAsync(db, id);
             var intake = await LoadIntakeProfileAsync(db, id);
-            var appliedMatches = await LoadAppliedMatchesAsync(db, id);
+            var matchActivity = await LoadMatchActivityAsync(db, id);
 
-            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, appliedMatches));
+            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, matchActivity));
         });
 
         group.MapPatch("/{userId:guid}/documents/{documentId:guid}", async (
@@ -475,9 +476,9 @@ public static class DocumentsAdminEndpoints
             var messages = await LoadMessagesAsync(db, id);
             var purchases = await LoadPurchasesAsync(db, id);
             var intake = await LoadIntakeProfileAsync(db, id);
-            var appliedMatches = await LoadAppliedMatchesAsync(db, id);
+            var matchActivity = await LoadMatchActivityAsync(db, id);
 
-            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, appliedMatches));
+            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, matchActivity));
         });
 
         // Admin-initiated full account deletion — the same real, complete
@@ -556,7 +557,7 @@ public static class DocumentsAdminEndpoints
 
     private static AdminUserDetailResponse ToAdminUserDetailResponse(
         User user, List<UserDocument> documents, List<Message> messages, List<Purchase> purchases,
-        AzureBlobStorageService storage, IntakeProfile? intake, List<AdminAppliedMatchResponse> appliedMatches) =>
+        AzureBlobStorageService storage, IntakeProfile? intake, List<AdminMatchActivityResponse> matchActivity) =>
         new(
             user.Id, user.Email, user.FullName, user.CreatedAt,
             user.FraudFlagged, user.FraudFlaggedAt, user.FraudFlagNote,
@@ -576,7 +577,7 @@ public static class DocumentsAdminEndpoints
             documents.Select(d => ToAdminDocumentResponse(d, storage, documents)).ToList(),
             messages.Select(MessagesEndpoints.ToResponse).ToList(),
             intake is null ? null : IntakeEndpoints.ToResponse(intake),
-            appliedMatches,
+            matchActivity,
             user.DeletionScheduledFor, user.DeletionReason,
             purchases.Any(p => p.ReviewedAt is null));
 
@@ -589,28 +590,20 @@ public static class DocumentsAdminEndpoints
     private static Task<IntakeProfile?> LoadIntakeProfileAsync(AppDbContext db, Guid userId) =>
         db.IntakeProfiles.FirstOrDefaultAsync(p => p.UserId == userId);
 
-    // Joined against Opportunities here (rather than in MatchActivityEndpoints,
-    // which only ever needs the OpportunityId for the signed-in user's own
-    // view) since the admin view is the one place title/provider actually
-    // need to be shown alongside the activity.
-    private static async Task<List<AdminAppliedMatchResponse>> LoadAppliedMatchesAsync(AppDbContext db, Guid userId)
+    // The founder's view of what this user has done with their matches.
+    private static async Task<List<AdminMatchActivityResponse>> LoadMatchActivityAsync(AppDbContext db, Guid userId)
     {
         var activity = await db.MatchActivities
             .Where(a => a.UserId == userId)
-            .OrderByDescending(a => a.AppliedAt)
+            .OrderByDescending(a => a.StatusChangedAt)
             .ToListAsync();
 
-        var opportunityIds = activity.Select(a => a.OpportunityId).ToList();
-        var opportunities = await db.Opportunities
-            .Where(o => opportunityIds.Contains(o.Id))
-            .ToDictionaryAsync(o => o.Id);
-
+        // The row's own snapshot (title/provider at mark time) is enough
+        // here — it also keeps archived opportunities visible.
         return activity
-            .Select(a => opportunities.TryGetValue(a.OpportunityId, out var opportunity)
-                ? new AdminAppliedMatchResponse(a.OpportunityId, opportunity.Title, opportunity.Provider, a.AppliedAt)
-                : null)
-            .Where(r => r is not null)
-            .Select(r => r!)
+            .Select(a => new AdminMatchActivityResponse(
+                a.OpportunityId, a.OpportunityTitle, a.OpportunityProvider,
+                a.Status, a.Reason, a.ReasonNote, a.AppliedAt, a.StatusChangedAt))
             .ToList();
     }
 

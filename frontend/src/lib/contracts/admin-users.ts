@@ -1,3 +1,4 @@
+import type { MatchStatus, MatchStatusReason } from '@/lib/contracts/match-activity';
 import type { ProfileSnapshot, VerifiedProfile } from '@/lib/contracts/leads';
 import type { DocumentType, AiVerificationStatus, DocumentReviewStatus } from '@/lib/contracts/documents';
 import type { Message } from '@/lib/contracts/messages';
@@ -152,21 +153,25 @@ export interface AdminUserDetail extends ProfileSnapshot, VerifiedProfile {
   // CV request had no way to show the actual intake content it's meant to
   // be built from, anywhere in the admin UI.
   intake: IntakeProfile | null;
-  // Matches this user has self-marked as applied, newest first — the
-  // founder's first real signal of which matches actually turn into action,
-  // not just which ones were computed as a fit. Mirrors backend/Endpoints/
-  // DocumentsAdminEndpoints.cs's AdminAppliedMatchResponse.
-  appliedMatches: AdminAppliedMatch[];
+  // Every match this user has set a status on — saved, hidden (with reason),
+  // applied, outcomes — most recently changed first. Self-reported, never
+  // verified. Mirrors backend/Endpoints/DocumentsAdminEndpoints.cs's
+  // AdminMatchActivityResponse.
+  matchActivity: AdminMatchActivity[];
   deletionScheduledFor: string | null;
   deletionReason: string | null;
   hasUnreviewedPurchase: boolean;
 }
 
-export interface AdminAppliedMatch {
+export interface AdminMatchActivity {
   opportunityId: string;
   opportunityTitle: string;
   opportunityProvider: string;
-  appliedAt: string;
+  status: MatchStatus;
+  reason: MatchStatusReason | null;
+  reasonNote: string | null;
+  appliedAt: string | null;
+  statusChangedAt: string;
 }
 
 // Mirrors backend/Endpoints/InboxAdminEndpoints.cs's InboxEntry — one row

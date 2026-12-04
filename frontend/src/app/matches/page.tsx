@@ -8,10 +8,12 @@ import { Info } from 'lucide-react';
 import { getCurrentUser } from '@/lib/api/auth';
 import { fetchMyMatches, NotSignedInError } from '@/lib/api/matches';
 import { listMyCvRequests, requestCv } from '@/lib/api/cv-requests';
-import { listMyMatchActivity, markMatchApplied, unmarkMatchApplied } from '@/lib/api/match-activity';
+import { listMyMatchActivity } from '@/lib/api/match-activity';
 import type { MatchResult, PathCount, StateCount } from '@/lib/contracts/matches';
 import type { CvRequest, CvRequestStatus } from '@/lib/contracts/cv-requests';
 import type { MatchActivity } from '@/lib/contracts/match-activity';
+import { isAfterApplying, isClosed, matchStatusLabel, statusSortRank } from '@/lib/match-status';
+import { MatchStatusAction } from '@/components/match-status-action';
 import type { EffectiveTier } from '@/lib/contracts/account';
 import {
   APPLICATION_HELP_PRICE_EUR,
@@ -174,19 +176,92 @@ function isNewMatch(match: MatchResult): boolean {
   return Date.now() - new Date(match.reviewedAt).getTime() < NEW_WINDOW_MS;
 }
 
-// A single select, not filter chips — found while discussing this: the
-// founder's own instinct after thinking it through was one dropdown over
-// separate buttons, and these five states are meant to be mutually
-// exclusive views (not combinable facets), which a select models more
-// honestly than chips would.
-type StatusFilter = 'All' | 'New' | 'Applied' | 'CvRequested' | 'NoCvRequested';
-const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
-  All: 'All',
-  New: 'New',
-  Applied: "I've applied",
-  CvRequested: 'CV requested',
-  NoCvRequested: 'No CV requested yet',
-};
+// A single select, not filter chips — the founder's own preference: these
+// are mutually exclusive views, which a select models more honestly than
+// combinable chips. Widened 2026-12-04 (Match-Activity-Study.md §6) into
+// groups with counts. The default, "All open", leaves out matches the user
+// hid (Not interested) and closed outcomes — both stay one choice away.
+type StatusFilter =
+  | 'Open'
+  | 'New'
+  | 'Undecided'
+  | 'Saved'
+  | 'Applied'
+  | 'Interview'
+  | 'Offer'
+  | 'Rejected'
+  | 'NoResponse'
+  | 'Withdrawn'
+  | 'CvRequested'
+  | 'Hidden'
+  | 'Everything';
+
+const STATUS_FILTER_GROUPS: { label: string | null; options: { value: StatusFilter; label: string }[] }[] = [
+  { label: null, options: [{ value: 'Open', label: 'All open' }] },
+  {
+    label: 'To look at',
+    options: [
+      { value: 'New', label: 'New' },
+      { value: 'Undecided', label: 'Not decided yet' },
+      { value: 'Saved', label: 'Saved' },
+    ],
+  },
+  {
+    label: 'In progress',
+    options: [
+      { value: 'Applied', label: 'Applied — waiting' },
+      { value: 'Interview', label: 'Interview or test' },
+    ],
+  },
+  {
+    label: 'Closed',
+    options: [
+      { value: 'Offer', label: 'Offer / admitted' },
+      { value: 'Rejected', label: 'Rejected' },
+      { value: 'NoResponse', label: 'No response' },
+      { value: 'Withdrawn', label: 'Withdrew or declined' },
+    ],
+  },
+  {
+    label: 'Other',
+    options: [
+      { value: 'CvRequested', label: 'CV requested' },
+      { value: 'Hidden', label: 'Hidden (not interested)' },
+      { value: 'Everything', label: 'Everything' },
+    ],
+  },
+];
+
+function matchesFilter(
+  match: MatchResult,
+  statusFilter: StatusFilter,
+  activity: MatchActivity | undefined,
+  hasCvRequest: boolean
+): boolean {
+  const status = activity?.status;
+  switch (statusFilter) {
+    case 'Open':
+      return status !== 'NotInterested' && !isClosed(status);
+    case 'New':
+      return isNewMatch(match) && status !== 'NotInterested';
+    case 'Undecided':
+      return status === undefined;
+    case 'Saved':
+    case 'Applied':
+    case 'Interview':
+    case 'Offer':
+    case 'Rejected':
+    case 'NoResponse':
+    case 'Withdrawn':
+      return status === statusFilter;
+    case 'CvRequested':
+      return hasCvRequest;
+    case 'Hidden':
+      return status === 'NotInterested';
+    case 'Everything':
+      return true;
+  }
+}
 
 // "Request a CV" is server-side gated to Tier2+ (CvRequestsEndpoints.cs) —
 // a Free or Tier1 user filtering by "CV requested" will always, correctly,
@@ -244,37 +319,57 @@ function DocumentUploadNudge() {
   );
 }
 
-// Filters by the selected status, then — regardless of filter, since it's a
-// harmless no-op once everything shown already shares one status — sorts
-// not-yet-applied matches first. That ordering (not a hidden-by-default
-// filter) is what the founder actually asked for: "show first things the
-// user did not apply to first," not "hide what they've applied to."
+// Filters by the selected status, then sorts by status: undecided first
+// (the founder's original ask — "show first things the user did not apply
+// to"), then saved, in progress, closed, hidden. A stable sort, so the
+// backend's own fit-score order is kept within each group. `pinned` holds
+// matches the user just acted on, mapped to the sort rank they had before:
+// they stay visible under the current filter and in the same place (showing
+// their new state) instead of vanishing or jumping to the bottom mid-click —
+// e.g. marking one "Not interested" would otherwise drop it out of "All
+// open", or past the "Show more" button. Cleared when the filter changes.
 function filterAndSortMatches(
   matches: MatchResult[],
   statusFilter: StatusFilter,
   cvRequestsByOpportunity: Record<string, CvRequest>,
-  matchActivityByOpportunity: Record<string, MatchActivity>
+  matchActivityByOpportunity: Record<string, MatchActivity>,
+  pinned: ReadonlyMap<string, number> = new Map()
 ): MatchResult[] {
-  const filtered = matches.filter((match) => {
-    switch (statusFilter) {
-      case 'All':
-        return true;
-      case 'New':
-        return isNewMatch(match);
-      case 'Applied':
-        return Boolean(matchActivityByOpportunity[match.opportunityId]);
-      case 'CvRequested':
-        return Boolean(cvRequestsByOpportunity[match.opportunityId]);
-      case 'NoCvRequested':
-        return !cvRequestsByOpportunity[match.opportunityId];
-    }
-  });
+  return matches
+    .filter(
+      (match) =>
+        pinned.has(match.opportunityId) ||
+        matchesFilter(
+          match,
+          statusFilter,
+          matchActivityByOpportunity[match.opportunityId],
+          Boolean(cvRequestsByOpportunity[match.opportunityId])
+        )
+    )
+    .map((match, index) => ({ match, index }))
+    .sort((a, b) => {
+      const rank = (match: MatchResult) =>
+        pinned.get(match.opportunityId) ??
+        statusSortRank(matchActivityByOpportunity[match.opportunityId]?.status);
+      return rank(a.match) - rank(b.match) || a.index - b.index;
+    })
+    .map(({ match }) => match);
+}
 
-  // A stable partition, not a re-sort by any other key — preserves the
-  // backend's own fit-score ordering within each group.
-  const notApplied = filtered.filter((match) => !matchActivityByOpportunity[match.opportunityId]);
-  const applied = filtered.filter((match) => matchActivityByOpportunity[match.opportunityId]);
-  return [...notApplied, ...applied];
+function countForFilter(
+  matches: MatchResult[],
+  statusFilter: StatusFilter,
+  cvRequestsByOpportunity: Record<string, CvRequest>,
+  matchActivityByOpportunity: Record<string, MatchActivity>
+): number {
+  return matches.filter((match) =>
+    matchesFilter(
+      match,
+      statusFilter,
+      matchActivityByOpportunity[match.opportunityId],
+      Boolean(cvRequestsByOpportunity[match.opportunityId])
+    )
+  ).length;
 }
 
 // A user's own "applied"/"CV requested" history for an opportunity that has
@@ -289,7 +384,7 @@ interface ArchivedHistoryItem {
   title: string;
   provider: string;
   path: MatchResult['path'] | null;
-  appliedAt: string | null;
+  activity: MatchActivity | null;
   cvRequestStatus: CvRequestStatus | null;
 }
 
@@ -299,15 +394,16 @@ function buildArchivedHistory(
 ): ArchivedHistoryItem[] {
   const items = new Map<string, ArchivedHistoryItem>();
 
+  // Hidden (Not interested) matches aren't worth keeping as history here.
   matchActivity
-    .filter((activity) => activity.isArchived)
+    .filter((activity) => activity.isArchived && activity.status !== 'NotInterested')
     .forEach((activity) => {
       items.set(activity.opportunityId, {
         opportunityId: activity.opportunityId,
         title: activity.opportunityTitle,
         provider: activity.opportunityProvider,
         path: activity.opportunityPath,
-        appliedAt: activity.appliedAt,
+        activity,
         cvRequestStatus: null,
       });
     });
@@ -324,7 +420,7 @@ function buildArchivedHistory(
           title: request.opportunityTitle,
           provider: request.opportunityProvider,
           path: null,
-          appliedAt: null,
+          activity: null,
           cvRequestStatus: request.status,
         });
       }
@@ -350,9 +446,12 @@ function ArchivedHistoryCard({ item }: { item: ArchivedHistoryItem }) {
           No longer available
         </span>
       </div>
-      {(item.appliedAt || item.cvRequestStatus) && (
+      {(item.activity || item.cvRequestStatus) && (
         <p className="mt-3 text-xs text-slate-500">
-          {item.appliedAt && `You applied on ${formatFullDate(item.appliedAt)}.`}
+          {item.activity && `Your status: ${matchStatusLabel(item.activity.status, item.path)}.`}
+          {item.activity?.appliedAt &&
+            isAfterApplying(item.activity.status) &&
+            ` Applied on ${formatFullDate(item.activity.appliedAt)}.`}
           {item.cvRequestStatus && ` CV request status: ${item.cvRequestStatus}.`}
         </p>
       )}
@@ -376,7 +475,7 @@ function ArchivedHistorySection({ items }: { items: ArchivedHistoryItem[] }) {
         </p>
         <p className="mt-1 text-xs text-slate-500">
           These are no longer live from their original source, but your own activity on them
-          (applied / CV requested) is kept.
+          (status / CV requested) is kept.
         </p>
       </div>
       {items.map((item) => (
@@ -554,86 +653,6 @@ function CvRequestAction({
   );
 }
 
-// The "mark as applied" tracker — unlike CvRequestAction, available to every
-// tier (self-tracking isn't a paid feature) and not tied to having
-// requested a CV: most real applications (University, most Ausbildung)
-// don't need that help at all. Deliberately a single applied/not-applied
-// state with a timestamp, no multi-stage pipeline — research behind this
-// (dedicated job trackers like Teal/Huntr) found richer pipelines get
-// abandoned, and NOVIRA has no visibility into interview/offer outcomes
-// anyway, since those happen directly between the user and the employer.
-function MarkAppliedAction({
-  match,
-  activity,
-  onChanged,
-}: {
-  match: MatchResult;
-  activity: MatchActivity | undefined;
-  onChanged: (opportunityId: string, activity: MatchActivity | null) => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleMark = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await markMatchApplied(match.opportunityId);
-      onChanged(match.opportunityId, result);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to mark this as applied.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleUndo = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await unmarkMatchApplied(match.opportunityId);
-      onChanged(match.opportunityId, null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to undo that.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (activity) {
-    return (
-      <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4">
-        <p className="text-xs font-semibold text-emerald-700">
-          ✓ Applied on {formatFullDate(activity.appliedAt)}
-        </p>
-        <button
-          type="button"
-          onClick={handleUndo}
-          disabled={busy}
-          className="text-xs text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline disabled:cursor-not-allowed"
-        >
-          Undo
-        </button>
-        {error && <p className="text-xs text-red-600">{error}</p>}
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-4 border-t border-slate-100 pt-4">
-      <button
-        type="button"
-        onClick={handleMark}
-        disabled={busy}
-        className="rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {busy ? 'Saving…' : '✓ Mark as applied'}
-      </button>
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-    </div>
-  );
-}
-
 function MatchCard({
   match,
   effectiveTier,
@@ -729,7 +748,12 @@ function MatchCard({
         existingRequest={cvRequest}
         onRequested={onCvRequested}
       />
-      <MarkAppliedAction match={match} activity={matchActivity} onChanged={onMatchActivityChanged} />
+      <MatchStatusAction
+        opportunityId={match.opportunityId}
+        path={match.path}
+        activity={matchActivity}
+        onChanged={onMatchActivityChanged}
+      />
     </div>
   );
 }
@@ -746,6 +770,49 @@ function MatchCard({
 // this on `statusFilter` changes) — switching paths already remounts this
 // component entirely via the `activeTab === ...` branches it's called from.
 const MATCHES_PER_BATCH = 8;
+
+// Under the default "All open" view: says how many matches the user hid or
+// closed, with a one-tap way back to them (Match-Activity-Study.md §9,
+// decision 2 — hidden matches never come back on their own, but they're
+// never out of reach either).
+function OutOfViewNote({
+  statusFilter,
+  hiddenCount,
+  closedCount,
+  onShow,
+}: {
+  statusFilter: StatusFilter;
+  hiddenCount: number;
+  closedCount: number;
+  onShow: (filter: StatusFilter) => void;
+}) {
+  if (statusFilter !== 'Open' || (hiddenCount === 0 && closedCount === 0)) {
+    return null;
+  }
+
+  const linkClass = 'font-semibold text-slate-600 underline underline-offset-2 hover:text-slate-900';
+  return (
+    <p className="mt-4 text-center text-xs text-slate-500">
+      {hiddenCount > 0 && (
+        <>
+          {hiddenCount} hidden{' '}
+          <button type="button" onClick={() => onShow('Hidden')} className={linkClass}>
+            Show
+          </button>
+        </>
+      )}
+      {hiddenCount > 0 && closedCount > 0 && ' · '}
+      {closedCount > 0 && (
+        <>
+          {closedCount} closed{' '}
+          <button type="button" onClick={() => onShow('Everything')} className={linkClass}>
+            Show all
+          </button>
+        </>
+      )}
+    </p>
+  );
+}
 
 function MatchSection({
   matches,
@@ -907,7 +974,14 @@ function MatchesInfoButton() {
 
 function MatchesPageContent() {
   const [state, setState] = useState<PageState>({ status: 'loading' });
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
+  const [statusFilter, setStatusFilterState] = useState<StatusFilter>('Open');
+  // Matches acted on since the filter last changed — kept visible so a card
+  // doesn't vanish the moment its status leaves the current filter.
+  const [pinned, setPinned] = useState<ReadonlyMap<string, number>>(new Map());
+  const setStatusFilter = (next: StatusFilter) => {
+    setStatusFilterState(next);
+    setPinned(new Map());
+  };
   const searchParams = useSearchParams();
   const activeTab = (searchParams.get('section') as MatchTab | null) ?? 'Ausbildung';
 
@@ -998,6 +1072,11 @@ function MatchesPageContent() {
   };
 
   const handleMatchActivityChanged = (opportunityId: string, activity: MatchActivity | null) => {
+    setPinned((current) => {
+      if (current.has(opportunityId) || state.status !== 'loaded') return current;
+      const previous = state.matchActivity.find((a) => a.opportunityId === opportunityId)?.status;
+      return new Map(current).set(opportunityId, statusSortRank(previous));
+    });
     setState((current) => {
       if (current.status !== 'loaded') return current;
       const withoutExisting = current.matchActivity.filter((a) => a.opportunityId !== opportunityId);
@@ -1017,6 +1096,9 @@ function MatchesPageContent() {
     state.status === 'loaded'
       ? Object.fromEntries(state.matchActivity.map((activity) => [activity.opportunityId, activity]))
       : {};
+
+  const activeTabMatches: MatchResult[] =
+    state.status === 'loaded' ? state.matches.filter((match) => match.path === activeTab) : [];
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
@@ -1232,60 +1314,66 @@ function MatchesPageContent() {
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                    className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                    className="max-w-[13rem] rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
                   >
-                    {(Object.keys(STATUS_FILTER_LABELS) as StatusFilter[]).map((option) => (
-                      <option key={option} value={option}>
-                        {STATUS_FILTER_LABELS[option]}
-                      </option>
-                    ))}
+                    {STATUS_FILTER_GROUPS.map((group) => {
+                      const options = group.options.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label} (
+                          {countForFilter(
+                            activeTabMatches,
+                            option.value,
+                            cvRequestsByOpportunity,
+                            matchActivityByOpportunity
+                          )}
+                          )
+                        </option>
+                      ));
+                      return group.label ? (
+                        <optgroup key={group.label} label={group.label}>
+                          {options}
+                        </optgroup>
+                      ) : (
+                        options
+                      );
+                    })}
                   </select>
                 </label>
               </div>
 
               <div className="mt-6">
-                {activeTab === 'Ausbildung' && (
-                  <MatchSection
-                    key={statusFilter}
-                    matches={filterAndSortMatches(
-                      state.matches.filter((match) => match.path === 'Ausbildung'),
-                      statusFilter,
-                      cvRequestsByOpportunity,
-                      matchActivityByOpportunity
-                    )}
-                    emptyMessage={
-                      statusFilter === 'CvRequested' && !canRequestCv(state.effectiveTier)
-                        ? cvRequestedEmptyMessage()
-                        : 'No matching Ausbildung opportunities yet — check back soon as more real opportunities are added.'
-                    }
-                    effectiveTier={state.effectiveTier}
-                    cvRequestsByOpportunity={cvRequestsByOpportunity}
-                    onCvRequested={handleCvRequested}
-                    matchActivityByOpportunity={matchActivityByOpportunity}
-                    onMatchActivityChanged={handleMatchActivityChanged}
-                  />
-                )}
-                {activeTab === 'University' && (
-                  <MatchSection
-                    key={statusFilter}
-                    matches={filterAndSortMatches(
-                      state.matches.filter((match) => match.path === 'University'),
-                      statusFilter,
-                      cvRequestsByOpportunity,
-                      matchActivityByOpportunity
-                    )}
-                    emptyMessage={
-                      statusFilter === 'CvRequested' && !canRequestCv(state.effectiveTier)
-                        ? cvRequestedEmptyMessage()
-                        : 'No matching university opportunities yet — check back soon as more real opportunities are added.'
-                    }
-                    effectiveTier={state.effectiveTier}
-                    cvRequestsByOpportunity={cvRequestsByOpportunity}
-                    onCvRequested={handleCvRequested}
-                    matchActivityByOpportunity={matchActivityByOpportunity}
-                    onMatchActivityChanged={handleMatchActivityChanged}
-                  />
-                )}
+                <MatchSection
+                  key={`${activeTab}-${statusFilter}`}
+                  matches={filterAndSortMatches(
+                    activeTabMatches,
+                    statusFilter,
+                    cvRequestsByOpportunity,
+                    matchActivityByOpportunity,
+                    pinned
+                  )}
+                  emptyMessage={
+                    statusFilter === 'CvRequested' && !canRequestCv(state.effectiveTier)
+                      ? cvRequestedEmptyMessage()
+                      : statusFilter === 'Open'
+                        ? `No open ${activeTab === 'University' ? 'university' : 'Ausbildung'} matches right now — check back soon as more real opportunities are added.`
+                        : 'Nothing here yet.'
+                  }
+                  effectiveTier={state.effectiveTier}
+                  cvRequestsByOpportunity={cvRequestsByOpportunity}
+                  onCvRequested={handleCvRequested}
+                  matchActivityByOpportunity={matchActivityByOpportunity}
+                  onMatchActivityChanged={handleMatchActivityChanged}
+                />
+                <OutOfViewNote
+                  statusFilter={statusFilter}
+                  hiddenCount={countForFilter(activeTabMatches, 'Hidden', cvRequestsByOpportunity, matchActivityByOpportunity)}
+                  closedCount={
+                    countForFilter(activeTabMatches, 'Everything', cvRequestsByOpportunity, matchActivityByOpportunity) -
+                    countForFilter(activeTabMatches, 'Open', cvRequestsByOpportunity, matchActivityByOpportunity) -
+                    countForFilter(activeTabMatches, 'Hidden', cvRequestsByOpportunity, matchActivityByOpportunity)
+                  }
+                  onShow={setStatusFilter}
+                />
               </div>
 
               {/* Not tab-filtered — this is history, not a ranked result

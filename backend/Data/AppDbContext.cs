@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CvRequest> CvRequests => Set<CvRequest>();
     public DbSet<CvReferenceSettings> CvReferenceSettings => Set<CvReferenceSettings>();
     public DbSet<MatchActivity> MatchActivities => Set<MatchActivity>();
+    public DbSet<MatchEvent> MatchEvents => Set<MatchEvent>();
     public DbSet<AccountDeletionToken> AccountDeletionTokens => Set<AccountDeletionToken>();
     public DbSet<AccountDeletionLog> AccountDeletionLogs => Set<AccountDeletionLog>();
     public DbSet<Tier3Case> Tier3Cases => Set<Tier3Case>();
@@ -112,6 +113,28 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             // endpoint for Opportunity today, but this shouldn't silently
             // vanish as a side effect of something else.
             entity.HasOne<Opportunity>().WithMany().HasForeignKey(a => a.OpportunityId).OnDelete(DeleteBehavior.Restrict);
+            // Existing rows (all "I applied" markers) are backfilled to Applied
+            // by the AddMatchStatusAndEvents migration, not by an EF default:
+            // a HasDefaultValue here would make EF skip writing Saved (the CLR
+            // default, 0) on insert and silently store Applied instead.
+            entity.Property(a => a.Status).HasConversion<string>().HasMaxLength(32);
+            entity.Property(a => a.Reason).HasMaxLength(32);
+            entity.Property(a => a.ReasonNote).HasMaxLength(200);
+        });
+
+        // Append-only history (MatchActivity.cs). Cascade with the user, so
+        // account deletion removes it; Restrict on Opportunity, same as above.
+        modelBuilder.Entity<MatchEvent>(entity =>
+        {
+            entity.HasIndex(e => new { e.UserId, e.OccurredAt });
+            entity.HasIndex(e => e.OpportunityId);
+            entity.HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Opportunity>().WithMany().HasForeignKey(e => e.OpportunityId).OnDelete(DeleteBehavior.Restrict);
+            entity.Property(e => e.FromStatus).HasConversion<string>().HasMaxLength(32);
+            entity.Property(e => e.ToStatus).HasConversion<string>().HasMaxLength(32);
+            entity.Property(e => e.Reason).HasMaxLength(32);
+            entity.Property(e => e.ReasonNote).HasMaxLength(200);
+            entity.Property(e => e.FitLabel).HasMaxLength(32);
         });
 
         modelBuilder.Entity<AccountDeletionToken>(entity =>

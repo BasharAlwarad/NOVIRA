@@ -12,7 +12,8 @@ import {
   reviewDocument,
   sendMessageToUser,
 } from '@/lib/api/admin-users';
-import type { AdminAppliedMatch, AdminDocument, AdminPurchase, AdminUserDetail, ReviewDocumentRequest } from '@/lib/contracts/admin-users';
+import type { AdminMatchActivity, AdminDocument, AdminPurchase, AdminUserDetail, ReviewDocumentRequest } from '@/lib/contracts/admin-users';
+import { matchStatusLabel, reasonLabel } from '@/lib/match-status';
 import type { IntakeProfile, IntakeStatus } from '@/lib/contracts/intake';
 import { CompactMessageThread } from '@/components/admin/admin-message-thread';
 import { useAdminKey } from '@/hooks/useAdminKey';
@@ -642,31 +643,36 @@ function IntakeSection({ intake }: { intake: IntakeProfile | null }) {
   );
 }
 
-// The "mark as applied" tracker's founder-facing side (built 2026-10-02) —
-// the first real signal of which matches actually turn into action, not
-// just which ones were computed as a fit. Self-reported by the user, same
-// "not yet verified" discipline as everything else on this page — this is a
-// claim the user made, not confirmed application proof.
-function AppliedMatchesSection({ appliedMatches }: { appliedMatches: AdminAppliedMatch[] }) {
+// The match tracker's founder-facing side (built 2026-10-02 as "applied
+// matches", widened 2026-12-04 to every status — Match-Activity-Study.md).
+// Self-reported by the user, same "not yet verified" discipline as
+// everything else on this page — these are claims the user made, not proof.
+function MatchActivitySection({ matchActivity }: { matchActivity: AdminMatchActivity[] }) {
   return (
     <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5">
-      <h2 className="text-sm font-semibold text-slate-900">Applied matches</h2>
+      <h2 className="text-sm font-semibold text-slate-900">Match activity</h2>
       <p className="mt-1 text-xs text-slate-500">
-        Matches this user has self-marked as applied to.
+        What this user has marked on their matches (self-reported), most recent first.
       </p>
 
-      {appliedMatches.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-500">No matches marked as applied yet.</p>
+      {matchActivity.length === 0 ? (
+        <p className="mt-3 text-sm text-slate-500">No match activity yet.</p>
       ) : (
         <ul className="mt-3 space-y-2">
-          {appliedMatches.map((match) => (
-            <li key={match.opportunityId} className="rounded-2xl bg-slate-50 p-3 text-xs">
-              <p className="font-semibold text-slate-800">{match.opportunityTitle}</p>
-              <p className="mt-0.5 text-slate-500">
-                {match.opportunityProvider} · Applied {formatDateTime(match.appliedAt)}
-              </p>
-            </li>
-          ))}
+          {matchActivity.map((match) => {
+            const why = reasonLabel(match.status, match.reason);
+            return (
+              <li key={match.opportunityId} className="rounded-2xl bg-slate-50 p-3 text-xs">
+                <p className="font-semibold text-slate-800">{match.opportunityTitle}</p>
+                <p className="mt-0.5 text-slate-500">
+                  {match.opportunityProvider} · {matchStatusLabel(match.status, null)}
+                  {why && ` (${why}${match.reasonNote ? `: ${match.reasonNote}` : ''})`} ·{' '}
+                  {formatDateTime(match.statusChangedAt)}
+                  {match.appliedAt && match.status !== 'Applied' && ` · applied ${formatDateTime(match.appliedAt)}`}
+                </p>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
@@ -1182,7 +1188,7 @@ export default function AdminUserProfilePage() {
         {tab === 'cv' && (
           <>
             <IntakeSection intake={user.intake} />
-            <AppliedMatchesSection appliedMatches={user.appliedMatches} />
+            <MatchActivitySection matchActivity={user.matchActivity} />
           </>
         )}
 

@@ -1,35 +1,41 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Novira.Backend.Data;
 using Novira.Backend.Models;
+using Novira.Backend.Services;
 
 namespace Novira.Backend.Endpoints;
 
 public record MatchActivityResponse(
     Guid OpportunityId,
-    DateTime AppliedAt,
+    MatchStatus Status,
+    string? Reason,
+    string? ReasonNote,
+    DateTime? AppliedAt,
+    DateTime StatusChangedAt,
     // Snapshotted display data — see MatchActivity.cs's own comment for why
     // this doesn't depend on /matches still returning the opportunity.
     string OpportunityTitle,
     string OpportunityProvider,
     OpportunityPath OpportunityPath,
     // The one field that's NOT from the snapshot — archiving can happen
-    // *after* a user applied, so this needs a live check against the
-    // opportunity's current status, not a frozen-at-apply-time value.
+    // *after* a user acted, so this needs a live check against the
+    // opportunity's current status, not a frozen-at-mark-time value.
     bool IsArchived);
 
-// The "mark as applied" tracker (Architecture.md's "Tier 2 services" — the
-// last remaining piece of the original CV-request flow). Deliberately the
-// simplest version that survives real use, per the research behind it:
-// dedicated job-tracker tools (Teal, Huntr) found that more than a handful
-// of pipeline stages gets abandoned, and a bare "Applied" with no next-step
-// state is still more honest than NOVIRA could make a richer one — this app
-// has no visibility into interview/offer outcomes, which all happen
-// directly between the user and the employer. So: one boolean-ish state
-// (applied or not) with a timestamp, no stages, no notes field yet.
-// Session-authenticated like /matches itself, not tier-gated — self-
-// tracking isn't a paid feature, same reasoning as the un-gated intake form.
+public record SetMatchStatusRequest(MatchStatus Status, string? Reason, string? ReasonNote);
+
+// The match tracker (Match-Activity-Study.md §3/§4, step 1 of its build
+// order). A user sets one self-reported status per match — Saved, Not
+// interested (+ optional reason), Applied, Interview, or a closed outcome
+// (+ optional rejection reason) — and every change is also appended to
+// MatchEvent with a snapshot of why the match was shown. Session-
+// authenticated like /matches itself, not tier-gated — self-tracking isn't
+// a paid feature, same reasoning as the un-gated intake form.
 public static class MatchActivityEndpoints
 {
+    private const int MaxReasonNoteLength = 200;
+
     public static void MapMatchActivityEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/").AddEndpointFilter<SessionAuthFilter>();
@@ -52,20 +58,18 @@ public static class MatchActivityEndpoints
             return Results.Ok(activity.Select(a => ToResponse(a, archivedIds.Contains(a.OpportunityId))));
         });
 
-        // Create-or-return-existing, not an error on a repeat call — a
-        // double-click or a retried request should be a no-op, not a 409.
-        group.MapPost("/matches/{opportunityId:guid}/applied", async (
-            Guid opportunityId, HttpContext httpContext, AppDbContext db) =>
+        // Set (create or change) the status. Setting the same status and
+        // reason again is a no-op, not a new event — a double-click or a
+        // retried request shouldn't pollute the history.
+        group.MapPut("/matches/{opportunityId:guid}/status", async (
+            Guid opportunityId, SetMatchStatusRequest request, HttpContext httpContext, AppDbContext db) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
 
-            var existing = await db.MatchActivities
-                .FirstOrDefaultAsync(a => a.UserId == user.Id && a.OpportunityId == opportunityId);
-            if (existing is not null)
+            var (reason, reasonNote, error) = ValidateReason(request);
+            if (error is not null)
             {
-                var isArchived = await db.Opportunities
-                    .AnyAsync(o => o.Id == opportunityId && o.Status == OpportunityStatus.Archived);
-                return Results.Ok(ToResponse(existing, isArchived));
+                return Results.BadRequest(new { message = error });
             }
 
             var opportunity = await db.Opportunities.FindAsync(opportunityId);
@@ -74,38 +78,181 @@ public static class MatchActivityEndpoints
                 return Results.NotFound();
             }
 
-            var activity = new MatchActivity
+            var existing = await db.MatchActivities
+                .FirstOrDefaultAsync(a => a.UserId == user.Id && a.OpportunityId == opportunityId);
+            var isArchived = opportunity.Status == OpportunityStatus.Archived;
+
+            if (existing is not null && existing.Status == request.Status
+                && existing.Reason == reason && existing.ReasonNote == reasonNote)
+            {
+                return Results.Ok(ToResponse(existing, isArchived));
+            }
+
+            var now = DateTime.UtcNow;
+            var previousStatus = existing?.Status;
+            var activity = existing ?? new MatchActivity
             {
                 UserId = user.Id,
                 OpportunityId = opportunityId,
                 OpportunityTitle = opportunity.Title,
                 OpportunityProvider = opportunity.Provider,
                 OpportunityPath = opportunity.Path,
+                CreatedAt = now,
             };
-            db.MatchActivities.Add(activity);
-            await db.SaveChangesAsync();
 
-            return Results.Ok(ToResponse(activity, opportunity.Status == OpportunityStatus.Archived));
+            activity.Status = request.Status;
+            activity.Reason = reason;
+            activity.ReasonNote = reasonNote;
+            activity.StatusChangedAt = now;
+            // Anything from Applied onwards implies they applied; keep the
+            // first date if they already had one. Going back to Saved/Not
+            // interested (e.g. "Applied" was a mis-tap) clears it.
+            activity.AppliedAt = MatchStatusReasons.IsAfterApplying(request.Status)
+                ? activity.AppliedAt ?? now
+                : null;
+
+            if (existing is null)
+            {
+                db.MatchActivities.Add(activity);
+            }
+
+            db.MatchEvents.Add(BuildEvent(user, opportunity, previousStatus, request.Status, reason, reasonNote, now));
+
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateException) when (existing is null)
+            {
+                // Two first-time requests raced on the unique (UserId,
+                // OpportunityId) index — the other one won; return its state.
+                db.ChangeTracker.Clear();
+                var winner = await db.MatchActivities
+                    .FirstAsync(a => a.UserId == user.Id && a.OpportunityId == opportunityId);
+                return Results.Ok(ToResponse(winner, isArchived));
+            }
+
+            return Results.Ok(ToResponse(activity, isArchived));
         });
 
-        group.MapDelete("/matches/{opportunityId:guid}/applied", async (
+        // Clear the status ("undo"). The current-state row goes, so the match
+        // is "not decided yet" again, but the clear is still recorded in the
+        // history. A no-op 200 if there was nothing to clear.
+        group.MapDelete("/matches/{opportunityId:guid}/status", async (
             Guid opportunityId, HttpContext httpContext, AppDbContext db) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
 
             var existing = await db.MatchActivities
                 .FirstOrDefaultAsync(a => a.UserId == user.Id && a.OpportunityId == opportunityId);
-            if (existing is not null)
+            if (existing is null)
             {
-                db.MatchActivities.Remove(existing);
-                await db.SaveChangesAsync();
+                return Results.Ok(new { cleared = false });
             }
 
-            return Results.Ok(new { removed = true });
+            var opportunity = await db.Opportunities.FindAsync(opportunityId);
+            db.MatchActivities.Remove(existing);
+            if (opportunity is not null)
+            {
+                db.MatchEvents.Add(BuildEvent(user, opportunity, existing.Status, null, null, null, DateTime.UtcNow));
+            }
+            await db.SaveChangesAsync();
+
+            return Results.Ok(new { cleared = true });
         });
     }
 
+    // A reason is only accepted for NotInterested/Rejected and must be one of
+    // the fixed keys; a note only with "Other". Anything else is dropped or
+    // rejected rather than stored, keeping the data analysable and minimal.
+    private static (string? Reason, string? ReasonNote, string? Error) ValidateReason(SetMatchStatusRequest request)
+    {
+        if (!Enum.IsDefined(request.Status))
+        {
+            return (null, null, "Unknown status.");
+        }
+
+        var allowed = MatchStatusReasons.For(request.Status);
+        var reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
+
+        if (reason is null)
+        {
+            return (null, null, null);
+        }
+        if (allowed is null)
+        {
+            return (null, null, "This status doesn't take a reason.");
+        }
+        if (!allowed.Contains(reason))
+        {
+            return (null, null, "Unknown reason.");
+        }
+
+        if (reason != MatchStatusReasons.Other)
+        {
+            return (reason, null, null);
+        }
+
+        var note = string.IsNullOrWhiteSpace(request.ReasonNote) ? null : request.ReasonNote.Trim();
+        if (note is not null && note.Length > MaxReasonNoteLength)
+        {
+            return (null, null, $"Please keep the note under {MaxReasonNoteLength} characters.");
+        }
+        return (reason, note, null);
+    }
+
+    private static readonly JsonSerializerOptions SnapshotJson = new()
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+    };
+
+    // Re-runs the (pure, DB-free) matcher for just this one opportunity so
+    // the event records the fit as the user saw it at that moment, plus the
+    // profile values matching uses. Archived or no-longer-matching
+    // opportunities simply get no fit label.
+    private static MatchEvent BuildEvent(
+        User user, Opportunity opportunity, MatchStatus? from, MatchStatus? to,
+        string? reason, string? reasonNote, DateTime now)
+    {
+        var match = opportunity.Status == OpportunityStatus.Approved
+            ? MatchingService.Match(user, [opportunity]).FirstOrDefault()
+            : null;
+
+        var profile = new
+        {
+            user.OccupationField,
+            user.VerifiedOccupationField,
+            user.DesiredPath,
+            user.HighestEducation,
+            user.VerifiedHighestEducation,
+            user.GermanLevel,
+            user.VerifiedGermanLevel,
+            user.EnglishLevel,
+            user.VerifiedEnglishLevel,
+            user.LanguageCertificate,
+            user.VerifiedHasCertifiedLanguageProof,
+            user.FinancialSituation,
+            user.StartTimeline,
+            user.RegionFlexibility,
+        };
+
+        return new MatchEvent
+        {
+            UserId = user.Id,
+            OpportunityId = opportunity.Id,
+            FromStatus = from,
+            ToStatus = to,
+            Reason = reason,
+            ReasonNote = reasonNote,
+            OccurredAt = now,
+            FitLabel = match?.FitLabel,
+            FitFactorsJson = match is null ? null : JsonSerializer.Serialize(match.Factors, SnapshotJson),
+            ProfileSnapshotJson = JsonSerializer.Serialize(profile, SnapshotJson),
+        };
+    }
+
     private static MatchActivityResponse ToResponse(MatchActivity activity, bool isArchived) =>
-        new(activity.OpportunityId, activity.AppliedAt,
+        new(activity.OpportunityId, activity.Status, activity.Reason, activity.ReasonNote,
+            activity.AppliedAt, activity.StatusChangedAt,
             activity.OpportunityTitle, activity.OpportunityProvider, activity.OpportunityPath, isArchived);
 }
