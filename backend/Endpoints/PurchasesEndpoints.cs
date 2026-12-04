@@ -9,7 +9,11 @@ namespace Novira.Backend.Endpoints;
 
 public record VerifySessionRequest(string Tier, string SessionId);
 
-public record VerifySessionResponse(string EffectiveTier, bool AlreadyProcessed);
+// AccessUntil: when the current tier's paid period ends (the Gold
+// monthly fee's next due date for Tier3); null for grandfathered
+// never-expiring access. Renewed: this payment stacked a month onto a
+// still-running one. Both feed the "Payment confirmed" line on /account.
+public record VerifySessionResponse(string EffectiveTier, bool AlreadyProcessed, DateTime? AccessUntil = null, bool Renewed = false);
 
 // Verifies a completed Stripe Checkout Session server-side and, if it
 // checks out, records a Purchase — the MVP alternative to a full webhook
@@ -99,7 +103,7 @@ public static class PurchasesEndpoints
                     "possible duplicate charge needing a refund.",
                     user.Id, currentEffectiveTier, request.SessionId, tier);
 
-                return Results.Ok(new VerifySessionResponse(currentEffectiveTier.ToString(), AlreadyProcessed: true));
+                return Results.Ok(await BuildResponseAsync(db, user.Id, alreadyProcessed: true));
             }
 
             var session = await stripeClient.GetSessionAsync(request.SessionId);
@@ -296,14 +300,18 @@ public static class PurchasesEndpoints
                 await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, welcome);
             }
 
-            return Results.Ok(await BuildResponseAsync(db, user.Id, alreadyProcessed: false));
+            return Results.Ok(await BuildResponseAsync(db, user.Id, alreadyProcessed: false, renewed: isEarlyRenewal));
         });
     }
 
-    private static async Task<VerifySessionResponse> BuildResponseAsync(AppDbContext db, Guid userId, bool alreadyProcessed)
+    private static async Task<VerifySessionResponse> BuildResponseAsync(
+        AppDbContext db, Guid userId, bool alreadyProcessed, bool renewed = false)
     {
         var purchases = await db.Purchases.Where(p => p.UserId == userId).ToListAsync();
-        return new VerifySessionResponse(EffectiveTierCalculator.Compute(purchases).ToString(), alreadyProcessed);
+        var effectiveTier = EffectiveTierCalculator.Compute(purchases);
+        return new VerifySessionResponse(
+            effectiveTier.ToString(), alreadyProcessed,
+            EffectiveTierCalculator.ComputeExpiresAt(purchases, effectiveTier), renewed);
     }
 
     // The end of the latest still-running, dated month at this tier — null

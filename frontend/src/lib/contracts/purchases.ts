@@ -12,4 +12,9 @@ export interface VerifySessionRequest {
 export interface VerifySessionResponse {
   effectiveTier: EffectiveTier;
   alreadyProcessed: boolean;
+  // When the current tier's paid period ends (Gold: next monthly fee due);
+  // null for grandfathered never-expiring access.
+  accessUntil: string | null;
+  // This payment stacked a month onto a still-running one.
+  renewed: boolean;
 }

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { verifyCheckoutSession } from '@/lib/api/purchases';
 import { verifySuccessFeeSession } from '@/lib/api/tier3';
 import type { EffectiveTier } from '@/lib/contracts/account';
-import type { PurchaseTier } from '@/lib/contracts/purchases';
+import type { PurchaseTier, VerifySessionResponse } from '@/lib/contracts/purchases';
 import { EditableProfileSection } from '@/components/editable-profile-section';
 import { AccountShell } from '@/components/account/account-shell';
 import { useAccount } from '@/hooks/useAccount';
@@ -35,14 +35,33 @@ function NoProfileBanner() {
   );
 }
 
-// Plain-text labels for toast/confirmation copy (e.g. "Payment confirmed —
-// you're on Tier 2 — Application support.").
-const TIER_LABELS: Record<EffectiveTier, string> = {
+// The "Payment confirmed" line shown after a Stripe redirect back here —
+// names the plan the way the rest of the app does (Bronze/Silver/Gold) and
+// says until when it's paid for (Gold: when the next monthly fee is due).
+const PLAN_NAMES: Record<EffectiveTier, string> = {
   Free: 'Free',
-  Tier1: 'Tier 1 — Unlock all matches',
-  Tier2: 'Tier 2 — Application support',
-  Tier3: 'Tier 3 — Full service',
+  Tier1: 'Bronze',
+  Tier2: 'Silver',
+  Tier3: 'Gold',
 };
+
+function checkoutConfirmation(result: VerifySessionResponse): string {
+  const plan = PLAN_NAMES[result.effectiveTier];
+  const until = result.accessUntil
+    ? new Date(result.accessUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    : null;
+  const isGold = result.effectiveTier === 'Tier3';
+  // e.g. "active until 4 January 2027" / Gold: "next monthly fee is due on …"
+  const status = !until
+    ? 'is active'
+    : isGold
+      ? `is active — your next monthly fee is due on ${until}`
+      : `is active until ${until}`;
+
+  if (result.alreadyProcessed) return `This payment has already been confirmed. Your ${plan} plan ${status}.`;
+  if (result.renewed) return `Payment confirmed — your ${plan} plan has been renewed and ${status.replace(/^is /, 'is now ')}.`;
+  return `Payment confirmed — welcome to ${plan}. Your plan ${status}.`;
+}
 
 // The Profile tab — /account itself. Split from one long page into four
 // routes on 2026-12-03 (Profile, /account/documents, /account/messages,
@@ -100,14 +119,15 @@ export default function AccountPage() {
     router.replace('/account');
 
     verifyCheckoutSession({ tier, sessionId })
-      .then((result) => {
+      // Refresh the account first, then show the confirmation, so the
+      // message never sits next to the old tier ("Plan · Free") for the
+      // second the refresh takes.
+      .then(async (result) => {
+        await reload();
         setCheckoutMessage({
-          text: result.alreadyProcessed
-            ? `Payment already confirmed — you're on ${TIER_LABELS[result.effectiveTier]}.`
-            : `Payment confirmed — you're on ${TIER_LABELS[result.effectiveTier]}.`,
+          text: checkoutConfirmation(result),
           isError: false,
         });
-        return reload();
       })
       .catch((err) => {
         setCheckoutMessage({
