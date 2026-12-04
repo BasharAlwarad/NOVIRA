@@ -34,7 +34,10 @@ public record MatchesResponse(
     List<MatchResult> Matches,
     int BlurredCount,
     List<StateCount> StateBreakdown,
-    List<PathCount> PathBreakdown);
+    List<PathCount> PathBreakdown,
+    // Which path tab /matches opens on when the URL doesn't name one —
+    // see DefaultSection.
+    string DefaultSection);
 
 // A per-state count of the user's FULL match list (before any blur
 // truncation) — safe to send in full even to a Free-tier user, since it's
@@ -160,14 +163,37 @@ public static class MatchingEndpoints
                 await RecordShownAsync(db, user.Id, visible, loggerFactory);
                 return Results.Ok(new MatchesResponse(
                     effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
-                    visible, blurredCount, stateBreakdown, pathBreakdown));
+                    visible, blurredCount, stateBreakdown, pathBreakdown, DefaultSection(user.DesiredPath, pathBreakdown)));
             }
 
             await RecordShownAsync(db, user.Id, matches, loggerFactory);
             return Results.Ok(new MatchesResponse(
                 effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
-                matches, 0, stateBreakdown, pathBreakdown));
+                matches, 0, stateBreakdown, pathBreakdown, DefaultSection(user.DesiredPath, pathBreakdown)));
         });
+    }
+
+    // Opens the tab for the path the user said they want (University or
+    // Ausbildung) — until 2026-12-04 /matches always opened on Ausbildung
+    // and the desired path wasn't used anywhere in matching
+    // (Match-Activity-Study.md step 7's "Not my path" finding). Never lands
+    // on an empty tab: if the desired path has no matches, or the user picked
+    // Employment/Unsure, it opens Ausbildung, or University when only that
+    // has matches. Uses the full counts, so it's the same for Free users.
+    private static string DefaultSection(DesiredPath? desired, List<PathCount> paths)
+    {
+        int Count(string path) => paths.FirstOrDefault(p => p.Path == path)?.Count ?? 0;
+        var preferred = desired switch
+        {
+            DesiredPath.University => "University",
+            DesiredPath.Ausbildung => "Ausbildung",
+            _ => null,
+        };
+        if (preferred is not null && Count(preferred) > 0)
+        {
+            return preferred;
+        }
+        return Count("Ausbildung") == 0 && Count("University") > 0 ? "University" : "Ausbildung";
     }
 
     // Records "first shown" for the matches actually returned (never the

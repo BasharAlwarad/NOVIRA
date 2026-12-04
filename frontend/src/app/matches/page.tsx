@@ -44,6 +44,7 @@ type PageState =
       hasProfile: boolean;
       stateBreakdown: StateCount[];
       pathBreakdown: PathCount[];
+      defaultSection: MatchTab;
       cvRequests: CvRequest[];
       matchActivity: MatchActivity[];
     };
@@ -894,16 +895,19 @@ const MATCH_TABS: MatchTab[] = ['Ausbildung', 'University'];
 // instead. Backed by a `?section=` URL search param, not local state, so a
 // link straight to e.g. "University matches" is bookmarkable/shareable —
 // same pattern as the admin opportunities page's own status filter tabs.
-function SectionTabs({ counts }: { counts: Record<MatchTab, number> }) {
+// Without ?section= the page opens on `defaultTab` — the user's desired
+// path when it has matches (backend MatchingEndpoints.DefaultSection) — so
+// every tab link names its section explicitly.
+function SectionTabs({ counts, defaultTab }: { counts: Record<MatchTab, number>; defaultTab: MatchTab }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const activeTab = (searchParams.get('section') as MatchTab | null) ?? 'Ausbildung';
+  const activeTab = (searchParams.get('section') as MatchTab | null) ?? defaultTab;
 
   return (
     <div className="flex gap-2">
       {MATCH_TABS.map((tab) => {
         const active = tab === activeTab;
-        const href = tab === 'Ausbildung' ? pathname : `${pathname}?section=${tab}`;
+        const href = `${pathname}?section=${tab}`;
         return (
           <Link
             key={tab}
@@ -1005,7 +1009,9 @@ function MatchesPageContent() {
     setPinned(new Map());
   };
   const searchParams = useSearchParams();
-  const activeTab = (searchParams.get('section') as MatchTab | null) ?? 'Ausbildung';
+  const activeTab =
+    (searchParams.get('section') as MatchTab | null) ??
+    (state.status === 'loaded' ? state.defaultSection : 'Ausbildung');
 
   useEffect(() => {
     let cancelled = false;
@@ -1045,6 +1051,7 @@ function MatchesPageContent() {
             hasProfile: user?.hasProfile ?? false,
             stateBreakdown: matchesResponse.stateBreakdown,
             pathBreakdown: matchesResponse.pathBreakdown,
+            defaultSection: matchesResponse.defaultSection,
             cvRequests: [],
             matchActivity: [],
           });
@@ -1242,6 +1249,7 @@ function MatchesPageContent() {
 
                   <div className="mt-6">
                     <SectionTabs
+                    defaultTab={state.defaultSection}
                       counts={{
                         Ausbildung: state.pathBreakdown.find((p) => p.path === 'Ausbildung')?.count ?? 0,
                         University: state.pathBreakdown.find((p) => p.path === 'University')?.count ?? 0,
@@ -1342,6 +1350,7 @@ function MatchesPageContent() {
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <SectionTabs
+                    defaultTab={state.defaultSection}
                   counts={{
                     Ausbildung: state.matches.filter((match) => match.path === 'Ausbildung').length,
                     University: state.matches.filter((match) => match.path === 'University').length,

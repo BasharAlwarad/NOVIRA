@@ -72,4 +72,7 @@ export interface MatchesResponse {
   blurredCount: number;
   stateBreakdown: StateCount[];
   pathBreakdown: PathCount[];
+  // The path tab to open when the URL has no ?section= — the user's
+  // desired path if it has matches (backend MatchingEndpoints.DefaultSection).
+  defaultSection: OpportunityPath;
 }
