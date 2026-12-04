@@ -81,6 +81,107 @@ namespace Novira.Backend.Migrations
                     b.ToTable("AccountDeletionTokens");
                 });
 
+            modelBuilder.Entity("Novira.Backend.Models.ArchivedPurchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AmountEur")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("FormerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PurchaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("RetainUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StripeSessionId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Tier")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ArchivedPurchases");
+                });
+
+            modelBuilder.Entity("Novira.Backend.Models.ArchivedTier3Agreement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AgreementSentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AgreementText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("FinalStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("FormerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("MonthlyAmountEur")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Path")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("RetainUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("SignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SignedFullName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SignerIp")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("SuccessFeePaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Tier3CaseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ArchivedTier3Agreements");
+                });
+
             modelBuilder.Entity("Novira.Backend.Models.CvReferenceSettings", b =>
                 {
                     b.Property<Guid>("Id")

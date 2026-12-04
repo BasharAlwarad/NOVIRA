@@ -39,6 +39,10 @@ public static class AccountDeletionHelper
             });
         }
 
+        // Billing records outlive the account (8-year legal retention) — added
+        // in the same SaveChanges as the deletion, so it's all or nothing.
+        await BillingArchiveService.ArchiveForDeletionAsync(db, user, DateTime.UtcNow);
+
         db.Users.Remove(user);
         await db.SaveChangesAsync();
     }

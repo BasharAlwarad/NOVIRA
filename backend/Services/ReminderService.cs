@@ -485,6 +485,8 @@ public class ReminderBackgroundService(
                 // And the inactive-account rule (InactiveAccountService):
                 // warns, then deletes, accounts unused for 24 months.
                 await scope.ServiceProvider.GetRequiredService<InactiveAccountService>().RunAsync(DateTime.UtcNow);
+                // And drop archived billing records past their 8-year period.
+                await BillingArchiveService.PurgeExpiredAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), DateTime.UtcNow);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

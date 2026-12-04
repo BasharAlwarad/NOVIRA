@@ -17,7 +17,10 @@ public record AdminRevenueResponse(
     int Tier3RevenueEur,
     int PaidPurchaseCount,
     int RefundedPurchaseCount,
-    int PayingUserCount);
+    int PayingUserCount,
+    // Of the above, purchases kept from deleted accounts (BillingArchiveService)
+    // — still real revenue, so lifetime totals don't drop when someone leaves.
+    int DeletedAccountPurchaseCount);
 
 // See UnrecordedPayment.cs — a real Stripe charge verify-session refused to
 // record. Shown at the top of /admin/revenue until marked resolved.
@@ -39,7 +42,15 @@ public static class RevenueAdminEndpoints
     {
         app.MapGet("/admin/revenue", async (AppDbContext db) =>
         {
-            var purchases = await db.Purchases.ToListAsync();
+            // Live purchases plus those archived from deleted accounts.
+            var purchases = (await db.Purchases
+                    .Select(p => new { p.UserId, p.Tier, p.AmountEur, p.Status })
+                    .ToListAsync())
+                .Concat(await db.ArchivedPurchases
+                    .Select(a => new { UserId = a.FormerUserId, a.Tier, a.AmountEur, a.Status })
+                    .ToListAsync())
+                .ToList();
+            var archivedCount = await db.ArchivedPurchases.CountAsync(a => a.Status == PurchaseStatus.Paid);
 
             var paid = purchases.Where(p => p.Status == PurchaseStatus.Paid).ToList();
             var refunded = purchases.Where(p => p.Status == PurchaseStatus.Refunded).ToList();
@@ -52,7 +63,8 @@ public static class RevenueAdminEndpoints
                 Tier3RevenueEur: paid.Where(p => p.Tier == PurchaseTier.Tier3).Sum(p => p.AmountEur),
                 PaidPurchaseCount: paid.Count,
                 RefundedPurchaseCount: refunded.Count,
-                PayingUserCount: paid.Select(p => p.UserId).Distinct().Count());
+                PayingUserCount: paid.Select(p => p.UserId).Distinct().Count(),
+                DeletedAccountPurchaseCount: archivedCount);
 
             return Results.Ok(response);
         }).AddEndpointFilter<AdminAuthFilter>();

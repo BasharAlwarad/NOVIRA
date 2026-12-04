@@ -183,7 +183,15 @@ export default function AdminRevenuePage() {
             <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
               <StatCard label="Total revenue" value={`€${revenue.totalRevenueEur}`} />
               <StatCard label="Paying users" value={String(revenue.payingUserCount)} />
-              <StatCard label="Paid purchases" value={String(revenue.paidPurchaseCount)} />
+              <StatCard
+                label="Paid purchases"
+                value={String(revenue.paidPurchaseCount)}
+                sub={
+                  revenue.deletedAccountPurchaseCount > 0
+                    ? `incl. ${revenue.deletedAccountPurchaseCount} from deleted accounts`
+                    : undefined
+                }
+              />
               <StatCard
                 label="Refunded"
                 value={`€${revenue.totalRefundedEur}`}

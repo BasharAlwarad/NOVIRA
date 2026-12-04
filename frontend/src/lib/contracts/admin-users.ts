@@ -61,6 +61,9 @@ export interface AdminRevenue {
   paidPurchaseCount: number;
   refundedPurchaseCount: number;
   payingUserCount: number;
+  // Of the purchases counted, how many come from deleted accounts — kept
+  // for the 8-year legal period (backend BillingArchiveService).
+  deletedAccountPurchaseCount: number;
 }
 
 // Mirrors RevenueAdminEndpoints.cs's AdminUnrecordedPaymentResponse — a

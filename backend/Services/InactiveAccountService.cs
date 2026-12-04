@@ -6,7 +6,7 @@ using Novira.Backend.Models;
 
 namespace Novira.Backend.Services;
 
-public record InactiveAccountRunResult(int Warned, int WarningFailed, int Deleted, int SkippedPaid, bool DryRun, List<string> Details);
+public record InactiveAccountRunResult(int Warned, int WarningFailed, int Deleted, bool DryRun, List<string> Details);
 
 // The inactive-account rule (decided 2026-12-04; GDPR storage limitation,
 // Art. 5(1)(e)). GDPR sets no fixed period; the common practice found when
@@ -22,11 +22,10 @@ public record InactiveAccountRunResult(int Warned, int WarningFailed, int Delete
 //   user still hasn't been active since. Any sign-in clears the warning.
 // - Deleted through AccountDeletionHelper like every other deletion, with an
 //   AccountDeletionLog entry ("why did they leave" → inactivity).
-// - Skipped entirely: accounts pending a user-requested deletion (that flow
-//   handles them), and any account with a Purchase row. Account deletion
-//   cascades to Purchases, while German law keeps billing records for 8
-//   years (§147 AO / §14b UStG); until payment records are kept apart from
-//   the account (tracked in CLAUDE.md), paying users are never auto-deleted.
+// - Skipped: accounts pending a user-requested deletion (that flow handles
+//   them). Paying accounts are included: since 2026-12-04 every deletion
+//   first archives the billing records (BillingArchiveService), so they're
+//   kept for the legal period without keeping the account.
 // - At most MaxDeletionsPerRun per run, so a bug or a clock problem can't
 //   wipe the user base in one go.
 public class InactiveAccountService(
@@ -49,14 +48,11 @@ public class InactiveAccountService(
         var details = new List<string>();
         int warned = 0, warningFailed = 0, deleted = 0;
 
-        var paidUserIds = (await db.Purchases.Select(p => p.UserId).Distinct().ToListAsync()).ToHashSet();
-
         var candidates = await db.Users
             .Where(u => u.DeletionScheduledFor == null && (u.LastActiveAt ?? u.CreatedAt) < warnFrom)
             .ToListAsync();
-        var skippedPaid = candidates.Count(u => paidUserIds.Contains(u.Id));
 
-        foreach (var user in candidates.Where(u => !paidUserIds.Contains(u.Id)))
+        foreach (var user in candidates)
         {
             var lastActive = user.LastActiveAt ?? user.CreatedAt;
 
@@ -109,7 +105,7 @@ public class InactiveAccountService(
                 "Inactive accounts: {Warned} warned, {Failed} warning email(s) failed, {Deleted} deleted",
                 warned, warningFailed, deleted);
         }
-        return new(warned, warningFailed, deleted, skippedPaid, dryRun, details);
+        return new(warned, warningFailed, deleted, dryRun, details);
     }
 
     private string BuildWarningHtml(DateTime deleteOn, int months)

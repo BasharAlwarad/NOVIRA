@@ -253,6 +253,12 @@ app.MapPost("/admin/inactive-accounts/run", async (
     return Results.Ok(await inactive.RunAsync(asOf?.ToUniversalTime() ?? DateTime.UtcNow, dryRun ?? false));
 }).AddEndpointFilter<AdminAuthFilter>();
 
+// Purges archived billing records past their retention period (the hourly
+// job does this too). Real clock only; only expired records are touched.
+app.MapPost("/admin/billing-archive/purge", async (AppDbContext db) =>
+    Results.Ok(new { purged = await BillingArchiveService.PurgeExpiredAsync(db, DateTime.UtcNow) }))
+    .AddEndpointFilter<AdminAuthFilter>();
+
 app.MapPost("/leads", async (
     SaveResultRequest request,
     AppDbContext db,

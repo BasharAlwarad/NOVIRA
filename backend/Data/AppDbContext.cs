@@ -23,6 +23,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Tier3Case> Tier3Cases => Set<Tier3Case>();
     public DbSet<UnrecordedPayment> UnrecordedPayments => Set<UnrecordedPayment>();
     public DbSet<SentReminder> SentReminders => Set<SentReminder>();
+    // Billing records kept after account deletion (Models/BillingArchive.cs).
+    // No FK to User on purpose.
+    public DbSet<ArchivedPurchase> ArchivedPurchases => Set<ArchivedPurchase>();
+    public DbSet<ArchivedTier3Agreement> ArchivedTier3Agreements => Set<ArchivedTier3Agreement>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
