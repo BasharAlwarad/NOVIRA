@@ -478,6 +478,10 @@ public class ReminderBackgroundService(
             {
                 using var scope = scopeFactory.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<ReminderService>().RunAsync(DateTime.UtcNow);
+                // Same hourly tick, own scope-level service: the match-history
+                // retention (MatchHistoryRetentionService). A no-op query when
+                // nothing is due.
+                await scope.ServiceProvider.GetRequiredService<MatchHistoryRetentionService>().RunAsync(DateTime.UtcNow);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

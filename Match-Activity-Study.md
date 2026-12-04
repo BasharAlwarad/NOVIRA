@@ -140,7 +140,7 @@ Today: All / New / I've applied / CV requested / No CV requested yet. Proposed: 
 - **Deletion and access.**
   - `MatchActivity` currently has a `Restrict` FK to `Opportunity`. New tables must be included in account deletion (`AccountDeletionHelper`) and in any future data export.
   - Snapshots of profile data inside events are personal data too.
-- **Retention.** Decide how long raw events are kept (e.g. 24 months, then aggregate). Aggregated per-opportunity stats can stay without personal data.
+- **Retention.** Decided and built 2026-12-04 (`MatchHistoryRetentionService.cs`, hourly job): `MatchEvent` rows are kept in full for 24 months (`MatchHistory:RetentionMonths`), then minimised, not deleted — the profile snapshot, fit-factor details and free-text "Other" note are cleared; status change, reason key, fit label and date stay, so the user's own funnel and the fit-vs-outcome analytics don't silently change. Everything still goes with the account. `MatchActivity` and `MatchInteraction` are the user's live tracker and stay while the account exists; a rule for long-inactive accounts is a separate, account-wide decision. The privacy notice should state this period before launch.
 
 ## 8. Suggested build order
 
@@ -163,4 +163,4 @@ Today: All / New / I've applied / CV requested / No CV requested yet. Proposed: 
 3. Label for the positive outcome: "Offer / admitted" or "Accepted"? Recommendation: path-specific wording.
 4. Should the follow-up prompts go to Free users too? Recommendation: yes. Self-tracking isn't a paid feature (the same reasoning as today), and their data improves matching for everyone.
 5. Should insights be free, or part of a paid tier? Recommendation: the funnel and the simple insights stay free. Advice that leads to a paid action (CV) naturally upsells Silver.
-6. Retention period for raw events.
+6. Retention period for raw events. **Decided 2026-12-04:** 24 months in full, then minimised (see §7).

@@ -74,6 +74,9 @@ builder.Services.AddSingleton<DevDeletionLinkStore>();
 // (default true) can switch the hourly job off, e.g. for a second local
 // instance sharing the same database.
 builder.Services.AddScoped<ReminderService>();
+// Match-history retention (MatchHistory:RetentionMonths, default 24) runs
+// in the same hourly job — see MatchHistoryRetentionService.cs.
+builder.Services.AddScoped<MatchHistoryRetentionService>();
 builder.Services.AddHostedService<ReminderBackgroundService>();
 
 // Coarse per-IP ceiling on /leads. Note this only ever sees the Next.js
@@ -226,6 +229,13 @@ app.MapPost("/admin/reminders/run", async (
     var now = asOf?.ToUniversalTime() ?? DateTime.UtcNow;
     return Results.Ok(await reminders.RunAsync(now, userId, dryRun ?? false));
 }).AddEndpointFilter<AdminAuthFilter>();
+
+// Runs the match-history retention now. No simulated date on purpose: it
+// works across every account, so a future asOf would really minimise real
+// data. dryRun=true reports how many events are due without changing them.
+app.MapPost("/admin/match-history/retention/run", async (MatchHistoryRetentionService retention, bool? dryRun) =>
+    Results.Ok(await retention.RunAsync(DateTime.UtcNow, dryRun ?? false)))
+    .AddEndpointFilter<AdminAuthFilter>();
 
 app.MapPost("/leads", async (
     SaveResultRequest request,
