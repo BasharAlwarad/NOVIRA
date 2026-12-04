@@ -329,4 +329,57 @@ public static class MessageTemplates
         "Your monthly payment is overdue",
         $"We're continuing your case as normal. Your monthly fee (€{Tier3PricingCalculator.FullGoldMonthlyEur}) was due on {FormatDate(dueSince)} " +
         "and hasn't come through yet — you can pay it from the Plan tab on your account.");
+
+    // ---- Match follow-ups (Match-Activity-Study.md §4, step 3) ----
+    // Each names up to 3 of the user's own matches (titles they've already
+    // seen, so nothing locked is revealed) and asks them to update the
+    // status themselves — never sets one on their behalf, and never implies
+    // NOVIRA knows the outcome.
+
+    private static string MatchList(IReadOnlyList<(string Title, string Provider)> matches) =>
+        string.Join("\n", matches.Select(m => $"• {m.Title} — {m.Provider}"));
+
+    // 14 days after "Applied" with no update since.
+    public static MessageText MatchAnyNews(IReadOnlyList<(string Title, string Provider)> matches) => matches.Count == 1
+        ? new($"Any news from {matches[0].Provider}?",
+            $"It's been two weeks since you marked {matches[0].Title} at {matches[0].Provider} as applied. " +
+            "If you've heard back, you can update it under My matches — an interview or test, a rejection, or an offer. " +
+            "Keeping it up to date helps us show you what's working.")
+        : new("Any news on your applications?",
+            $"It's been two weeks since you marked these as applied:\n\n{MatchList(matches)}\n\n" +
+            "If you've heard back on any of them, you can update them under My matches (Show: Applied — waiting). " +
+            "Keeping them up to date helps us show you what's working.");
+
+    // About 6 weeks after "Applied" with still no update. Suggests "No
+    // response" but leaves it to the user — some answers do come late.
+    public static MessageText MatchNoResponse(IReadOnlyList<(string Title, string Provider)> matches) => matches.Count == 1
+        ? new($"Still no answer from {matches[0].Provider}?",
+            $"You applied to {matches[0].Title} about six weeks ago. Many employers and universities in Germany never send a final answer, " +
+            "so this happens a lot and doesn't say anything about you. If you still haven't heard, you can mark it \"No response\" " +
+            "under My matches — or update it if you did hear back.")
+        : new("Still no answer on some applications?",
+            $"You applied to these about six weeks ago:\n\n{MatchList(matches)}\n\n" +
+            "Many employers and universities in Germany never send a final answer, so this happens a lot and doesn't say anything about you. " +
+            "If you still haven't heard, you can mark them \"No response\" under My matches — or update any you did hear back on.");
+
+    // The user opened the official page a few days ago but set no status.
+    public static MessageText MatchDidYouApply(IReadOnlyList<(string Title, string Provider)> matches) => matches.Count == 1
+        ? new($"Did you apply to {matches[0].Title}?",
+            $"You opened the official page for {matches[0].Title} at {matches[0].Provider} recently. If you applied, mark it as applied " +
+            "under My matches so we can check in with you later — or choose \"Not interested\" if it wasn't right for you.")
+        : new("Did you apply to any of these?",
+            $"You opened the official pages for these recently:\n\n{MatchList(matches)}\n\n" +
+            "If you applied, mark them as applied under My matches so we can check in with you later — " +
+            "or choose \"Not interested\" for any that weren't right for you.");
+
+    // A saved match's application deadline is within 7 days.
+    public static MessageText MatchDeadline(IReadOnlyList<(string Title, string Provider, DateOnly Deadline)> matches) => matches.Count == 1
+        ? new($"Deadline coming up: {matches[0].Title}",
+            $"You saved {matches[0].Title} at {matches[0].Provider}. Applications close on " +
+            $"{FormatDate(matches[0].Deadline.ToDateTime(TimeOnly.MinValue))}. If you're planning to apply, now's the time — " +
+            "the official page is linked on the match under My matches.")
+        : new("Deadlines coming up for your saved matches",
+            "Applications close soon for matches you saved:\n\n" +
+            string.Join("\n", matches.Select(m => $"• {m.Title} — {m.Provider}: closes {FormatDate(m.Deadline.ToDateTime(TimeOnly.MinValue))}")) +
+            "\n\nIf you're planning to apply, now's the time — the official pages are linked under My matches.");
 }

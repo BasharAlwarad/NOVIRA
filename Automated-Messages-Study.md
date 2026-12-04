@@ -160,6 +160,10 @@ Legend — **Status:** ✅ exists · ✏️ exists, improve the text · 🆕 new
 | ID | When | Who | Subject | Status / needs |
 |---|---|---|---|---|
 | I1 | New approved opportunities match the user's profile | All tiers (Free: count only, details locked) | N new matches for you this week | 🆕 daily/weekly job · weekly digest, never per-listing. This is also the honest way to rebuild the "priority match alerts" Silver claim that was dropped on 2026-12-02 (Silver could get it immediately, everyone else weekly) — only re-add it to marketing once it's built. |
+| I2 | A match the user marked Applied is still Applied 14 days later | All tiers | Any news from {provider}? | ✅ built 2026-12-04 (Match-Activity-Study.md step 3) · hourly job, capped nudge, up to 3 matches per message, once per match per Applied mark. |
+| I3 | Still Applied 6 weeks later (up to 90 days) | All tiers | Still no answer from {provider}? | ✅ built 2026-12-04 · capped nudge. Suggests marking "No response"; never sets it for the user. |
+| I4 | User opened a match's official page 3–14 days ago and set no status | All tiers | Did you apply to {title}? | ✅ built 2026-12-04 · capped nudge, once per match ever. Uses the step 2 click signal. |
+| I5 | A Saved match's application deadline is within 7 days | All tiers | Deadline coming up: {title} | ✅ built 2026-12-04 · **not capped** (the user saved it themselves; a week's delay would make it useless), once per match per deadline. |
 
 ---
 

@@ -38,6 +38,23 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
     public const string WeeklyNewMatches = "WeeklyNewMatches";   // I1
     private static readonly string[] NudgeKinds = [ProfileReminder, WinBack, WeeklyNewMatches];
 
+    // Match follow-ups (Match-Activity-Study.md §4, step 3). Recorded one
+    // SentReminder per match, with the opportunity id in the Kind (e.g.
+    // "MatchAnyNews:<id>"), so each match gets each prompt once even though
+    // one message can cover several matches. The first three are capped
+    // nudges; the deadline reminder isn't (see RunNudgesAsync).
+    public const string MatchAnyNews = "MatchAnyNews";
+    public const string MatchNoResponse = "MatchNoResponse";
+    public const string MatchDidYouApply = "MatchDidYouApply";
+    public const string MatchDeadline = "MatchDeadline";
+    private const int MaxMatchesPerMessage = 3;
+    private static readonly TimeSpan AnyNewsAfter = TimeSpan.FromDays(14);
+    private static readonly TimeSpan NoResponseAfter = TimeSpan.FromDays(42);
+    private static readonly TimeSpan NoResponseUntil = TimeSpan.FromDays(90);
+    private static readonly TimeSpan DidYouApplyAfter = TimeSpan.FromDays(3);
+    private static readonly TimeSpan DidYouApplyUntil = TimeSpan.FromDays(14);
+    private const int DeadlineWithinDays = 7;
+
     // Study §3 rule 7: at most one nudge per user per 7 days, and none in a
     // week with a payment (transactional messages are never capped).
     private static readonly TimeSpan NudgeCap = TimeSpan.FromDays(7);
@@ -52,11 +69,18 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
     private static readonly TimeSpan EndedWindow = TimeSpan.FromDays(3);
     private static readonly TimeSpan OverdueWindow = TimeSpan.FromDays(30);
 
+    // The run's own clock, recorded as SentReminder.SentAt. Identical to the
+    // real time in production; under a simulated asOf it keeps the 7-day
+    // nudge cap (measured from `now`) testable — with the real clock, a
+    // message "sent" on a simulated future date looked weeks old.
+    private DateTime runAt = DateTime.UtcNow;
+
     // onlyUserId/dryRun exist for the admin trigger: a simulated-date test
     // run must never touch other (real) accounts, and a dry run shows what
     // a real run would send without sending or recording anything.
     public async Task<ReminderRunResult> RunAsync(DateTime now, Guid? onlyUserId = null, bool dryRun = false)
     {
+        runAt = now;
         var result = new ReminderRunResult(0, []);
 
         var purchasesByUser = (await db.Purchases.Where(p => p.Status == PurchaseStatus.Paid || p.Tier == PurchaseTier.Tier3).ToListAsync())
@@ -101,7 +125,7 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
 
         // Added to the context before the message, so CreateAdminMessageAsync's
         // own SaveChangesAsync persists both together.
-        db.SentReminders.Add(new SentReminder { UserId = userId, Kind = kind, DueAt = dueAt });
+        db.SentReminders.Add(new SentReminder { UserId = userId, Kind = kind, DueAt = dueAt, SentAt = runAt });
         try
         {
             await MessagesEndpoints.CreateAdminMessageAsync(db, hub, userId, text);
@@ -118,6 +142,41 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
         return result with { Sent = result.Sent + 1 };
     }
 
+    // A message covering several matches: one SentReminder per match, all
+    // saved with the message in one SaveChanges.
+    private async Task<ReminderRunResult> TrySendMatchPromptAsync(Guid userId, MatchPrompt prompt, bool dryRun, ReminderRunResult result)
+    {
+        if (dryRun)
+        {
+            result.Details.Add($"[dry run] {prompt.Keys[0].Kind.Split(':')[0]} x{prompt.Keys.Count} -> {userId}: {prompt.Text.Subject}");
+            return result;
+        }
+
+        foreach (var (kind, dueAt) in prompt.Keys)
+        {
+            db.SentReminders.Add(new SentReminder { UserId = userId, Kind = kind, DueAt = dueAt, SentAt = runAt });
+        }
+        try
+        {
+            await MessagesEndpoints.CreateAdminMessageAsync(db, hub, userId, prompt.Text);
+        }
+        catch (DbUpdateException ex)
+        {
+            logger.LogWarning(ex, "Match prompt for user {UserId} was already recorded", userId);
+            db.ChangeTracker.Clear();
+            return result;
+        }
+
+        result.Details.Add($"{prompt.Keys[0].Kind.Split(':')[0]} x{prompt.Keys.Count} -> {userId}: {prompt.Text.Subject}");
+        return result with { Sent = result.Sent + 1 };
+    }
+
+    private record MatchPrompt(List<(string Kind, DateTime DueAt)> Keys, MessageText Text);
+
+    private static bool IsCappedKind(string kind) =>
+        NudgeKinds.Contains(kind)
+        || kind.StartsWith(MatchAnyNews + ":") || kind.StartsWith(MatchNoResponse + ":") || kind.StartsWith(MatchDidYouApply + ":");
+
     // ---- Phase 3 nudges (A3 profile reminder, E4 win-back, I1 digest) ----
     // At most one per user per run, in that priority order, and only when
     // the user hasn't had a nudge or made a payment in the last 7 days.
@@ -132,11 +191,31 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
             .ToListAsync();
         var capSince = now - NudgeCap;
         var recentlyNudged = (await db.SentReminders
-            .Where(r => NudgeKinds.Contains(r.Kind) && r.SentAt > capSince)
+            .Where(r => (NudgeKinds.Contains(r.Kind)
+                    || r.Kind.StartsWith(MatchAnyNews + ":") || r.Kind.StartsWith(MatchNoResponse + ":")
+                    || r.Kind.StartsWith(MatchDidYouApply + ":"))
+                && r.SentAt > capSince)
             .Select(r => r.UserId)
             .ToListAsync()).ToHashSet();
+        var sentMatchKeys = (await db.SentReminders
+            .Where(r => r.Kind.StartsWith("Match") && (onlyUserId == null || r.UserId == onlyUserId))
+            .Select(r => new { r.UserId, r.Kind, r.DueAt })
+            .ToListAsync())
+            .Select(r => (r.UserId, r.Kind, r.DueAt))
+            .ToHashSet();
+        var activityByUser = (await db.MatchActivities
+            .Where(a => onlyUserId == null || a.UserId == onlyUserId)
+            .ToListAsync())
+            .GroupBy(a => a.UserId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var openedByUser = (await db.MatchInteractions
+            .Where(i => i.OpenedSourceCount > 0 && (onlyUserId == null || i.UserId == onlyUserId))
+            .ToListAsync())
+            .GroupBy(i => i.UserId)
+            .ToDictionary(g => g.Key, g => g.ToList());
         var opportunities = await db.Opportunities.Where(o => o.Status == OpportunityStatus.Approved).ToListAsync();
         var reviewedAt = opportunities.ToDictionary(o => o.Id, o => o.ReviewedAt);
+        var approvedById = opportunities.ToDictionary(o => o.Id);
 
         List<MatchResult> NewMatches(User user, DateTime since) => MatchingService.Match(user, opportunities)
             .Where(m => reviewedAt[m.OpportunityId] is { } r && r > since && r <= now)
@@ -144,16 +223,118 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
 
         foreach (var user in users)
         {
+            var activity = activityByUser.GetValueOrDefault(user.Id) ?? [];
+            bool NotSent(string kind, DateTime dueAt) => !sentMatchKeys.Contains((user.Id, kind, dueAt));
+
+            // Saved-match deadlines are not capped: the user saved the match
+            // themselves, and holding the reminder back for up to a week
+            // (the cap) would make it useless.
+            var deadline = PickMatchDeadline(activity, approvedById, now, NotSent);
+            if (deadline is not null) result = await TrySendMatchPromptAsync(user.Id, deadline, dryRun, result);
+
             if (recentlyNudged.Contains(user.Id)) continue;
             var purchases = purchasesByUser.GetValueOrDefault(user.Id) ?? [];
             if (purchases.Any(p => p.Status == PurchaseStatus.Paid && p.CreatedAt > capSince && p.CreatedAt <= now)) continue;
 
-            var nudge = PickProfileReminder(user, now)
-                ?? PickWinBack(user, purchases, now, NewMatches)
-                ?? PickWeeklyDigest(user, purchases, now, NewMatches);
-            if (nudge is not null) result = await TrySendAsync(user.Id, nudge.Value, dryRun, result);
+            var nudge = PickProfileReminder(user, now) ?? PickWinBack(user, purchases, now, NewMatches);
+            if (nudge is not null)
+            {
+                result = await TrySendAsync(user.Id, nudge.Value, dryRun, result);
+                continue;
+            }
+
+            // Follow-ups on the user's own matches come before the weekly
+            // digest: they're about something the user is in the middle of.
+            var followUp = PickAnyNews(activity, now, NotSent)
+                ?? PickNoResponse(activity, now, NotSent)
+                ?? PickDidYouApply(activity, openedByUser.GetValueOrDefault(user.Id) ?? [], approvedById, now, NotSent);
+            if (followUp is not null)
+            {
+                result = await TrySendMatchPromptAsync(user.Id, followUp, dryRun, result);
+                continue;
+            }
+
+            var digest = PickWeeklyDigest(user, purchases, now, NewMatches);
+            if (digest is not null) result = await TrySendAsync(user.Id, digest.Value, dryRun, result);
         }
         return result;
+    }
+
+    // "Any news?" — still Applied 14–42 days after the user marked it.
+    // Keyed by when the status was set, so a match moved away from Applied
+    // and back later gets a fresh check-in.
+    private static MatchPrompt? PickAnyNews(List<MatchActivity> activity, DateTime now, Func<string, DateTime, bool> notSent)
+    {
+        var due = activity
+            .Where(a => a.Status == MatchStatus.Applied
+                && now - a.StatusChangedAt >= AnyNewsAfter && now - a.StatusChangedAt < NoResponseAfter
+                && notSent($"{MatchAnyNews}:{a.OpportunityId}", a.StatusChangedAt))
+            .OrderBy(a => a.StatusChangedAt)
+            .Take(MaxMatchesPerMessage)
+            .ToList();
+        return due.Count == 0 ? null : new MatchPrompt(
+            due.Select(a => ($"{MatchAnyNews}:{a.OpportunityId}", a.StatusChangedAt)).ToList(),
+            MessageTemplates.MatchAnyNews(due.Select(a => (a.OpportunityTitle, a.OpportunityProvider)).ToList()));
+    }
+
+    // "Still no answer?" — still Applied 6 weeks on. The 90-day upper bound
+    // keeps very old marks from all being nudged at once.
+    private static MatchPrompt? PickNoResponse(List<MatchActivity> activity, DateTime now, Func<string, DateTime, bool> notSent)
+    {
+        var due = activity
+            .Where(a => a.Status == MatchStatus.Applied
+                && now - a.StatusChangedAt >= NoResponseAfter && now - a.StatusChangedAt <= NoResponseUntil
+                && notSent($"{MatchNoResponse}:{a.OpportunityId}", a.StatusChangedAt))
+            .OrderBy(a => a.StatusChangedAt)
+            .Take(MaxMatchesPerMessage)
+            .ToList();
+        return due.Count == 0 ? null : new MatchPrompt(
+            due.Select(a => ($"{MatchNoResponse}:{a.OpportunityId}", a.StatusChangedAt)).ToList(),
+            MessageTemplates.MatchNoResponse(due.Select(a => (a.OpportunityTitle, a.OpportunityProvider)).ToList()));
+    }
+
+    // "Did you apply?" — opened the official page 3–14 days ago, no status
+    // set, and the opportunity is still live. Once per match ever (keyed by
+    // the first time they opened it).
+    private static MatchPrompt? PickDidYouApply(
+        List<MatchActivity> activity, List<MatchInteraction> opened, Dictionary<Guid, Opportunity> approvedById,
+        DateTime now, Func<string, DateTime, bool> notSent)
+    {
+        var withStatus = activity.Select(a => a.OpportunityId).ToHashSet();
+        var due = opened
+            .Where(i => !withStatus.Contains(i.OpportunityId) && approvedById.ContainsKey(i.OpportunityId)
+                && i.LastOpenedSourceAt is { } last && now - last >= DidYouApplyAfter && now - last <= DidYouApplyUntil
+                && notSent($"{MatchDidYouApply}:{i.OpportunityId}", i.FirstOpenedSourceAt!.Value))
+            .OrderBy(i => i.LastOpenedSourceAt)
+            .Take(MaxMatchesPerMessage)
+            .ToList();
+        return due.Count == 0 ? null : new MatchPrompt(
+            due.Select(i => ($"{MatchDidYouApply}:{i.OpportunityId}", i.FirstOpenedSourceAt!.Value)).ToList(),
+            MessageTemplates.MatchDidYouApply(due
+                .Select(i => (approvedById[i.OpportunityId].Title, approvedById[i.OpportunityId].Provider)).ToList()));
+    }
+
+    // A Saved match whose application deadline is today or within 7 days,
+    // and still live. Keyed by the deadline, so a changed deadline gets its
+    // own reminder.
+    private static MatchPrompt? PickMatchDeadline(
+        List<MatchActivity> activity, Dictionary<Guid, Opportunity> approvedById, DateTime now,
+        Func<string, DateTime, bool> notSent)
+    {
+        var today = DateOnly.FromDateTime(now);
+        var due = activity
+            .Where(a => a.Status == MatchStatus.Saved)
+            .Select(a => approvedById.GetValueOrDefault(a.OpportunityId))
+            .Where(o => o?.ApplicationDeadline is { } d && d >= today && d.DayNumber - today.DayNumber <= DeadlineWithinDays)
+            .Select(o => (Opportunity: o!, DueAt: DateTime.SpecifyKind(o!.ApplicationDeadline!.Value.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc)))
+            .Where(x => notSent($"{MatchDeadline}:{x.Opportunity.Id}", x.DueAt))
+            .OrderBy(x => x.DueAt)
+            .Take(MaxMatchesPerMessage)
+            .ToList();
+        return due.Count == 0 ? null : new MatchPrompt(
+            due.Select(x => ($"{MatchDeadline}:{x.Opportunity.Id}", x.DueAt)).ToList(),
+            MessageTemplates.MatchDeadline(due
+                .Select(x => (x.Opportunity.Title, x.Opportunity.Provider, x.Opportunity.ApplicationDeadline!.Value)).ToList()));
     }
 
     // A3 — once, between 3 and 14 days after the first sign-in (the upper
