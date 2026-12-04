@@ -31,6 +31,10 @@ export interface MatchResult {
   // added 2026-10-04 for the "new" highlight on /matches. Null for an
   // opportunity approved before this field existed.
   reviewedAt: string | null;
+  // Why this match sits lower than its fit label suggests — set when the
+  // user's own "Not interested" reasons moved it down (backend
+  // MatchPreferenceRanker). Null otherwise.
+  rankingNote?: string | null;
 }
 
 // Mirrors backend/Endpoints/MatchingEndpoints.cs's StateCount — an

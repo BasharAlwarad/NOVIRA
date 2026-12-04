@@ -732,6 +732,10 @@ function MatchCard({
         </ul>
       )}
 
+      {match.rankingNote && (
+        <p className="mt-3 text-xs text-slate-400">↓ {match.rankingNote}</p>
+      )}
+
       {match.sourceUrl && (
         <a
           href={match.sourceUrl}

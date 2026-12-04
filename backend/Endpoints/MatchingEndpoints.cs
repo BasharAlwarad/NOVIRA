@@ -90,7 +90,22 @@ public static class MatchingEndpoints
                 .Where(o => o.Status == OpportunityStatus.Approved)
                 .ToListAsync();
 
-            var matches = MatchingService.Match(user, approvedOpportunities);
+            // Step 7 (Match-Activity-Study.md): the user's own "Not
+            // interested" reasons move similar matches lower — re-order
+            // only, with a visible note; see MatchPreferenceRanker.
+            var activity = await db.MatchActivities.Where(a => a.UserId == user.Id).ToListAsync();
+            var opportunitiesById = approvedOpportunities.ToDictionary(o => o.Id);
+            var missingIds = activity.Select(a => a.OpportunityId).Where(id => !opportunitiesById.ContainsKey(id)).ToList();
+            if (missingIds.Count > 0)
+            {
+                // Hidden listings archived since then still say what the user didn't want.
+                foreach (var o in await db.Opportunities.Where(o => missingIds.Contains(o.Id)).ToListAsync())
+                {
+                    opportunitiesById[o.Id] = o;
+                }
+            }
+            var matches = MatchPreferenceRanker.Apply(
+                user, MatchingService.Match(user, approvedOpportunities), activity, opportunitiesById);
 
             var purchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
             var effectiveTier = EffectiveTierCalculator.Compute(purchases);
@@ -125,7 +140,8 @@ public static class MatchingEndpoints
             {
                 // One real visible match per path (University + Ausbildung),
                 // not one overall — changed 2026-11-01. `matches` is already
-                // sorted by score descending, so the first occurrence of
+                // sorted by score descending (after the user's own preference
+                // re-order), so the first occurrence of
                 // each path in iteration order is that path's own top
                 // scorer; GroupBy preserves source order both across groups
                 // and within each group. Previously a single global

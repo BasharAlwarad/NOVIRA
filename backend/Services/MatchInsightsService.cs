@@ -70,7 +70,7 @@ public static class MatchInsightsService
                 ]));
         }
 
-        var language = Count(MatchStatus.NotInterested, "LanguageTooHigh") + Count(MatchStatus.Rejected, "Language");
+        var language = MatchPreferenceRanker.LanguageSignals(activity);
         if (language >= PatternMinimum)
         {
             insights.Add(LanguageInsight(user, language, currentMatches, opportunitiesById));
@@ -131,8 +131,8 @@ public static class MatchInsightsService
             .Where(o => o is not null)
             .Select(o => o!)
             .ToList();
-        var germanAbove = matched.Count(o => o.RequiredGermanLevel is { } r && (german is not { } g || g < r));
-        var englishAbove = matched.Count(o => o.RequiredEnglishLevel is { } r && (english is not { } e || e < r));
+        var germanAbove = matched.Count(o => MatchPreferenceRanker.LanguageAbove(user, o).German);
+        var englishAbove = matched.Count(o => MatchPreferenceRanker.LanguageAbove(user, o).English);
 
         var start = $"Language came up in {mentions} of the matches you hid or were rejected from.";
         string detail;

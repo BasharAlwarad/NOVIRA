@@ -31,7 +31,10 @@ public record MatchResult(
     // ReviewedAt, not CreatedAt: a row can sit Pending for a while before
     // approval, and "new to you" should mean "recently became visible,"
     // not "recently scraped."
-    DateTime? ReviewedAt);
+    DateTime? ReviewedAt,
+    // Set only on /matches, by MatchPreferenceRanker, when the user's own
+    // "Not interested" reasons moved this match lower — says why.
+    string? RankingNote = null);
 
 /// <summary>
 /// Rule-based matching against real, verified (Approved-only) Opportunity
