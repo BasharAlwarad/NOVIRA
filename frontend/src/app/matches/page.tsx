@@ -8,13 +8,14 @@ import { Info } from 'lucide-react';
 import { getCurrentUser } from '@/lib/api/auth';
 import { fetchMyMatches, NotSignedInError } from '@/lib/api/matches';
 import { listMyCvRequests, requestCv } from '@/lib/api/cv-requests';
-import { fetchMyMatchFunnel, listMyMatchActivity, recordOpenedSource } from '@/lib/api/match-activity';
+import { fetchMyMatchFunnel, fetchMyMatchInsights, listMyMatchActivity, recordOpenedSource } from '@/lib/api/match-activity';
 import type { MatchResult, PathCount, StateCount } from '@/lib/contracts/matches';
 import type { CvRequest, CvRequestStatus } from '@/lib/contracts/cv-requests';
-import type { MatchActivity, MatchFunnel } from '@/lib/contracts/match-activity';
+import type { MatchActivity, MatchFunnel, MatchInsight } from '@/lib/contracts/match-activity';
 import { isAfterApplying, isClosed, matchStatusLabel, statusSortRank } from '@/lib/match-status';
 import { MatchStatusAction } from '@/components/match-status-action';
 import { MatchFunnelCard } from '@/components/match-funnel';
+import { MatchInsightsCard } from '@/components/match-insights';
 import type { EffectiveTier } from '@/lib/contracts/account';
 import {
   APPLICATION_HELP_PRICE_EUR,
@@ -985,9 +986,14 @@ function MatchesPageContent() {
   // The user's own funnel (step 4). Best-effort, like the other secondary
   // fetches: a failure just means the card doesn't show.
   const [funnel, setFunnel] = useState<MatchFunnel | null>(null);
+  // Suggestions from the same history (step 5), refreshed together.
+  const [insights, setInsights] = useState<MatchInsight[]>([]);
   const refreshFunnel = () => {
     fetchMyMatchFunnel()
       .then(setFunnel)
+      .catch(() => {});
+    fetchMyMatchInsights()
+      .then(setInsights)
       .catch(() => {});
   };
   const setStatusFilter = (next: StatusFilter) => {
@@ -1228,6 +1234,7 @@ function MatchesPageContent() {
                       <MatchFunnelCard funnel={funnel} />
                     </div>
                   )}
+                  <MatchInsightsCard insights={insights} className="mt-6" />
 
                   <div className="mt-6">
                     <SectionTabs
@@ -1327,6 +1334,7 @@ function MatchesPageContent() {
                   <MatchFunnelCard funnel={funnel} />
                 </div>
               )}
+              <MatchInsightsCard insights={insights} className="mb-6" />
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <SectionTabs
@@ -1367,7 +1375,7 @@ function MatchesPageContent() {
                 </label>
               </div>
 
-              <div className="mt-6">
+              <div id="match-list" className="mt-6 scroll-mt-24">
                 <MatchSection
                   key={`${activeTab}-${statusFilter}`}
                   matches={filterAndSortMatches(

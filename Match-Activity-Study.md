@@ -1,6 +1,6 @@
 # Match activity study: richer match actions, history, and advice from it
 
-**Status:** steps 1–4 of §8 built and verified live 2026-12-04 (statuses + reasons, event history with snapshots, grouped filter; first-shown and official-page clicks; follow-up prompts; personal funnel). Steps 5–7 not built. Written for the founder.
+**Status:** steps 1–5 of §8 built and verified live 2026-12-04 (statuses + reasons, event history with snapshots, grouped filter; first-shown and official-page clicks; follow-up prompts; personal funnel; rule-based suggestions — `MatchInsightsService.cs`). Steps 6–7 not built. Written for the founder.
 
 **Question asked:** `/matches` only offers "I've applied to this". Should a user also be able to mark a match as ignored, accepted, rejected and so on? Should the "Show" filter offer more than All / New / I've applied / CV requested / No CV requested yet? The bigger goal: treat what a user does on `/matches` as their search history, store it, and later analyse it to tell them what to do next and why.
 

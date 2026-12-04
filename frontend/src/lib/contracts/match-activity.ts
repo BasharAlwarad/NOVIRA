@@ -78,3 +78,20 @@ export interface MatchFunnel {
   noResponse: number;
   withdrawn: number;
 }
+
+// Mirrors backend/Services/MatchInsightsService.cs — rule-based suggestions
+// from the user's own match history (Match-Activity-Study.md step 5). `id`
+// changes when the count behind a tip changes, so a dismissed tip only
+// returns if there's more behind it.
+export interface MatchInsightLink {
+  label: string;
+  href: string;
+  external: boolean;
+}
+
+export interface MatchInsight {
+  id: string;
+  title: string;
+  body: string;
+  links: MatchInsightLink[];
+}

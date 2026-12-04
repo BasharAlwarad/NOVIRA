@@ -121,6 +121,24 @@ public static class MatchActivityEndpoints
                 Withdrawn: activity.Count(a => a.Status == MatchStatus.Withdrawn)));
         });
 
+        // Rule-based suggestions from the user's own history (step 5) — see
+        // MatchInsightsService for the rules and the legal-scope limits.
+        group.MapGet("/match-insights", async (HttpContext httpContext, AppDbContext db) =>
+        {
+            var user = (User)httpContext.Items["CurrentUser"]!;
+
+            var activity = await db.MatchActivities.Where(a => a.UserId == user.Id).ToListAsync();
+            var approved = await db.Opportunities.Where(o => o.Status == OpportunityStatus.Approved).ToListAsync();
+            var currentMatches = MatchingService.Match(user, approved);
+            var hasCvRequest = await db.CvRequests.AnyAsync(r => r.UserId == user.Id);
+            var purchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
+            var tier = EffectiveTierCalculator.Compute(purchases);
+            var canRequestCv = tier is EffectiveTier.Tier2 or EffectiveTier.Tier3;
+
+            return Results.Ok(MatchInsightsService.Build(
+                user, activity, currentMatches, approved.ToDictionary(o => o.Id), hasCvRequest, canRequestCv));
+        });
+
         // Set (create or change) the status. Setting the same status and
         // reason again is a no-op, not a new event — a double-click or a
         // retried request shouldn't pollute the history.
