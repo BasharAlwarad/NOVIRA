@@ -45,7 +45,11 @@ public record AdminUserListItem(
     // here, not a new query. Refunded purchases are excluded — this is
     // meant to read as "what this user has actually paid and kept," not a
     // gross lifetime-charged figure.
-    int TotalPaidEur);
+    int TotalPaidEur,
+    // A CV (intake profile) submitted for review and not yet marked reviewed
+    // — see IntakeProfile.SubmittedAt. The "CV submitted" filter on
+    // /admin/users/profiles.
+    bool CvAwaitingReview);
 
 public record AdminPurchaseResponse(
     Guid Id,
@@ -245,6 +249,12 @@ public static class DocumentsAdminEndpoints
                 .GroupBy(p => p.UserId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
+            var cvAwaitingReview = (await db.IntakeProfiles
+                .Where(i => userIds.Contains(i.UserId) && i.Status == IntakeStatus.Submitted && i.ReviewedAt == null)
+                .Select(i => i.UserId)
+                .ToListAsync())
+                .ToHashSet();
+
             var items = users
                 .Select(u => new AdminUserListItem(
                     u.Id, u.Email, u.FullName, u.VerifiedFullName, u.FraudFlagged,
@@ -254,7 +264,8 @@ public static class DocumentsAdminEndpoints
                     purchasesByUser.GetValueOrDefault(u.Id, []).Any(p => p.ReviewedAt is null),
                     purchasesByUser.GetValueOrDefault(u.Id, [])
                         .Where(p => p.Status == PurchaseStatus.Paid)
-                        .Sum(p => p.AmountEur)))
+                        .Sum(p => p.AmountEur),
+                    cvAwaitingReview.Contains(u.Id)))
                 .OrderByDescending(u => u.PendingDocumentCount > 0)
                 .ThenByDescending(u => u.PendingDocumentCount)
                 .ThenByDescending(u => u.CreatedAt)
@@ -270,6 +281,40 @@ public static class DocumentsAdminEndpoints
             {
                 return Results.NotFound();
             }
+
+            var documents = await db.UserDocuments
+                .Where(d => d.UserId == id)
+                .OrderByDescending(d => d.UploadedAt)
+                .ToListAsync();
+            var messages = await LoadMessagesAsync(db, id);
+            var purchases = await LoadPurchasesAsync(db, id);
+            var intake = await LoadIntakeProfileAsync(db, id);
+            var matchActivity = await LoadMatchActivityAsync(db, id);
+            var matchSignals = await LoadMatchSignalsAsync(db, id);
+
+            return Results.Ok(ToAdminUserDetailResponse(user, documents, messages, purchases, storage, intake, matchActivity, matchSignals));
+        });
+
+        // Clears CvAwaitingReview — the founder has looked at the submitted
+        // CV (and replied to the user in Messages if anything needs
+        // changing). Only the acknowledgment: it changes nothing the user
+        // sees, and sends no message, since what the review found is said in
+        // the founder's own words. 409 if nothing is waiting.
+        group.MapPost("/{id:guid}/mark-cv-reviewed", async (Guid id, AppDbContext db, AzureBlobStorageService storage) =>
+        {
+            var user = await db.Users.FindAsync(id);
+            if (user is null)
+            {
+                return Results.NotFound();
+            }
+
+            var profile = await db.IntakeProfiles.FirstOrDefaultAsync(i => i.UserId == id);
+            if (profile is not { Status: IntakeStatus.Submitted, ReviewedAt: null })
+            {
+                return Results.Conflict(new { message = "There's no submitted CV waiting for review on this account." });
+            }
+            profile.ReviewedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
 
             var documents = await db.UserDocuments
                 .Where(d => d.UserId == id)

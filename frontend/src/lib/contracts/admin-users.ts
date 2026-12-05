@@ -31,6 +31,9 @@ export interface AdminUserListItem {
   // Sum of amountEur across every Paid (non-refunded) purchase — lifetime
   // revenue from this one account. Added 2026-12-02.
   totalPaidEur: number;
+  // A submitted CV not yet marked reviewed (IntakeProfile.SubmittedAt) —
+  // the "CV submitted" filter. Added 2026-12-04.
+  cvAwaitingReview: boolean;
 }
 
 // Mirrors backend/Endpoints/DocumentsAdminEndpoints.cs's AdminPurchaseResponse —

@@ -23,7 +23,9 @@ public record IntakeProfileResponse(
     string? Hobbies,
     IntakeStatus Status,
     DateTime? UpdatedAt,
-    DateTime? SummaryGeneratedAt);
+    DateTime? SummaryGeneratedAt,
+    DateTime? SubmittedAt,
+    DateTime? ReviewedAt);
 
 // A one-time starter suggestion for a blank form, built only from data this
 // app already trusts (Verified* fields, or an Approved document's own
@@ -181,6 +183,13 @@ public static class IntakeEndpoints
             var wasAlreadySubmitted = profile.Status == IntakeStatus.Submitted;
             profile.Status = IntakeStatus.Submitted;
             profile.UpdatedAt = DateTime.UtcNow;
+            if (!wasAlreadySubmitted)
+            {
+                // A new submission waits for the founder again (see
+                // IntakeProfile.SubmittedAt).
+                profile.SubmittedAt = profile.UpdatedAt;
+                profile.ReviewedAt = null;
+            }
             await db.SaveChangesAsync();
 
             // Automated-Messages-Study.md G1 — acknowledge once per
@@ -375,7 +384,7 @@ public static class IntakeEndpoints
         JsonSerializer.Deserialize<List<IntakeExperienceEntry>>(p.ExperienceJson) ?? [],
         JsonSerializer.Deserialize<List<IntakeEducationEntry>>(p.EducationJson) ?? [],
         p.TechnicalSkills, p.DrivingLicence, p.Certifications, p.Hobbies, p.Status, p.UpdatedAt,
-        p.SummaryGeneratedAt);
+        p.SummaryGeneratedAt, p.SubmittedAt, p.ReviewedAt);
 
     private const int MinApprovedDocumentsForSummary = 2;
 

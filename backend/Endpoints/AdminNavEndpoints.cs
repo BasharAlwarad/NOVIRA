@@ -30,9 +30,10 @@ public static class AdminNavEndpoints
                 .ToListAsync();
             var inbox = latestSenders.Count(sender => sender == MessageSender.User);
 
-            // Users needing a look: a document waiting for review, or a
-            // purchase not yet marked reviewed — the same two signals the
-            // Users page's own "Needs review"/"New purchase" filters use.
+            // Users needing a look: a document waiting for review, a
+            // purchase not yet marked reviewed, or a submitted CV not yet
+            // marked reviewed — the same signals as the Users page's own
+            // "Needs review"/"New purchase"/"CV submitted" filters.
             var usersWithPendingDocs = await db.UserDocuments
                 .Where(d => d.ReviewStatus == DocumentReviewStatus.PendingReview)
                 .Select(d => d.UserId)
@@ -43,7 +44,11 @@ public static class AdminNavEndpoints
                 .Select(p => p.UserId)
                 .Distinct()
                 .ToListAsync();
-            var users = usersWithPendingDocs.Union(usersWithUnreviewedPurchase).Count();
+            var usersWithCvAwaitingReview = await db.IntakeProfiles
+                .Where(i => i.Status == IntakeStatus.Submitted && i.ReviewedAt == null)
+                .Select(i => i.UserId)
+                .ToListAsync();
+            var users = usersWithPendingDocs.Union(usersWithUnreviewedPurchase).Union(usersWithCvAwaitingReview).Count();
 
             var cvRequests = await db.CvRequests.CountAsync(r => r.Status == CvRequestStatus.Requested);
             var tier3Cases = await db.Tier3Cases.CountAsync(c => c.Status == Tier3CaseStatus.Requested);

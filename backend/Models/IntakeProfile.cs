@@ -99,4 +99,16 @@ public class IntakeProfile
     // succeeds, regardless of whether the user ends up saving the result —
     // the call itself is the billed, limited resource, not whether they kept it.
     public DateTime? SummaryGeneratedAt { get; set; }
+
+    // The "a CV was submitted for review" signal for the admin side (added
+    // 2026-12-04 — until then a submission showed up nowhere but the user's
+    // own detail page, though it's a paid Silver deliverable). SubmittedAt is
+    // set on each new submission (POST /intake/submit, not a re-click while
+    // still Submitted); ReviewedAt is cleared then, and set by the admin's
+    // "Mark CV reviewed" (POST /admin/users/{id}/mark-cv-reviewed). Awaiting
+    // review = Status == Submitted && ReviewedAt == null — an edit after
+    // submitting drops Status back to InProgress, so it stops waiting until
+    // the user submits again.
+    public DateTime? SubmittedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
 }

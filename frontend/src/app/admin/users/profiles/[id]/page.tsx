@@ -8,6 +8,7 @@ import {
   deleteUser,
   getUserDetail,
   markProfileReviewed,
+  markCvReviewed,
   recomputeVerifiedData,
   reviewDocument,
   sendMessageToUser,
@@ -536,7 +537,15 @@ const INTAKE_STATUS_LABELS: Record<IntakeStatus, string> = {
 // "here's what to actually write." Photo preview isn't included yet (no
 // admin-facing SAS-URL endpoint for it exists) — a known, non-blocking gap,
 // since the text content here is what a CV is actually built from.
-function IntakeSection({ intake }: { intake: IntakeProfile | null }) {
+function IntakeSection({
+  intake,
+  onMarkCvReviewed,
+  markingCvReviewed,
+}: {
+  intake: IntakeProfile | null;
+  onMarkCvReviewed: () => void;
+  markingCvReviewed: boolean;
+}) {
   if (!intake) {
     return (
       <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5">
@@ -560,6 +569,29 @@ function IntakeSection({ intake }: { intake: IntakeProfile | null }) {
         What this user entered for CV generation — the actual content a CV/cover letter request
         should be built from.
       </p>
+      {/* The admin side of "Save & submit CV for review" (2026-12-04) — a
+        paid Silver deliverable that used to have no signal anywhere. Marking
+        it reviewed only clears the flag; tell the user what you found in
+        Messages. */}
+      {intake.status === 'Submitted' && intake.reviewedAt === null && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-3">
+          <p className="text-xs text-amber-800">
+            Submitted for review{intake.submittedAt ? ` on ${formatDateTime(intake.submittedAt)}` : ''} — check the
+            CV content below and reply in Messages if anything needs changing.
+          </p>
+          <button
+            type="button"
+            onClick={onMarkCvReviewed}
+            disabled={markingCvReviewed}
+            className="shrink-0 rounded-full bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {markingCvReviewed ? 'Marking…' : 'Mark CV reviewed'}
+          </button>
+        </div>
+      )}
+      {intake.status === 'Submitted' && intake.reviewedAt !== null && (
+        <p className="mt-3 text-xs text-slate-500">Reviewed {formatDateTime(intake.reviewedAt)}.</p>
+      )}
 
       <dl className="mt-3 grid grid-cols-1 gap-2 text-xs text-slate-700 sm:grid-cols-2">
         {intake.phoneNumber && (
@@ -838,12 +870,14 @@ function UserDetailTabs({
   documentCount,
   pendingDocumentCount,
   unreviewedPurchaseCount,
+  cvAwaitingReview,
 }: {
   tab: DetailTab;
   onChange: (tab: DetailTab) => void;
   documentCount: number;
   pendingDocumentCount: number;
   unreviewedPurchaseCount: number;
+  cvAwaitingReview: boolean;
 }) {
   const tabs: { key: DetailTab; label: string }[] = [
     { key: 'overview', label: 'Overview' },
@@ -887,6 +921,14 @@ function UserDetailTabs({
                 {unreviewedPurchaseCount}
               </span>
             )}
+            {key === 'cv' && cvAwaitingReview && (
+              <span
+                className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-white"
+                aria-label="CV awaiting review"
+              >
+                1
+              </span>
+            )}
           </button>
         );
       })}
@@ -905,6 +947,7 @@ export default function AdminUserProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [recomputing, setRecomputing] = useState(false);
   const [markingReviewed, setMarkingReviewed] = useState(false);
+  const [markingCvReviewed, setMarkingCvReviewed] = useState(false);
   const [tab, setTab] = useState<DetailTab>('overview');
 
   const loadUser = useCallback(async () => {
@@ -1002,6 +1045,18 @@ export default function AdminUserProfilePage() {
     }
   };
 
+  const handleMarkCvReviewed = async () => {
+    setMarkingCvReviewed(true);
+    try {
+      const updated = await markCvReviewed(adminKey, userId);
+      setUser(updated);
+    } catch {
+      setError('Failed to mark this CV reviewed — try again.');
+    } finally {
+      setMarkingCvReviewed(false);
+    }
+  };
+
   if (error) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
@@ -1086,6 +1141,7 @@ export default function AdminUserProfilePage() {
             documentCount={user.documents.length}
             pendingDocumentCount={user.documents.filter((d) => d.reviewStatus === 'PendingReview').length}
             unreviewedPurchaseCount={user.purchases.filter((p) => p.reviewedAt === null).length}
+            cvAwaitingReview={user.intake?.status === 'Submitted' && user.intake.reviewedAt === null}
           />
         </div>
 
@@ -1210,7 +1266,11 @@ export default function AdminUserProfilePage() {
 
         {tab === 'cv' && (
           <>
-            <IntakeSection intake={user.intake} />
+            <IntakeSection
+              intake={user.intake}
+              onMarkCvReviewed={handleMarkCvReviewed}
+              markingCvReviewed={markingCvReviewed}
+            />
             <MatchActivitySection matchActivity={user.matchActivity} matchSignals={user.matchSignals} />
           </>
         )}

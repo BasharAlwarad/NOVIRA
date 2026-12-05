@@ -46,6 +46,10 @@ export interface IntakeProfile {
   status: IntakeStatus;
   updatedAt: string | null;
   summaryGeneratedAt: string | null;
+  // Set on each new "submit for review"; reviewedAt is the admin's "Mark CV
+  // reviewed" (cleared again on the next submission).
+  submittedAt: string | null;
+  reviewedAt: string | null;
 }
 
 // A one-time starter suggestion for a blank form — see the backend record's

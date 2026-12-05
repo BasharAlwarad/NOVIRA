@@ -71,6 +71,11 @@ function UserRow({ user, hasNewReply }: { user: AdminUserListItem; hasNewReply: 
               €{user.totalPaidEur} paid
             </span>
           )}
+          {user.cvAwaitingReview && (
+            <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+              CV submitted
+            </span>
+          )}
           {user.pendingDocumentCount > 0 && (
             <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
               {user.pendingDocumentCount} document{user.pendingDocumentCount === 1 ? '' : 's'} pending review
@@ -93,7 +98,7 @@ const TIER_FILTERS: TierFilter[] = ['All', 'Free', 'Tier1', 'Tier2', 'Tier3'];
 // Each is cheap to compute from fields the list endpoint already returns
 // (or, for hasNewReply, already has live client-side via the admin layout's
 // SignalR connection) — no backend change needed.
-type AttentionFlag = 'needsReview' | 'newPurchase' | 'flagged' | 'pendingDeletion' | 'newMessage' | 'verified';
+type AttentionFlag = 'needsReview' | 'newPurchase' | 'cvSubmitted' | 'flagged' | 'pendingDeletion' | 'newMessage' | 'verified';
 const ATTENTION_FLAGS: { key: AttentionFlag; label: string }[] = [
   { key: 'needsReview', label: 'Needs review' },
   // Distinct from 'needsReview' above (found live 2026-11-12, tier-journey
@@ -104,6 +109,9 @@ const ATTENTION_FLAGS: { key: AttentionFlag; label: string }[] = [
   // TierUpgradeOptions earlier this session: two different concerns
   // shouldn't share one flag just because they're both "needs a look."
   { key: 'newPurchase', label: 'New purchase' },
+  // A paid Silver deliverable waiting on the founder (2026-12-04) — until
+  // then a submitted CV appeared nowhere but the user's own detail page.
+  { key: 'cvSubmitted', label: 'CV submitted' },
   { key: 'flagged', label: 'Flagged' },
   { key: 'pendingDeletion', label: 'Pending deletion' },
   { key: 'newMessage', label: 'New message' },
@@ -120,6 +128,8 @@ function matchesFlag(
       return user.pendingDocumentCount > 0;
     case 'newPurchase':
       return user.hasUnreviewedPurchase;
+    case 'cvSubmitted':
+      return user.cvAwaitingReview;
     case 'flagged':
       return user.fraudFlagged;
     case 'pendingDeletion':
