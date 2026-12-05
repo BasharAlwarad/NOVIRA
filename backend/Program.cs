@@ -144,18 +144,9 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
             }));
 
-    // Each upload triggers a real Claude API call (cost) plus a blob write —
-    // tighter than the other policies above on purpose. Session-authenticated,
-    // so this is per-signed-in-user abuse, not anonymous traffic.
-    options.AddPolicy("documents-upload", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 10,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0,
-            }));
+    // Uploads are limited per signed-in user by UploadRateLimitFilter, not
+    // here — this middleware runs before sign-in is checked and only sees
+    // the Next.js proxy's address, shared by every user.
 });
 
 var app = builder.Build();

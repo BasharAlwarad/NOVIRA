@@ -257,6 +257,6 @@ public static class DocumentsEndpoints
 
             return Results.Created($"/documents/{document.Id}", ToResponse(document, storage));
         })
-        .RequireRateLimiting("documents-upload");
+        .AddEndpointFilter<UploadRateLimitFilter>();
     }
 }

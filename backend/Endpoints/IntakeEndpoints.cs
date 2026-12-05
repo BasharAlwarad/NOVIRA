@@ -295,7 +295,7 @@ public static class IntakeEndpoints
 
             return Results.Ok(ToResponse(profile));
         })
-        .RequireRateLimiting("documents-upload");
+        .AddEndpointFilter<UploadRateLimitFilter>();
 
         group.MapGet("/photo", async (HttpContext httpContext, AppDbContext db, AzureBlobStorageService storage) =>
         {
