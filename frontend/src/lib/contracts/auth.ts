@@ -38,6 +38,7 @@ export interface VerifyResponse {
 }
 
 export interface MeResponse {
+  id: string;
   email: string;
   hasProfile: boolean;
   effectiveTier: EffectiveTier;

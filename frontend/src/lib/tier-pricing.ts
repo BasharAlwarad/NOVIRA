@@ -71,9 +71,9 @@ const TIER3_PAYMENT_LINK_FROM_TIER2 = process.env.NEXT_PUBLIC_TIER3_PAYMENT_LINK
 // the user originally carried up from, so the "from Free" link (the one
 // configured at the full, undiscounted price) is reused for every renewal.
 export function getTier3PaymentLink(monthlyAmountEur: number): string {
-  if (monthlyAmountEur <= 30) return TIER3_PAYMENT_LINK_FROM_TIER2;
-  if (monthlyAmountEur <= 45) return TIER3_PAYMENT_LINK_FROM_TIER1;
-  return TIER3_PAYMENT_LINK_FROM_FREE;
+  if (monthlyAmountEur <= 30) return viaCheckout(TIER3_PAYMENT_LINK_FROM_TIER2);
+  if (monthlyAmountEur <= 45) return viaCheckout(TIER3_PAYMENT_LINK_FROM_TIER1);
+  return viaCheckout(TIER3_PAYMENT_LINK_FROM_FREE);
 }
 
 // Display-only figure for the compact "Upgrade options" Gold card (found
@@ -102,7 +102,7 @@ export function getTier3MonthlyDisplayEur(effectiveTier: EffectiveTier): number 
 const TIER3_SUCCESS_FEE_PAYMENT_LINK = process.env.NEXT_PUBLIC_TIER3_SUCCESS_FEE_PAYMENT_LINK ?? '';
 
 export function getTier3SuccessFeePaymentLink(): string {
-  return TIER3_SUCCESS_FEE_PAYMENT_LINK;
+  return viaCheckout(TIER3_SUCCESS_FEE_PAYMENT_LINK);
 }
 
 export function isTier1PurchaseEnabled(): boolean {
@@ -110,7 +110,7 @@ export function isTier1PurchaseEnabled(): boolean {
 }
 
 export function getTier1PaymentLink(): string {
-  return TIER1_PAYMENT_LINK;
+  return viaCheckout(TIER1_PAYMENT_LINK);
 }
 
 export function isTier2PurchaseEnabled(): boolean {
@@ -128,7 +128,27 @@ export function tier2HasCarryUpDiscount(effectiveTier: EffectiveTier): boolean {
 }
 
 export function getTier2PaymentLink(effectiveTier: EffectiveTier): string {
-  return tier2HasCarryUpDiscount(effectiveTier) ? TIER2_PAYMENT_LINK_FROM_TIER1 : TIER2_PAYMENT_LINK;
+  return viaCheckout(tier2HasCarryUpDiscount(effectiveTier) ? TIER2_PAYMENT_LINK_FROM_TIER1 : TIER2_PAYMENT_LINK);
+}
+
+// Every plan Payment Link, for /api/checkout's allowlist (it only ever
+// redirects to one of these, never an arbitrary URL).
+export const ALL_PAYMENT_LINKS: readonly string[] = [
+  TIER1_PAYMENT_LINK,
+  TIER2_PAYMENT_LINK,
+  TIER2_PAYMENT_LINK_FROM_TIER1,
+  TIER3_PAYMENT_LINK_FROM_FREE,
+  TIER3_PAYMENT_LINK_FROM_TIER1,
+  TIER3_PAYMENT_LINK_FROM_TIER2,
+  TIER3_SUCCESS_FEE_PAYMENT_LINK,
+].filter((link) => link.length > 0);
+
+// Buttons point at /api/checkout rather than straight at Stripe, so the
+// route can add the signed-in user's id as client_reference_id — that's
+// how the Stripe webhook knows whose payment it is (added 2026-12-05).
+// Empty in, empty out, so "link not configured" checks still work.
+function viaCheckout(link: string): string {
+  return link ? `/api/checkout?to=${encodeURIComponent(link)}` : '';
 }
 
 export function getTier2PriceEur(effectiveTier: EffectiveTier): number {

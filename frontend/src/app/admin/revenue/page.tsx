@@ -84,12 +84,18 @@ function UnrecordedPaymentsPanel() {
           <li key={payment.id} className="rounded-2xl border border-red-200 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <Link
-                  href={`/admin/users/profiles/${payment.userId}`}
-                  className="break-all text-sm font-semibold text-emerald-700 underline underline-offset-2"
-                >
-                  {payment.userEmail}
-                </Link>
+                {payment.userId ? (
+                  <Link
+                    href={`/admin/users/profiles/${payment.userId}`}
+                    className="break-all text-sm font-semibold text-emerald-700 underline underline-offset-2"
+                  >
+                    {payment.userEmail}
+                  </Link>
+                ) : (
+                  <p className="break-all text-sm font-semibold text-slate-900">
+                    {payment.userEmail} <span className="font-normal text-slate-500">(no matching account)</span>
+                  </p>
+                )}
                 <p className="mt-1 text-sm text-slate-800">
                   {formatAmount(payment)} · {TIER_LABELS[payment.tier]} ·{' '}
                   {new Date(payment.createdAt).toLocaleString()}

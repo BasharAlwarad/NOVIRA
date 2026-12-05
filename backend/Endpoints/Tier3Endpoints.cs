@@ -146,8 +146,7 @@ public static class Tier3Endpoints
             VerifySuccessFeeSessionRequest request,
             HttpContext httpContext,
             AppDbContext db,
-            StripeCheckoutClient stripeClient,
-            IHubContext<MessagesHub> hub) =>
+            PaymentRecorder recorder) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
 
@@ -156,83 +155,15 @@ public static class Tier3Endpoints
                 return Results.BadRequest(new { message = "Missing session id." });
             }
 
+            // Same recording path as the Stripe webhook (PaymentRecorder) —
+            // idempotent, so a reload or a webhook that got there first is fine.
+            var result = await recorder.RecordSuccessFeeAsync(user, request.SessionId);
             var tier3Case = await db.Tier3Cases.FirstOrDefaultAsync(c => c.UserId == user.Id);
-            if (tier3Case is null || tier3Case.SuccessFeeRequestedAt is null)
+            if (result.Outcome is PaymentOutcome.Recorded or PaymentOutcome.AlreadyRecorded && tier3Case is not null)
             {
-                return Results.BadRequest(new { message = "No success fee has been requested for this account." });
-            }
-
-            if (!Tier3PricingCalculator.UniversitySuccessFeeApplies(tier3Case.Path))
-            {
-                return Results.BadRequest(new { message = "No success fee applies to this case's path." });
-            }
-
-            if (tier3Case.SuccessFeePaidAt is not null)
-            {
-                // Idempotent — a page refresh after a successful payment
-                // shouldn't error, same discipline as /purchases/verify-session.
                 return Results.Ok(await BuildResponseAsync(db, tier3Case));
             }
-
-            var existingPurchase = await db.Purchases.FirstOrDefaultAsync(p => p.StripeSessionId == request.SessionId);
-            if (existingPurchase is not null && existingPurchase.UserId != user.Id)
-            {
-                return Results.BadRequest(new { message = "This checkout session does not belong to your account." });
-            }
-
-            var session = await stripeClient.GetSessionAsync(request.SessionId);
-            if (session is null)
-            {
-                return Results.BadRequest(new { message = "Could not verify this checkout session with Stripe." });
-            }
-
-            if (session.PaymentStatus != "paid")
-            {
-                return Results.BadRequest(new { message = "This checkout session has not been paid." });
-            }
-
-            var expectedAmountCents = Tier3PricingCalculator.UniversitySuccessFeeEur * 100L;
-            if (session.Currency?.ToLowerInvariant() != "eur" || session.AmountTotal != expectedAmountCents)
-            {
-                return Results.BadRequest(new { message = "The paid amount does not match the success fee." });
-            }
-
-            // Already-expired ExpiresAt, not null — see the comment above
-            // this endpoint's declaration for why: this is a one-time
-            // milestone payment, not a recurring access grant, so it must
-            // never independently satisfy EffectiveTierCalculator's "is
-            // there an active Tier3 purchase" check.
-            if (existingPurchase is null)
-            {
-                db.Purchases.Add(new Purchase
-                {
-                    UserId = user.Id,
-                    Tier = PurchaseTier.Tier3,
-                    AmountEur = Tier3PricingCalculator.UniversitySuccessFeeEur,
-                    StripeSessionId = request.SessionId,
-                    StripeInvoiceId = session.Invoice,
-                    ExpiresAt = DateTime.UtcNow.AddSeconds(-1),
-                });
-            }
-
-            tier3Case.SuccessFeePaidAt = DateTime.UtcNow;
-            tier3Case.Status = Tier3CaseStatus.Complete;
-            tier3Case.UpdatedAt = DateTime.UtcNow;
-
-            try
-            {
-                await db.SaveChangesAsync();
-            }
-            catch (DbUpdateException)
-            {
-                // Lost a race against a concurrent call verifying the same
-                // session id — same idempotent outcome as above.
-                return Results.Ok(await BuildResponseAsync(db, tier3Case));
-            }
-
-            await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.Tier3Complete());
-
-            return Results.Ok(await BuildResponseAsync(db, tier3Case));
+            return Results.BadRequest(new { message = result.Message ?? "Could not record this payment." });
         });
     }
 

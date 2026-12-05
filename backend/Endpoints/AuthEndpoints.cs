@@ -42,7 +42,11 @@ public record VerifyRequest(string Token);
 // profile-less fresh signup somewhere useful (/account) instead of /matches,
 // which would otherwise just show an unexplained empty result.
 public record VerifyResponse(string SessionToken, string Email, bool HasProfile);
+// Id: the NOVIRA user id — /api/checkout (frontend) puts it on Stripe
+// Payment Link URLs as client_reference_id, so the Stripe webhook knows
+// whose payment it is (added 2026-12-05).
 public record MeResponse(
+    Guid Id,
     string Email, bool HasProfile, string EffectiveTier, DateTime? DeletionScheduledFor);
 
 /// <summary>
@@ -266,6 +270,7 @@ public static class AuthEndpoints
             var effectiveTier = EffectiveTierCalculator.Compute(purchases);
 
             return Results.Ok(new MeResponse(
+                user.Id,
                 user.Email, user.ProfileUpdatedAt is not null, effectiveTier.ToString(), user.DeletionScheduledFor));
         });
 

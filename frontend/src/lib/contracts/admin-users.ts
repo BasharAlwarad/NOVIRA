@@ -74,7 +74,9 @@ export interface AdminRevenue {
 // 2026-12-03, see backend/Models/UnrecordedPayment.cs).
 export interface AdminUnrecordedPayment {
   id: string;
-  userId: string;
+  // null when the Stripe webhook couldn't tie the payment to any account —
+  // userEmail is then the payer's email from Stripe.
+  userId: string | null;
   userEmail: string;
   stripeSessionId: string;
   tier: 'Tier1' | 'Tier2' | 'Tier3';

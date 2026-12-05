@@ -13,7 +13,26 @@ public record StripeCheckoutSession(
     // The post-payment invoice Stripe created for this session (enabled on
     // every Payment Link since 2026-12-04); null for sessions from before
     // that, or if invoice creation is ever turned off on a link.
-    [property: JsonPropertyName("invoice")] string? Invoice = null);
+    [property: JsonPropertyName("invoice")] string? Invoice = null,
+    // Set by /api/checkout (frontend) to the NOVIRA user id, so the webhook
+    // knows whose payment this is without the redirect (added 2026-12-05).
+    [property: JsonPropertyName("client_reference_id")] string? ClientReferenceId = null,
+    // The Payment Link the session came from, and its NOVIRA tags (see
+    // StripePaymentLink) if Stripe copied them onto the session.
+    [property: JsonPropertyName("payment_link")] string? PaymentLink = null,
+    [property: JsonPropertyName("metadata")] Dictionary<string, string>? Metadata = null,
+    [property: JsonPropertyName("customer_details")] StripeCustomerDetails? CustomerDetails = null);
+
+public record StripeCustomerDetails(
+    [property: JsonPropertyName("email")] string? Email);
+
+// Each NOVIRA Payment Link carries two metadata tags (set 2026-12-05):
+// novira_tier = Tier1/Tier2/Tier3, novira_kind = access (a month of a
+// plan) or success_fee (the Gold University success fee). That's how the
+// webhook knows what a payment was for.
+public record StripePaymentLink(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("metadata")] Dictionary<string, string>? Metadata);
 
 // Only what the "Invoice" link on the Plan tab needs. Both URLs are
 // Stripe-hosted; hosted_invoice_url is the invoice page with a download
@@ -39,6 +58,9 @@ public class StripeCheckoutClient(
 {
     public Task<StripeCheckoutSession?> GetSessionAsync(string sessionId) =>
         GetAsync<StripeCheckoutSession>($"checkout/sessions/{Uri.EscapeDataString(sessionId)}", "checkout session");
+
+    public Task<StripePaymentLink?> GetPaymentLinkAsync(string paymentLinkId) =>
+        GetAsync<StripePaymentLink>($"payment_links/{Uri.EscapeDataString(paymentLinkId)}", "payment link");
 
     public Task<StripeInvoice?> GetInvoiceAsync(string invoiceId) =>
         GetAsync<StripeInvoice>($"invoices/{Uri.EscapeDataString(invoiceId)}", "invoice");

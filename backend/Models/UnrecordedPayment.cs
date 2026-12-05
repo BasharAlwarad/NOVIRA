@@ -11,10 +11,12 @@ namespace Novira.Backend.Models;
 //
 // Deliberately no FK to User, and the email is snapshotted: a charge that
 // still needs a refund must not silently vanish if the account is deleted.
+// UserId is null (since 2026-12-05) when the Stripe webhook couldn't tie the
+// payment to any account at all — the email is then the payer's, from Stripe.
 public class UnrecordedPayment
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public required Guid UserId { get; set; }
+    public Guid? UserId { get; set; }
     public required string UserEmail { get; set; }
     public required string StripeSessionId { get; set; }
     public required PurchaseTier Tier { get; set; }

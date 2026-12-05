@@ -26,7 +26,7 @@ public record AdminRevenueResponse(
 // record. Shown at the top of /admin/revenue until marked resolved.
 public record AdminUnrecordedPaymentResponse(
     Guid Id,
-    Guid UserId,
+    Guid? UserId,
     string UserEmail,
     string StripeSessionId,
     PurchaseTier Tier,

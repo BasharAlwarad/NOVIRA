@@ -57,6 +57,7 @@ builder.Services.AddScoped<AzureBlobStorageService>();
 builder.Services.AddScoped<DocumentVerificationService>();
 builder.Services.AddScoped<ResendEmailService>();
 builder.Services.AddScoped<StripeCheckoutClient>();
+builder.Services.AddScoped<PaymentRecorder>();
 
 // Live push for the in-app Messages system (Tier2+ only — see Message.cs's
 // comment). Singleton, not scoped: the ticket store's whole job is holding
@@ -189,6 +190,7 @@ app.MapAdminNavEndpoints();
 app.MapAccountEndpoints();
 app.MapMessagesEndpoints();
 app.MapPurchasesEndpoints();
+app.MapStripeWebhookEndpoints();
 app.MapIntakeEndpoints();
 app.MapCvRequestsEndpoints();
 app.MapCvRequestsAdminEndpoints();
