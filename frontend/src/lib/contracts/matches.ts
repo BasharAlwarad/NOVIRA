@@ -35,6 +35,10 @@ export interface MatchResult {
   // user's own "Not interested" reasons moved it down (backend
   // MatchPreferenceRanker). Null otherwise.
   rankingNote?: string | null;
+  // Set when this listing is in a field related to the user's, not the
+  // same one (Matching-Algorithm-Study.md §9) — the listing's own field
+  // key. Null = exact field match.
+  relatedOccupationField?: string | null;
 }
 
 // Mirrors backend/Endpoints/MatchingEndpoints.cs's StateCount — an

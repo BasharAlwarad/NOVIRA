@@ -34,7 +34,11 @@ public record MatchResult(
     DateTime? ReviewedAt,
     // Set only on /matches, by MatchPreferenceRanker, when the user's own
     // "Not interested" reasons moved this match lower — says why.
-    string? RankingNote = null);
+    string? RankingNote = null,
+    // Set when this listing is in a field related to the user's, not the
+    // same one (Matching-Algorithm-Study.md §9): the listing's own field
+    // key, so the card can say "Close to your field: …". Null = exact.
+    string? RelatedOccupationField = null);
 
 /// <summary>
 /// Rule-based matching against real, verified (Approved-only) Opportunity
@@ -72,6 +76,10 @@ public static class MatchingService
             results.Add((opportunity, score, factors));
         }
 
+        var userField = profile.VerifiedOccupationField ?? profile.OccupationField;
+        bool IsRelated(Opportunity o) =>
+            !string.Equals(o.OccupationField, userField, StringComparison.OrdinalIgnoreCase);
+
         // Tie-break key (added 2026-11-06) — found live: with so many
         // synced Ausbildung rows sharing the same score (23 tied at 0, 4
         // more tied at 1 for one real test profile), the old plain
@@ -92,8 +100,11 @@ public static class MatchingService
         // every restart even with nothing else different.
         var tieBreakSeed = profile.VerifiedOccupationField ?? profile.OccupationField ?? "";
 
+        // Related-field matches always come after every exact-field match
+        // (§9), whatever their score.
         return results
-            .OrderByDescending(r => r.Score)
+            .OrderBy(r => IsRelated(r.Opportunity) ? 1 : 0)
+            .ThenByDescending(r => r.Score)
             .ThenBy(r => TieBreakKey(r.Opportunity.Id, tieBreakSeed))
             .Select(r => new MatchResult(
                 r.Opportunity.Id,
@@ -101,7 +112,8 @@ public static class MatchingService
                 r.Opportunity.Provider,
                 r.Opportunity.Location,
                 r.Opportunity.Path,
-                BucketLabel(r.Score),
+                // A related-field match is never labelled "Strong fit".
+                IsRelated(r.Opportunity) && r.Score >= 3 ? "Possible fit" : BucketLabel(r.Score),
                 r.Factors,
                 r.Opportunity.Description,
                 ResolveSourceUrl(r.Opportunity),
@@ -109,7 +121,8 @@ public static class MatchingService
                 r.Opportunity.TuitionFeeEur,
                 r.Opportunity.StartDate,
                 r.Opportunity.ApplicationDeadline,
-                r.Opportunity.ReviewedAt))
+                r.Opportunity.ReviewedAt,
+                RelatedOccupationField: IsRelated(r.Opportunity) ? r.Opportunity.OccupationField : null))
             .ToList();
     }
 
@@ -175,9 +188,21 @@ public static class MatchingService
         // them), so every user — whatever field they picked — was shown
         // the same florist, insurance and chemistry places. Approving now
         // requires a field (OpportunitiesAdminEndpoints).
+        //
+        // Related fields pass too (§9, added 2026-12-06) — e.g. pediatric
+        // nursing ↔ nursing — see RelatedOccupationFields. Not for
+        // university programmes that need a prior degree (master's): those
+        // usually require a closely related bachelor's, so only the exact
+        // field matches.
         var occupationField = profile.VerifiedOccupationField ?? profile.OccupationField;
-        if (opportunity.OccupationField is null
-            || !string.Equals(opportunity.OccupationField, occupationField, StringComparison.OrdinalIgnoreCase))
+        if (opportunity.OccupationField is null)
+        {
+            return false;
+        }
+        var exact = string.Equals(opportunity.OccupationField, occupationField, StringComparison.OrdinalIgnoreCase);
+        var needsPriorDegree = opportunity.Path == OpportunityPath.University
+            && opportunity.MinEducationLevel is { } minLevel && minLevel >= EducationLevel.Bachelors;
+        if (!exact && (needsPriorDegree || !RelatedOccupationFields.AreRelated(occupationField, opportunity.OccupationField)))
         {
             return false;
         }

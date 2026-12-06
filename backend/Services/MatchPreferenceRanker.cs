@@ -130,7 +130,10 @@ public static class MatchPreferenceRanker
 
         return matches
             .Select((match, index) => (Match: match, Index: index, Note: NoteFor(match)))
-            .OrderBy(x => Level(x.Match.FitLabel) + (x.Note is null ? 0 : 1))
+            // Related-field matches stay after every exact-field one
+            // (Matching-Algorithm-Study.md §9).
+            .OrderBy(x => x.Match.RelatedOccupationField is null ? 0 : 1)
+            .ThenBy(x => Level(x.Match.FitLabel) + (x.Note is null ? 0 : 1))
             .ThenBy(x => x.Note is null ? 0 : 1)
             .ThenBy(x => x.Index)
             .Select(x => x.Note is null ? x.Match : x.Match with { RankingNote = x.Note })

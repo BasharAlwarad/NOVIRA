@@ -34,6 +34,7 @@ import { AccessStatus } from '@/components/access-status';
 import { Tier3RequestCard } from '@/components/tier3-request';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { occupationFieldLabel } from '@/lib/occupation-field-label';
 
 type PageState =
   | { status: 'loading' }
@@ -778,6 +779,12 @@ function MatchCard({
             </li>
           ))}
         </ul>
+      )}
+
+      {match.relatedOccupationField && (
+        <p className="mt-3 text-xs text-slate-500">
+          In a related field: {occupationFieldLabel(match.relatedOccupationField)} — not exactly yours.
+        </p>
       )}
 
       {match.rankingNote && (

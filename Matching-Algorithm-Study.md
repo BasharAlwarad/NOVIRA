@@ -185,8 +185,48 @@ Decided 2026-08-12, ahead of adding any second data source or second origin coun
 
 ---
 
+## 9. Related-field matching (decided and built 2026-12-06)
+
+**Problem.** Occupation field is a hard filter: only an exact match counts. After untagged listings stopped matching everyone (2026-12-06, see `CLAUDE.md`'s "Occupation filter fix"), people whose field sits right next to real listings got nothing. For example, pediatric nursing got 0 although 8 nursing listings exist, electrician got 0 next to 3 electronics-technician listings, and data-cybersecurity got 0 next to 4 software-development + 1 IT-support listing. The assessment asks "What field is your **education or work experience** in?" — background, not a requirement. An Ausbildung only needs a school certificate, so a close neighbour is a fair suggestion, not an eligibility claim.
+
+**Options considered.**
+- **Our own 16 categories** (e.g. "Healthcare & Nursing"): too broad — would show dental-technician places to nurses, the exact trust problem the hard filter exists to prevent.
+- **Official KldB 2010 groups** (Bundesagentur's classification, 144 three-digit occupation groups): officially grounded, but it splits elderly care and nursing into different groups although since 2020 they are one generalist training. The Jobsuche API search response also carries no KldB code (checked live: only `hauptberuf`/`alleBerufe` text), so our 110 fields would need mapping by hand anyway. Used as a reference, not as the rule.
+- **Text-similarity scoring of occupation descriptions** (how the ESCO team links occupations): opaque, needs human validation anyway, and breaks the rule-based, explainable approach (§5, `Plan.md` §8).
+- **Chosen: a small hand-made list of related fields**, checked against KldB and real training overlap — same "curated, reviewable list" pattern as `occupation-demand.ts`.
+
+**Groups** (`backend/Services/RelatedOccupationFields.cs`; symmetric within a group; most of the 110 fields have no neighbours):
+- nursing / elderly-care / pediatric-nursing — one generalist training (Pflegefachfrau/-mann) since 2020 under the Pflegeberufegesetz; the separate elderly/pediatric degrees remain only as an option chosen for the third year.
+- electrician / electronics-technician / mechatronics-technician
+- industrial-mechanic / toolmaking-precision-mechanic / welding
+- software-development / data-cybersecurity / it-support-networking / digitalization-management
+- hotel-management / hotel-front-office / housekeeping-management
+- culinary-arts / restaurant-food-service
+- office-administration / industrial-clerk / human-resources
+- accounting-finance / banking / insurance-finance / tax-legal-administration
+
+**Rules.**
+- A related match is listed **after every exact-field match**, whatever its score (`MatchingService` sort, kept by `MatchPreferenceRanker`), so the Free tier's one visible match per path and the result-page teaser come from the exact field when one exists.
+- It never gets the +2 exact-field boost and is **never labelled "Strong fit"** (capped at "Possible fit").
+- The card says "In a related field: {field} — not exactly yours." (`MatchResult.RelatedOccupationField`).
+- `/opportunity-counts` keeps one total per path, plus `*RelatedCount` shown as "incl. N in related fields", so the number never reads as inflated; the teaser carries the same related note.
+- **University programmes that need a prior degree** (`MinEducationLevel` ≥ Bachelors, i.e. master's) **match the exact field only**: admission usually requires a closely related bachelor's, and a "related" label could read as an admission promise (`Legal.md` §1).
+- Weekly digests and purchase-welcome match counts use `MatchingService` and so include related matches too.
+
+**Verified live (2026-12-06).** Counts: pediatric nursing 2 Ausbildung / 5 University (all related; the 6th nursing programme is a master's, correctly excluded), electrician 3 / 0 (related), data-cybersecurity 1 / 1 (the three CS master's excluded), tailoring and civil engineering still 0 (no group). All 11 accounts: related always after exact, never "Strong fit". Persona effect: Mohamed 0 → 3, Hana 0 → 1 / 1, Omar 0 → 2 / 5, Karim and Mariam +1 Ausbildung each; Salma still 0. Browser: the card note on `/matches` (Silver, Free at 375px) and the counts + teaser on the result page. Tests: `RelatedFieldMatchingTests.cs` (9, including that every grouped key exists in the frontend taxonomy); removing the "related last" ordering fails 2 of them.
+
+**Open, not built.**
+- Groups are a first version — tune them once real hide reasons ("Not my field") come in (`/admin/match-analytics`).
+- Someone who wants to *switch* field for an Ausbildung has no way to say so — a separate "field I'm interested in" question, not part of this.
+
+---
+
 ## Sources
 
+- [KldB 2010 — Bundesagentur für Arbeit Statistik](https://statistik.arbeitsagentur.de/DE/Statischer-Content/Grundlagen/Methodik-Qualitaet/Methodische-Hinweise/uebergreifend-MethHinweise/Klassifikation-der-Berufe.html) *(§9)*
+- [Pflegeberufegesetz — Bundesgesundheitsministerium](https://www.bundesgesundheitsministerium.de/pflegeberufegesetz.html) *(§9)*
+- [Wahlrecht for the third training year — Hessen state notice](https://hlfgp.hessen.de/sites/hlfgp.hessen.de/files/2023-04/merkblatt_3_wahlrecht.pdf) *(§9)*
+- [ESCO skill–occupation matrix tables](https://esco.ec.europa.eu/en/about-esco/data-science-and-esco/esco-skill-occupation-matrix-tables-linking-occupation-and-skill-groups) *(§9)*
 - [Studienkolleg for Egyptian Students: Complete Guide (2026)](https://www.studienkolleg.org/en/blog/studienkolleg-guide-egyptian-students-complete/)
 - [Admission of Egyptian students to German universities](https://grokipedia.com/page/Admission_of_Egyptian_students_to_German_universities)
 - [requirements for admission - Studienkolleg Germany](https://studienkolleg-germany.com/requirement)

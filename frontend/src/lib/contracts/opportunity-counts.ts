@@ -9,10 +9,15 @@ export interface MatchTeaser {
   location: string | null;
   path: 'Ausbildung' | 'University';
   fitLabel: string;
+  // Set when the teaser is in a related field, not the user's own (§9).
+  relatedField?: string | null;
 }
 
 export interface OpportunityCountsResponse {
   ausbildungCount: number;
   universityCount: number;
   topMatch: MatchTeaser | null;
+  // The part of each count from related fields — already included above.
+  ausbildungRelatedCount?: number;
+  universityRelatedCount?: number;
 }

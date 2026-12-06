@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { fetchOpportunityCounts } from '@/lib/api/opportunity-counts';
 import type { MatchTeaser, OpportunityCountsResponse } from '@/lib/contracts/opportunity-counts';
 import type { ProfileSnapshot } from '@/lib/contracts/leads';
+import { occupationFieldLabel } from '@/lib/occupation-field-label';
 
 interface OpportunityCountsProps {
   profile: ProfileSnapshot;
@@ -92,6 +93,7 @@ export function OpportunityCounts({ profile }: OpportunityCountsProps) {
               <p className="mt-1 text-xs text-slate-500">
                 Ausbildung positions
               </p>
+              <RelatedCountNote related={state.counts.ausbildungRelatedCount} />
             </div>
             <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-center">
               <p className="text-2xl font-semibold text-slate-900">
@@ -100,6 +102,7 @@ export function OpportunityCounts({ profile }: OpportunityCountsProps) {
               <p className="mt-1 text-xs text-slate-500">
                 University programs
               </p>
+              <RelatedCountNote related={state.counts.universityRelatedCount} />
             </div>
           </div>
           {state.counts.topMatch && (
@@ -121,6 +124,13 @@ const FIT_STYLES: Record<string, string> = {
   'Limited fit': 'bg-slate-100 text-slate-600',
 };
 
+// Related-field matches (Matching-Algorithm-Study.md §9) are counted in the
+// total but named separately, so the number never reads as inflated.
+function RelatedCountNote({ related }: { related?: number }) {
+  if (!related) return null;
+  return <p className="mt-0.5 text-xs text-slate-500">incl. {related} in related fields</p>;
+}
+
 function TopMatchTeaser({ match }: { match: MatchTeaser }) {
   return (
     <div className="mt-3 rounded-3xl border border-emerald-200 bg-white p-4">
@@ -131,6 +141,11 @@ function TopMatchTeaser({ match }: { match: MatchTeaser }) {
         <div>
           <p className="text-sm font-semibold text-slate-900">{match.title}</p>
           {match.location && <p className="mt-0.5 text-xs text-slate-500">{match.location}</p>}
+          {match.relatedField && (
+            <p className="mt-0.5 text-xs text-slate-500">
+              In a related field: {occupationFieldLabel(match.relatedField)} — not exactly yours
+            </p>
+          )}
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${FIT_STYLES[match.fitLabel] ?? FIT_STYLES['Limited fit']}`}>
           {match.fitLabel}
