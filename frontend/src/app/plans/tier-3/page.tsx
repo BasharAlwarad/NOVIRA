@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { CheckCircle2, Crown } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { BackToMatchesLink } from '@/components/back-to-matches-link';
+import { PlanComparison, PlansFaq } from '@/components/plans-info';
 import { Tier3RequestCard } from '@/components/tier3-request';
 import { TierBadge } from '@/components/tier-badge';
 import { TIER3_FULL_MONTHLY_EUR, TIER3_UNIVERSITY_SUCCESS_FEE_EUR } from '@/lib/tier-pricing';
@@ -28,12 +29,7 @@ export default function Tier3PlanPage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <SiteNav />
       <section className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
-        <Link
-          href="/matches"
-          className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900"
-        >
-          ← Back to matches
-        </Link>
+        <BackToMatchesLink />
         <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
           <div className="bg-linear-to-br from-yellow-600 to-yellow-500 px-6 pt-10 pb-14 sm:px-10">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-yellow-100">Gold — Tier 3</p>
@@ -103,6 +99,10 @@ export default function Tier3PlanPage() {
                 every other tier.
               </p>
             </section>
+
+            <PlanComparison highlight="Gold" />
+
+            <PlansFaq />
 
             <div className="border-t border-slate-100 pt-8">
               <Tier3RequestCard effectiveTier="Free" />

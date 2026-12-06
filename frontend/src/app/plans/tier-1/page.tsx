@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { CheckCircle2, Medal } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { BackToMatchesLink } from '@/components/back-to-matches-link';
+import { PlanComparison, PlansFaq } from '@/components/plans-info';
 import { TierBadge } from '@/components/tier-badge';
 import { TIER1_PRICE_EUR, getTier1PaymentLink, isTier1PurchaseEnabled } from '@/lib/tier-pricing';
 
@@ -41,12 +42,7 @@ export default function Tier1PlanPage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <SiteNav />
       <section className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
-        <Link
-          href="/matches"
-          className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900"
-        >
-          ← Back to matches
-        </Link>
+        <BackToMatchesLink />
         <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
           <div className="bg-linear-to-br from-amber-800 to-amber-700 px-6 pt-10 pb-14 sm:px-10">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-100">Bronze — Tier 1</p>
@@ -104,6 +100,10 @@ export default function Tier1PlanPage() {
                 licensed immigration lawyer, not answered in-house.
               </p>
             </section>
+
+            <PlanComparison highlight="Bronze" />
+
+            <PlansFaq />
 
             {/* Repeats the hero's CTA down here (found live 2026-11-09,
               matching /plans/tier-3's existing pattern) — without it, a

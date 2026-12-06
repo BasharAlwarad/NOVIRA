@@ -46,8 +46,6 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              {/* Not /#services: the homepage still sends visitors without
-                a profile to the assessment until App-Review.md A1 lands. */}
               Plans:{' '}
               <Link href="/plans/tier-1" className="hover:text-emerald-700 hover:underline">
                 Bronze

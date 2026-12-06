@@ -85,13 +85,11 @@ public static class MatchingEndpoints
         // signed-up user, not just the founder.
         var authenticated = app.MapGroup("/").AddEndpointFilter<SessionAuthFilter>();
 
-        authenticated.MapGet("/matches", async (HttpContext httpContext, AppDbContext db, ILoggerFactory loggerFactory) =>
+        authenticated.MapGet("/matches", async (HttpContext httpContext, AppDbContext db, ILoggerFactory loggerFactory, ApprovedOpportunityCache approvedCache) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
 
-            var approvedOpportunities = await db.Opportunities
-                .Where(o => o.Status == OpportunityStatus.Approved)
-                .ToListAsync();
+            var approvedOpportunities = await approvedCache.GetAsync(db);
 
             // Step 7 (Match-Activity-Study.md): the user's own "Not
             // interested" reasons move similar matches lower — re-order
@@ -180,7 +178,7 @@ public static class MatchingEndpoints
     // on an empty tab: if the desired path has no matches, or the user picked
     // Employment/Unsure, it opens Ausbildung, or University when only that
     // has matches. Uses the full counts, so it's the same for Free users.
-    private static string DefaultSection(DesiredPath? desired, List<PathCount> paths)
+    internal static string DefaultSection(DesiredPath? desired, List<PathCount> paths)
     {
         int Count(string path) => paths.FirstOrDefault(p => p.Path == path)?.Count ?? 0;
         var preferred = desired switch

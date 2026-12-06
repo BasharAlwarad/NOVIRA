@@ -138,20 +138,31 @@ function BlurredMatchCard({ variant }: { variant: number }) {
 
 // The Free tier's contextual unlock line (2026-12-06, upsell study): sits
 // exactly where the locked matches start — the point where Bronze's value
-// is obvious — instead of relying on a block shown on every visit.
+// is obvious — instead of relying on a block shown on every visit. Since
+// App-Review.md A5 (same day) only a few locked cards are drawn
+// (LOCKED_CARDS_SHOWN); this line says how many more there are.
+const LOCKED_CARDS_SHOWN = 3;
+
 function LockedMatchesLine({ lockedInTab, totalMatchCount }: { lockedInTab: number; totalMatchCount: number }) {
-  if (lockedInTab === 0 || !isTier1PurchaseEnabled()) {
+  if (lockedInTab === 0) {
     return null;
   }
+  const notDrawn = Math.max(0, lockedInTab - LOCKED_CARDS_SHOWN);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm">
       <p className="flex items-center gap-2 text-slate-700">
         <LockIcon className="h-4 w-4 shrink-0 text-slate-500" />
-        {lockedInTab === 1 ? '1 more match here is locked.' : `${lockedInTab} more matches here are locked.`}
+        {notDrawn > 0
+          ? `…and ${notDrawn} more locked here.`
+          : lockedInTab === 1
+            ? '1 more match here is locked.'
+            : `${lockedInTab} more matches here are locked.`}
       </p>
-      <Link href="/plans/tier-1" className="font-semibold text-emerald-700 underline underline-offset-2">
-        Unlock all {totalMatchCount} — €{TIER1_PRICE_EUR}/month →
-      </Link>
+      {isTier1PurchaseEnabled() && (
+        <Link href="/plans/tier-1" className="font-semibold text-emerald-700 underline underline-offset-2">
+          Unlock all {totalMatchCount} — €{TIER1_PRICE_EUR}/month →
+        </Link>
+      )}
     </div>
   );
 }
@@ -1248,8 +1259,14 @@ function MatchesPageContent() {
                 </p>
               ) : (
                 <>
-                  <GermanyMatchesMap stateBreakdown={state.stateBreakdown} />
-                  <div className="mt-4 space-y-4">
+                  {/* Order changed 2026-12-06 (App-Review.md A5): the Free
+                    page on a phone was ~7,300px — map, three tall upgrade
+                    cards and a nudge before the one real match, then a
+                    locked card for every hidden match. Now: anything urgent,
+                    then the real match, a few locked cards plus a count,
+                    and only then the upgrade options, the document nudge
+                    and the map. */}
+                  <div className="space-y-4">
                     {/* Phase 5 (Monetization-Strategy.md §4.2e's in-app
                       expiry reminder) — the lapsed-tier branch only ever
                       applies while effectiveTier is Free, so this is the
@@ -1261,21 +1278,9 @@ function MatchesPageContent() {
                       lapsedTier={state.lapsedTier}
                       lapsedTierExpiresAt={state.lapsedTierExpiresAt}
                     />
-                    {/* Outside the collapsible (fixed 2026-11-09) — see the
-                      non-Free branch below for the full reasoning (same fix,
-                      same component, same regression it closes). */}
+                    {/* A user's own Tier 3 case status (fixed 2026-11-09) —
+                      never hidden behind a collapsible. */}
                     <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" />
-                    {/* TierUpgradeOptions owns its own collapsible shell
-                      (open by default, 2026-11-27 — see its own comment)
-                      and the full Bronze/Silver/Gold picture — no wrapping
-                      CollapsibleSection needed here anymore. */}
-                    <TierUpgradeOptions
-                      effectiveTier={state.effectiveTier}
-                      totalMatchCount={state.blurredCount + state.matches.length}
-                      placement="matches"
-                      lapsedTierExpiresAt={state.lapsedTierExpiresAt}
-                    />
-                    <DocumentUploadNudge />
                   </div>
 
                   {funnel && (
@@ -1315,6 +1320,18 @@ function MatchesPageContent() {
                           0 matching opportunities found.
                         </p>
                       )}
+                    {Array.from({
+                      length: Math.min(
+                        LOCKED_CARDS_SHOWN,
+                        Math.max(
+                          0,
+                          (state.pathBreakdown.find((p) => p.path === activeTab)?.count ?? 0) -
+                            state.matches.filter((match) => match.path === activeTab).length
+                        )
+                      ),
+                    }).map((_, index) => (
+                      <BlurredMatchCard key={index} variant={index} />
+                    ))}
                     <LockedMatchesLine
                       lockedInTab={Math.max(
                         0,
@@ -1323,15 +1340,20 @@ function MatchesPageContent() {
                       )}
                       totalMatchCount={state.blurredCount + state.matches.length}
                     />
-                    {Array.from({
-                      length: Math.max(
-                        0,
-                        (state.pathBreakdown.find((p) => p.path === activeTab)?.count ?? 0) -
-                          state.matches.filter((match) => match.path === activeTab).length
-                      ),
-                    }).map((_, index) => (
-                      <BlurredMatchCard key={index} variant={index} />
-                    ))}
+                  </div>
+
+                  <div className="mt-6 space-y-4">
+                    {/* TierUpgradeOptions owns its own collapsible shell
+                      (open in the first week or after a lapse, otherwise
+                      one line — see its own comment). */}
+                    <TierUpgradeOptions
+                      effectiveTier={state.effectiveTier}
+                      totalMatchCount={state.blurredCount + state.matches.length}
+                      placement="matches"
+                      lapsedTierExpiresAt={state.lapsedTierExpiresAt}
+                    />
+                    <DocumentUploadNudge />
+                    <GermanyMatchesMap stateBreakdown={state.stateBreakdown} />
                   </div>
                 </>
               )}

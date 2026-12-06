@@ -117,7 +117,10 @@ export function TierCard({
   fixedWidth?: boolean;
 }) {
   const config = VARIANT_CONFIG[variant];
-  const sizeClass = fixedWidth ? 'w-full sm:w-40 sm:flex-none' : 'min-w-48 flex-1';
+  // Phones (2026-12-06, App-Review.md A5): the compact cards sit in a
+  // sideways-scrolling row (tier-upgrade-options.tsx) instead of stacking
+  // three tall cards, so each takes most of the width and snaps.
+  const sizeClass = fixedWidth ? 'w-[78%] shrink-0 snap-start sm:w-40 sm:flex-none' : 'min-w-48 flex-1';
 
   return (
     <div

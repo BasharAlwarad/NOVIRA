@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { fetchOpportunityCounts } from '@/lib/api/opportunity-counts';
-import type { OpportunityCountsResponse } from '@/lib/contracts/opportunity-counts';
+import type { MatchTeaser, OpportunityCountsResponse } from '@/lib/contracts/opportunity-counts';
 import type { ProfileSnapshot } from '@/lib/contracts/leads';
 
 interface OpportunityCountsProps {
@@ -17,10 +17,11 @@ type LoadState =
 /**
  * Real matching-opportunity counts, computed server-side against the live
  * (admin-approved) opportunities database via MatchingService — replaces
- * the old PlaceholderOpportunityCounts mock. Counts only, no names/details:
- * the staged reveal from Plan.md §4 gates opportunity details behind
- * account signup — see SignupPrompt.tsx, rendered right after this
- * component, for the actual working CTA.
+ * the old PlaceholderOpportunityCounts mock. Since 2026-12-06 (App-Review.md
+ * A6, founder's decision D2) it also shows ONE real match — title, city
+ * and fit — as a concrete reason to sign up; everything else about it
+ * (and every other match) still waits for signup — see SignupPrompt.tsx,
+ * rendered right after this component.
  *
  * No "Job openings" card — jobs/employment matching is out of scope
  * everywhere else in the app (see CLAUDE.md), so showing a count here would
@@ -101,12 +102,43 @@ export function OpportunityCounts({ profile }: OpportunityCountsProps) {
               </p>
             </div>
           </div>
+          {state.counts.topMatch && (
+            <TopMatchTeaser match={state.counts.topMatch} />
+          )}
           <p className="mt-3 text-xs text-slate-500">
             Matched against your self-reported answers — not yet verified by
             us.
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+const FIT_STYLES: Record<string, string> = {
+  'Strong fit': 'bg-emerald-50 text-emerald-700',
+  'Possible fit': 'bg-amber-50 text-amber-700',
+  'Limited fit': 'bg-slate-100 text-slate-600',
+};
+
+function TopMatchTeaser({ match }: { match: MatchTeaser }) {
+  return (
+    <div className="mt-3 rounded-3xl border border-emerald-200 bg-white p-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
+        Your top {match.path === 'University' ? 'university' : 'Ausbildung'} match
+      </p>
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold text-slate-900">{match.title}</p>
+          {match.location && <p className="mt-0.5 text-xs text-slate-500">{match.location}</p>}
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${FIT_STYLES[match.fitLabel] ?? FIT_STYLES['Limited fit']}`}>
+          {match.fitLabel}
+        </span>
+      </div>
+      <p className="mt-3 text-xs leading-5 text-slate-600">
+        Sign up free to see who offers it, what it asks for and how to apply.
+      </p>
     </div>
   );
 }

@@ -163,7 +163,7 @@ export function TierUpgradeOptions({
         if (placement === 'matches') rememberChoice(next, signature);
       }}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
+      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0">
         {showTier1 && (
           <TierCard
             variant="bronze"

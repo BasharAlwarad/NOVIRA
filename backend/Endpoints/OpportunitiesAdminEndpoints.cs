@@ -114,7 +114,7 @@ public static class OpportunitiesAdminEndpoints
             return Results.Created($"/admin/opportunities/{opportunity.Id}", ToResponse(opportunity));
         });
 
-        group.MapPatch("/{id:guid}", async (Guid id, UpdateOpportunityStatusRequest request, AppDbContext db) =>
+        group.MapPatch("/{id:guid}", async (Guid id, UpdateOpportunityStatusRequest request, AppDbContext db, ApprovedOpportunityCache approvedCache) =>
         {
             if (request.Status is not (OpportunityStatus.Approved or OpportunityStatus.Denied))
             {
@@ -141,6 +141,7 @@ public static class OpportunitiesAdminEndpoints
             opportunity.Status = request.Status;
             opportunity.ReviewedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
+            approvedCache.Invalidate();
 
             return Results.Ok(ToResponse(opportunity));
         });
@@ -151,7 +152,7 @@ public static class OpportunitiesAdminEndpoints
         // so a user's history survives this). Only reachable from Approved —
         // archiving something Pending/Denied isn't a meaningful action,
         // since neither was ever live for matching in the first place.
-        group.MapPost("/{id:guid}/archive", async (Guid id, ArchiveOpportunityRequest request, AppDbContext db) =>
+        group.MapPost("/{id:guid}/archive", async (Guid id, ArchiveOpportunityRequest request, AppDbContext db, ApprovedOpportunityCache approvedCache) =>
         {
             var opportunity = await db.Opportunities.FindAsync(id);
             if (opportunity is null)
@@ -170,6 +171,7 @@ public static class OpportunitiesAdminEndpoints
                 ? "Manually archived by admin"
                 : request.Reason.Trim();
             await db.SaveChangesAsync();
+            approvedCache.Invalidate();
 
             return Results.Ok(ToResponse(opportunity));
         });

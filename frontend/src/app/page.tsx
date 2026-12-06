@@ -1,10 +1,8 @@
-'use client';
-
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { Hero } from '@/components/hero';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { PlanComparison, PlansFaq } from '@/components/plans-info';
 import {
   TierCard,
   BRONZE_BULLETS_TAIL,
@@ -12,7 +10,7 @@ import {
   GOLD_BULLETS,
   FREE_BULLETS,
 } from '@/components/tier-card';
-import { getCurrentUser } from '@/lib/api/auth';
+import { SESSION_COOKIE_NAME } from '@/lib/session-cookie';
 import { TIER1_PRICE_EUR, TIER2_PRICE_EUR, TIER3_FULL_MONTHLY_EUR } from '@/lib/tier-pricing';
 
 // Added 2026-11-01 — the founder noticed the homepage was thin right after
@@ -51,49 +49,38 @@ const HOW_IT_WORKS_STEPS = [
   },
 ];
 
-// Rewritten 2026-10-04 (point 1 of the UI/UX hardening pass) — the previous
-// copy here was generic "Study/Work/Information" placeholder text written
-// before any of the real product existed, and hadn't been touched since.
-// Now describes the actual three-tier funnel, and doubles as the "what do
-// I get at each level" explainer the nav's tier badge links to (point 2) —
-// one place for this, not two.
+// Rewritten 2026-10-04 (point 1 of the UI/UX hardening pass) — describes
+// the real tier funnel, and doubles as the "what do I get at each level"
+// explainer the nav's tier badge links to (/#services).
 //
-// Default-to-assessment gate (added 2026-11-01): a visitor with no saved
-// profile (not signed in, or signed in but never completed the
-// assessment — same `hasProfile` flag the nav already uses to decide
-// whether to show its own "Assessment" link) gets sent straight to
-// /assessment instead of seeing this marketing page — the founder's own
-// call: someone who hasn't taken the questionnaire yet should land on it
-// by default, not on a sales pitch for tiers they have no verdict to act
-// on yet. Deliberately keyed off the server-confirmed `hasProfile` flag,
-// not localStorage — an anonymous visitor who finished the wizard but
-// never signed up still gets redirected back to it on a later visit; a
-// per-browser localStorage check would be a weaker, device-specific
-// signal and was explicitly not chosen. Fails open (shows the homepage
-// rather than blocking) if the /auth/me check itself errors, so a
-// transient network hiccup never traps a visitor behind a blank page.
-export default function Home() {
-  const router = useRouter();
-  const [ready, setReady] = useState(false);
+// Shown to every visitor since 2026-12-06 (App-Review.md A1, founder's
+// decision D1), reversing the 2026-11-01 redirect that sent anyone
+// without a profile straight to /assessment — first-time visitors landed
+// on a 14-question form with no idea what NOVIRA is. Server-rendered so
+// search engines and link previews see the real content (the old version
+// rendered nothing until a browser-side /auth/me call came back).
+// Signed-in users with a profile get "See my matches" as the main button.
+const API_BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:5080';
 
-  useEffect(() => {
-    let cancelled = false;
-    getCurrentUser()
-      .then((user) => {
-        if (cancelled) return;
-        if (user?.hasProfile) {
-          setReady(true);
-        } else {
-          router.replace('/assessment');
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setReady(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
+async function hasSavedProfile(): Promise<boolean> {
+  const sessionToken = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  if (!sessionToken) return false;
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/me`, {
+      headers: { 'X-Session-Token': sessionToken },
+      cache: 'no-store',
+    });
+    if (!response.ok) return false;
+    const me = (await response.json()) as { hasProfile?: boolean };
+    return me.hasProfile === true;
+  } catch {
+    // Backend unreachable: still show the page, as for a new visitor.
+    return false;
+  }
+}
+
+export default async function Home() {
+  const hasProfile = await hasSavedProfile();
 
   return (
     <main
@@ -101,9 +88,8 @@ export default function Home() {
       className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.18),transparent_40%),linear-gradient(180deg,#0f172a_0%,#111827_50%,#f8fafc_50%,#f8fafc_100%)] text-slate-900"
     >
       <SiteNav />
-      {ready && (
-        <section className="mx-auto flex w-full max-w-7xl flex-col px-4 py-6 sm:px-6 lg:px-8">
-          <Hero />
+      <section className="mx-auto flex w-full max-w-7xl flex-col px-4 py-6 sm:px-6 lg:px-8">
+          <Hero hasProfile={hasProfile} />
 
           <section
             id="services"
@@ -117,7 +103,7 @@ export default function Home() {
                 tier3-request.tsx) now render the same component, so they can't
                 drift apart the way three hand-maintained copies eventually
                 did. */}
-            <TierCard variant="free" bullets={FREE_BULLETS} href="/assessment" ctaLabel="Start questionnaire" />
+            <TierCard variant="free" bullets={FREE_BULLETS} href="/assessment" ctaLabel="Start free assessment" />
             <TierCard
               variant="bronze"
               price={`€${TIER1_PRICE_EUR}/month`}
@@ -162,8 +148,12 @@ export default function Home() {
               ))}
             </div>
           </section>
+
+          <div className="mx-auto mt-12 w-full max-w-3xl space-y-10">
+            <PlanComparison />
+            <PlansFaq />
+          </div>
         </section>
-      )}
       <SiteFooter />
     </main>
   );

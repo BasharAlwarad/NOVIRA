@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Award, CheckCircle2 } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { BackToMatchesLink } from '@/components/back-to-matches-link';
+import { PlanComparison, PlansFaq } from '@/components/plans-info';
 import { fetchMyAccount } from '@/lib/api/account';
 import { TierBadge } from '@/components/tier-badge';
 import {
@@ -93,12 +94,7 @@ export default function Tier2PlanPage() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <SiteNav />
       <section className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
-        <Link
-          href="/matches"
-          className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900"
-        >
-          ← Back to matches
-        </Link>
+        <BackToMatchesLink />
         <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
           <div className="bg-linear-to-br from-slate-600 to-slate-500 px-6 pt-10 pb-14 sm:px-10">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-100">Silver — Tier 2</p>
@@ -155,6 +151,10 @@ export default function Tier2PlanPage() {
                 questions go to a licensed immigration lawyer.
               </p>
             </section>
+
+            <PlanComparison highlight="Silver" />
+
+            <PlansFaq />
 
             {/* Repeats the hero's CTA down here (found live 2026-11-09,
               matching /plans/tier-3's existing pattern) — same reasoning as

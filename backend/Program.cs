@@ -50,6 +50,7 @@ builder.Services.AddScoped<UniversityResearchService>();
 builder.Services.AddScoped<CvGenerationService>();
 builder.Services.AddScoped<ProfileSummaryGenerationService>();
 builder.Services.AddScoped<OpportunitySyncService>();
+builder.Services.AddSingleton<ApprovedOpportunityCache>();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));

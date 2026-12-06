@@ -5,14 +5,19 @@ using Novira.Backend.Services;
 
 namespace Novira.Backend.Endpoints;
 
-public record OpportunityCountsResponse(int AusbildungCount, int UniversityCount);
+public record MatchTeaser(string Title, string? Location, string Path, string FitLabel);
+
+public record OpportunityCountsResponse(int AusbildungCount, int UniversityCount, MatchTeaser? TopMatch);
 
 /// <summary>
 /// The public, count-only counterpart to /admin/match-preview — this is
 /// what the result page's real "matching opportunities" numbers call.
-/// Deliberately returns counts, never names/details (Plan.md §4's staged
-/// reveal — details are gated behind account signup, which doesn't exist
-/// yet). No admin key: this runs for anyone who's completed the
+/// Returns counts plus, since 2026-12-06, a teaser of ONE real match
+/// (App-Review.md A6, founder's decision D2 — relaxes Plan.md §4's
+/// staged reveal): the top match in the path the result page leads with,
+/// the same listing a new Free account would see first. Title, city, path
+/// and fit label only — no provider, description or link, so the public
+/// endpoint can't be used to page through the catalogue. No admin key: this runs for anyone who's completed the
 /// assessment, not just the founder, so it's rate-limited instead
 /// (defense-in-depth alongside the frontend's own per-visitor limiter, same
 /// two-layer pattern as /leads — see CLAUDE.md).
@@ -21,7 +26,7 @@ public static class OpportunityCountsEndpoints
 {
     public static void MapOpportunityCountsEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/opportunity-counts", async (ProfileSnapshot profile, AppDbContext db) =>
+        app.MapPost("/opportunity-counts", async (ProfileSnapshot profile, AppDbContext db, ApprovedOpportunityCache approvedCache) =>
         {
             // Never saved — MatchingService only reads profile fields off
             // this object, so a plain in-memory User (not tracked, not
@@ -45,15 +50,26 @@ public static class OpportunityCountsEndpoints
                 RegionFlexibility = profile.RegionFlexibility,
             };
 
-            var approvedOpportunities = await db.Opportunities
-                .Where(o => o.Status == OpportunityStatus.Approved)
-                .ToListAsync();
+            var approvedOpportunities = await approvedCache.GetAsync(db);
 
             var matches = MatchingService.Match(previewProfile, approvedOpportunities);
 
+            var ausbildungCount = matches.Count(m => m.Path == OpportunityPath.Ausbildung);
+            var universityCount = matches.Count(m => m.Path == OpportunityPath.University);
+
+            // Same choice as /matches' landing tab, and `matches` is sorted
+            // best first, so this is that path's top match.
+            var leadPath = MatchingEndpoints.DefaultSection(profile.DesiredPath,
+            [
+                new PathCount("Ausbildung", ausbildungCount),
+                new PathCount("University", universityCount),
+            ]);
+            var top = matches.FirstOrDefault(m => m.Path.ToString() == leadPath);
+
             return Results.Ok(new OpportunityCountsResponse(
-                AusbildungCount: matches.Count(m => m.Path == OpportunityPath.Ausbildung),
-                UniversityCount: matches.Count(m => m.Path == OpportunityPath.University)));
+                AusbildungCount: ausbildungCount,
+                UniversityCount: universityCount,
+                TopMatch: top is null ? null : new MatchTeaser(top.Title, top.Location, top.Path.ToString(), top.FitLabel)));
         })
         .RequireRateLimiting("opportunity-counts");
     }
