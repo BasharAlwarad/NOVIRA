@@ -52,7 +52,7 @@ public class OccupationFieldMapperTests
     [InlineData("Metallbauer/in - Konstruktionstechnik", "welding")]
     [InlineData("Maschinen- und Anlagenführer/in - Metall-, Kunststofftechnik", "industrial-mechanic")]
     [InlineData("Fachkraft - Metalltechnik - Montagetechnik", "industrial-mechanic")]
-    [InlineData("Klempner/in", "plumbing-heating")]
+    [InlineData("Klempner/in", "roofing")]
     [InlineData("Bodenleger/in", "floor-laying-tiling")]
     [InlineData("Florist/in", "horticulture-gardening")]
     [InlineData("Fachkraft - Küche", "culinary-arts")]

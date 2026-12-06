@@ -34,7 +34,9 @@ public static class OccupationFieldMapper
         ("Metallbauer", "welding"),
         ("Maschinen- und Anlagenführer", "industrial-mechanic"),
         ("Fachkraft - Metalltechnik", "industrial-mechanic"),
-        ("Klempner", "plumbing-heating"),
+        // Klempner/in is the sheet-metal trade (gutters, roof and façade
+        // cladding), not plumbing — that is Anlagenmechaniker SHK.
+        ("Klempner", "roofing"),
         ("Bodenleger", "floor-laying-tiling"),
         ("Florist", "horticulture-gardening"),
         ("Fachkraft - Küche", "culinary-arts"),

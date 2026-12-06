@@ -254,7 +254,9 @@ Decided 2026-08-12, ahead of adding any second data source or second origin coun
 
 **Verified live (2026-12-06).** First run: 54 checked, exactly the 7 gone flagged, 8 moved, 0 errors; second run: 7 flagged, 0 moved (no repeat). The 8 old false flags reset. Admin UI: 8 "Dual study" chips on University, 7 "Gone" chips, the check button's message and list; **the 7 were archived through the UI's own buttons (founder's call)** with reason "Gone from the Bundesagentur (checked by reference number)". One user's applied match on an archived listing still shows in their history. Card text checked on `/matches` (desktop and 375px) by tagging ZF Mechatronik temporarily (as a related match for Mohamed); tag, session and first-shown rows removed afterward. The 8 existing descriptions were corrected from "Ausbildung as …" to "Dual study as …" by one SQL update (the code now does this when it moves a row).
 
-**Open.** The 8 dual-study rows have no occupation field yet, so they match nobody — the founder tags them on `/admin/opportunities/university?status=Approved`. Two live listings (Florist, Gießereimechaniker) have a start date that has passed; the API still lists them.
+**Tagged the same day** (founder approved): R+V ×4 → insurance-finance, ZF Wirtschaftsinformatik → digitalization-management, ZF Mechatronik → mechatronics-technician, ZF Business Analytics → data-cybersecurity. AOK "BWL mit Herz" left blank — no business-administration field.
+
+**Open.** Two live listings (Florist, Gießereimechaniker) have a start date that has passed; the API still lists them.
 
 ---
 
