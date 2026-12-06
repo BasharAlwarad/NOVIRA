@@ -29,7 +29,8 @@ public record OpportunityResponse(
     DateTime? ReviewedAt,
     DateTime? ArchivedAt,
     string? ArchiveReason,
-    int StaleCheckMissCount);
+    int StaleCheckMissCount,
+    bool IsDualStudy);
 
 public record UpdateOpportunityStatusRequest(OpportunityStatus Status);
 public record SetOccupationFieldRequest(string? OccupationField);
@@ -66,7 +67,7 @@ public static class OpportunitiesAdminEndpoints
         o.Source, o.SourceRef, o.OccupationField, o.RequiredGermanLevel, o.RequiredEnglishLevel,
         o.RequiresCertifiedLanguageProof, o.MinEducationLevel, o.MonthlyCompensationEur,
         o.TuitionFeeEur, o.StartDate, o.ApplicationDeadline, o.Status, o.CreatedAt, o.ReviewedAt,
-        o.ArchivedAt, o.ArchiveReason, o.StaleCheckMissCount);
+        o.ArchivedAt, o.ArchiveReason, o.StaleCheckMissCount, o.IsDualStudy);
 
     public static void MapOpportunitiesAdminEndpoints(this IEndpointRouteBuilder app)
     {
@@ -224,10 +225,21 @@ public static class OpportunitiesAdminEndpoints
         // see OpportunitySyncService.CheckStaleAusbildungAsync's own comment
         // for why a single miss (or even the bulk re-search itself) isn't a
         // reliable enough signal to act on without a human confirming.
-        group.MapPost("/check-stale-ausbildung", async (OpportunitySyncService syncService) =>
+        group.MapPost("/check-stale-ausbildung", async (OpportunitySyncService syncService, ApprovedOpportunityCache approvedCache) =>
         {
             var result = await syncService.CheckStaleAusbildungAsync();
-            return Results.Ok(new { checkedCount = result.Checked, candidates = result.Candidates });
+            // Moving a dual study to University changes what matches.
+            if (result.MovedToDualStudy > 0)
+            {
+                approvedCache.Invalidate();
+            }
+            return Results.Ok(new
+            {
+                checkedCount = result.Checked,
+                candidates = result.Candidates,
+                movedToDualStudy = result.MovedToDualStudy,
+                errors = result.Errors,
+            });
         });
 
         // AI-assisted University sourcing (built 2026-08-29) — the

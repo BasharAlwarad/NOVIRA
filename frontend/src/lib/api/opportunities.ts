@@ -159,14 +159,15 @@ export interface StaleCandidate {
 export interface CheckStaleResult {
   checkedCount: number;
   candidates: StaleCandidate[];
+  // Live listings the API calls a dual study, moved to University this run.
+  movedToDualStudy: number;
+  // Listings that couldn't be checked (timeout/server error) — unchanged.
+  errors: number;
 }
 
-// Flags likely-stale Approved Ausbildung listings for human confirmation —
-// never auto-archives. See OpportunitySyncService.CheckStaleAusbildungAsync's
-// own comment for why even a flagged candidate isn't a certainty (a
-// high-volume employer's real listing can still miss the search API's page
-// cap) — always worth a quick look before archiving, not a blind rubber
-// stamp.
+// Looks up each Approved Bundesagentur listing by its reference number:
+// flags the ones the API says no longer exist (never auto-archives) and
+// moves live dual-study programmes to University.
 export async function checkStaleAusbildung(adminKey: string): Promise<CheckStaleResult> {
   const response = await adminFetch('/api/admin/opportunities/check-stale-ausbildung', adminKey, {
     method: 'POST',

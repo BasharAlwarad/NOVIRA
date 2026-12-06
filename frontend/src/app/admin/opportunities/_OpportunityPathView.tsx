@@ -111,9 +111,9 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
     }
   };
 
-  // Ausbildung-only — flags likely-stale Approved listings for a human to
-  // confirm, never auto-archives. See CheckStaleAusbildungAsync's own
-  // comment for why even a flagged candidate isn't a certainty.
+  // Ausbildung-only — looks up each Approved Bundesagentur listing by its
+  // own reference number and flags the ones the API says no longer exist.
+  // Never archives automatically.
   const handleCheckStale = async () => {
     if (checkingStale) return;
 
@@ -122,11 +122,21 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
     try {
       const result = await checkStaleAusbildung(adminKey);
       setStaleCandidates(result.candidates);
-      setStaleMessage(
+      // Checked one by one against the Bundesagentur (2026-12-06): a
+      // flagged listing is confirmed gone there, not just missing from a
+      // search page.
+      const parts = [
         result.candidates.length > 0
-          ? `Checked ${result.checkedCount} Approved listings — ${result.candidates.length} look likely stale. Verify before archiving (a large employer can miss the search even while still live).`
-          : `Checked ${result.checkedCount} Approved listings — nothing looks stale yet.`
-      );
+          ? `${result.candidates.length} gone from the Bundesagentur — archive them below`
+          : 'none gone',
+      ];
+      if (result.movedToDualStudy > 0) {
+        parts.push(`${result.movedToDualStudy} dual-study programmes moved to University`);
+      }
+      if (result.errors > 0) {
+        parts.push(`${result.errors} couldn't be checked (try again later)`);
+      }
+      setStaleMessage(`Checked ${result.checkedCount} Approved listings — ${parts.join('; ')}.`);
     } catch (err) {
       if (err instanceof AdminUnauthorizedError) {
         clearAdminKey();
@@ -221,7 +231,7 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
                 type="button"
                 onClick={handleCheckStale}
                 disabled={checkingStale}
-                title="Searches each Approved listing's own employer name live — flags ones it can't find for you to confirm. Never archives automatically."
+                title="Looks up each Approved listing at the Bundesagentur by its reference number — flags the ones that no longer exist there and moves dual-study programmes to University. Never archives automatically."
                 className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {checkingStale ? 'Checking…' : 'Check for stale listings'}
@@ -248,7 +258,7 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
         {staleCandidates && staleCandidates.length > 0 && (
           <div className="mt-4 space-y-2 rounded-3xl border border-amber-200 bg-amber-50 p-4">
             <p className="text-xs font-semibold text-amber-800">
-              Likely-stale candidates — confirm before archiving:
+              Gone from the Bundesagentur — no longer listed there:
             </p>
             {staleCandidates.map((candidate) => (
               <div
@@ -256,12 +266,11 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white px-4 py-2"
               >
                 <p className="text-sm text-slate-700">
-                  {candidate.title} — {candidate.provider}{' '}
-                  <span className="text-xs text-slate-400">(missed {candidate.missCount}x)</span>
+                  {candidate.title} — {candidate.provider}
                 </p>
                 <button
                   type="button"
-                  onClick={() => handleArchive(candidate.opportunityId, 'Confirmed stale via check')}
+                  onClick={() => handleArchive(candidate.opportunityId, 'Gone from the Bundesagentur (checked by reference number)')}
                   className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700"
                 >
                   Archive

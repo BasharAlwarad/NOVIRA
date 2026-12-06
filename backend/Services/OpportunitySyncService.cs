@@ -16,6 +16,8 @@ public record UniversityGenerationResult(
 // CheckStaleAusbildungAsync's own comment for why).
 public record StaleCandidate(Guid OpportunityId, string Title, string Provider, int MissCount);
 
+public record ListingCheckResult(int Checked, List<StaleCandidate> Candidates, int MovedToDualStudy, int Errors);
+
 /// <summary>
 /// Fetches real Ausbildung listings from the Bundesagentur Jobsuche API and
 /// upserts them as Pending Opportunity rows, going through the same
@@ -56,11 +58,16 @@ public class OpportunitySyncService(
                 continue;
             }
 
+            // Dual study (a bachelor's + company training) goes under
+            // University — Matching-Algorithm-Study.md §11.
+            var isDualStudy = listing.Ausbildungsart == DualStudy;
+
             db.Opportunities.Add(new Opportunity
             {
                 Title = listing.StellenangebotsTitel ?? "Ausbildung position",
                 Provider = listing.Firma ?? "Unknown employer",
-                Path = OpportunityPath.Ausbildung,
+                Path = isDualStudy ? OpportunityPath.University : OpportunityPath.Ausbildung,
+                IsDualStudy = isDualStudy,
                 Location = listing.Stellenlokationen?.FirstOrDefault()?.Adresse?.Ort,
                 Description = BuildDescription(listing),
                 SourceUrl = listing.ExterneUrl,
@@ -92,46 +99,22 @@ public class OpportunitySyncService(
         return added;
     }
 
-    // How many consecutive misses before a listing is surfaced as a
-    // candidate for archiving (see OpportunityResponse.StaleCheckMissCount's
-    // own comment) — never auto-archived, only flagged. Kept at 2 even after
-    // the targeted-search fix below (not 1), since a large employer with
-    // many postings can still occasionally push a specific one off the
-    // first page of its own name search.
-    private const int StaleMissThreshold = 2;
+    private const string DualStudy = "DUALES_STUDIUM";
 
-    // Per-listing targeted search, not a blind bulk re-search — the original
-    // implementation compared each Approved listing's SourceRef against one
-    // nationwide SearchAusbildungAsync(size: 200) call, on the theory that a
-    // generous page size would cover most of the Approved set. Verified live
-    // 2026-10-11 that this was wrong: the nationwide search has 170k+ total
-    // results, so "its largest, most recent 200" essentially never contains
-    // a specific listing synced weeks/months ago, regardless of whether it's
-    // actually still live — a real test run against the live Approved set
-    // flagged all 54/54 rows as a miss on the very first call, which is the
-    // check being broken, not 54 real disappearances.
-    // Fix: search by the opportunity's own provider name instead
-    // (SearchAusbildungByKeywordAsync's "was" param — confirmed live to be a
-    // real free-text filter, unlike "arbeitgeber" which needs an exact facet
-    // value and returned 0 results for a real employer name). This scopes
-    // each check to roughly that employer's own postings, where the target
-    // listing's SourceRef is actually findable if still live. Costs one API
-    // call per Approved Bundesagentur listing instead of one call total —
-    // acceptable since this is a manually-triggered admin action, not a
-    // scheduled job.
-    //
-    // Known remaining limitation, confirmed live 2026-10-11: a high-volume
-    // employer can still produce a false "miss" even at this API's maximum
-    // allowed page size (200 — size=600 was rejected outright with
-    // EINGABEN_UNVOLLSTAENDIG_ODER_FEHLERHAFT). A real test against "R+V
-    // Allgemeine Versicherung AG" (591 total Ausbildung-type postings
-    // nationwide under that name) failed to find 5 of our own genuinely-
-    // tracked SourceRefs even at size=200 — there is no guarantee the search
-    // API's internal ranking surfaces a specific older posting before its
-    // page cutoff. This is exactly why candidates are only ever flagged for
-    // human confirmation, never auto-archived: a flagged large-employer
-    // listing may just be a page-size miss, not a real disappearance.
-    public async Task<(int Checked, List<StaleCandidate> Candidates)> CheckStaleAusbildungAsync(
+    // Checks every Approved Bundesagentur listing by its own reference
+    // number (pc/v4/jobdetails) — rebuilt 2026-12-06. The previous version
+    // searched by employer name and looked at the first page only, so a
+    // large employer (R+V: ~590 postings) could never be told apart from a
+    // gone listing; a direct check on 2026-12-06 found 7 of 54 Approved
+    // listings already gone that it had never flagged.
+    // - "Not found" (404 STELLENANGEBOT_NICHT_GEFUNDEN) counts as gone and
+    //   flags the listing at once — still only flagged for the admin to
+    //   archive, never archived automatically.
+    // - A timeout or server error changes nothing (counted as Errors).
+    // - A live listing the API calls a dual study is moved to University
+    //   with IsDualStudy set (Matching-Algorithm-Study.md §11) — this is how
+    //   rows synced before that existed get corrected.
+    public async Task<ListingCheckResult> CheckStaleAusbildungAsync(
         CancellationToken cancellationToken = default)
     {
         var approved = await db.Opportunities
@@ -140,23 +123,44 @@ public class OpportunitySyncService(
                 && o.SourceRef != null)
             .ToListAsync(cancellationToken);
 
+        var moved = 0;
+        var errors = 0;
         foreach (var opportunity in approved)
         {
-            var matches = await client.SearchAusbildungByKeywordAsync(
-                opportunity.Provider, size: 50, cancellationToken);
-            var stillLive = matches.Any(m => m.Referenznummer == opportunity.SourceRef);
-
-            opportunity.StaleCheckMissCount = stillLive ? 0 : opportunity.StaleCheckMissCount + 1;
+            var result = await client.GetJobDetailsAsync(opportunity.SourceRef!, cancellationToken);
+            switch (result.Status)
+            {
+                case JobDetailsStatus.NotFound:
+                    opportunity.StaleCheckMissCount++;
+                    break;
+                case JobDetailsStatus.Live:
+                    opportunity.StaleCheckMissCount = 0;
+                    if (result.Details?.Ausbildungsart == DualStudy && !opportunity.IsDualStudy)
+                    {
+                        opportunity.IsDualStudy = true;
+                        opportunity.Path = OpportunityPath.University;
+                        // The sync wrote "Ausbildung as …" before it knew.
+                        if (opportunity.Description?.StartsWith("Ausbildung as ", StringComparison.Ordinal) == true)
+                        {
+                            opportunity.Description = "Dual study as " + opportunity.Description["Ausbildung as ".Length..];
+                        }
+                        moved++;
+                    }
+                    break;
+                default:
+                    errors++;
+                    break;
+            }
         }
 
         await db.SaveChangesAsync(cancellationToken);
 
         var candidates = approved
-            .Where(o => o.StaleCheckMissCount >= StaleMissThreshold)
+            .Where(o => o.StaleCheckMissCount >= 1)
             .Select(o => new StaleCandidate(o.Id, o.Title, o.Provider, o.StaleCheckMissCount))
             .ToList();
 
-        return (approved.Count, candidates);
+        return new ListingCheckResult(approved.Count, candidates, moved, errors);
     }
 
     // Priority occupation fields — originally the 4 CLAUDE.md's "Real
@@ -330,10 +334,11 @@ public class OpportunitySyncService(
         var role = listing.Hauptberuf ?? listing.StellenangebotsTitel ?? "this position";
         var employer = listing.Firma ?? "the employer";
         var location = listing.Stellenlokationen?.FirstOrDefault()?.Adresse?.Ort;
+        var kind = listing.Ausbildungsart == DualStudy ? "Dual study" : "Ausbildung";
 
         return location is null
-            ? $"Ausbildung as {role} at {employer}. Sourced from the Bundesagentur für Arbeit Jobsuche API."
-            : $"Ausbildung as {role} at {employer} in {location}. Sourced from the Bundesagentur für Arbeit Jobsuche API.";
+            ? $"{kind} as {role} at {employer}. Sourced from the Bundesagentur für Arbeit Jobsuche API."
+            : $"{kind} as {role} at {employer} in {location}. Sourced from the Bundesagentur für Arbeit Jobsuche API.";
     }
 
     private static DateOnly? ParseDate(string? value) =>

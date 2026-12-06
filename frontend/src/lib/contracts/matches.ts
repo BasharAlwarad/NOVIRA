@@ -43,6 +43,8 @@ export interface MatchResult {
   // move into (study §10) — that field's key. The card itself shows this
   // through the backend's "In a field you'd like to move into" reason.
   targetOccupationField?: string | null;
+  // Duales Studium: a bachelor's + paid company training (study §11).
+  isDualStudy?: boolean;
 }
 
 // Mirrors backend/Endpoints/MatchingEndpoints.cs's StateCount — an

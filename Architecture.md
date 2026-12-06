@@ -484,6 +484,8 @@ Triggered by real live usage: the founder noticed that listings synced from Bund
 
 **"Mark as applied" wording (changed 2026-10-11, shortly after the above)**: the restyled button's copy, "I've applied to this," was changed to "Mark as applied" — the founder's own request, on the reasoning that an instructional label ("mark as applied," matching the standard "mark as read" UI pattern) reads more naturally as a button action than a first-person statement. Only the unmarked-state button text changed; the marked state ("✓ Applied on [date]") already read correctly as-is.
 
+**Stale check rebuilt (2026-12-06)**: the per-employer search below has been replaced by a lookup of each listing by its own reference number (`pc/v4/jobdetails`) — only the API's "not found" code flags a listing, after one check; errors change nothing. The search approach had 8 false flags out of 15 on live data. Details: `Matching-Algorithm-Study.md` §11.
+
 ### Admin users filtering (built and verified live 2026-10-11)
 
 Triggered by the founder noting the admin `/admin/users/profiles` page would not scale past one user — at the time, every user rendered in one flat list (pre-sorted by the backend into a "needs review" bucket then "everything else," with no way to narrow it down).

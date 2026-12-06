@@ -12,7 +12,19 @@ public record JobsucheListing(
     [property: JsonPropertyName("hauptberuf")] string? Hauptberuf,
     [property: JsonPropertyName("eintrittszeitraum")] JobsucheZeitraum? Eintrittszeitraum,
     [property: JsonPropertyName("stellenlokationen")] List<JobsucheLokation>? Stellenlokationen,
-    [property: JsonPropertyName("externeURL")] string? ExterneUrl);
+    [property: JsonPropertyName("externeURL")] string? ExterneUrl,
+    // "AUSBILDUNG" or "DUALES_STUDIUM" (a bachelor's combined with company
+    // training) — both come back for angebotsart=4. Added 2026-12-06.
+    [property: JsonPropertyName("ausbildungsart")] string? Ausbildungsart = null);
+
+// The few jobdetails fields we use (pc/v4/jobdetails/{base64 refnr}).
+public record JobsucheDetails(
+    [property: JsonPropertyName("referenznummer")] string? Referenznummer,
+    [property: JsonPropertyName("ausbildungsart")] string? Ausbildungsart);
+
+public enum JobDetailsStatus { Live, NotFound, Error }
+
+public record JobDetailsResult(JobDetailsStatus Status, JobsucheDetails? Details);
 
 public record JobsucheZeitraum([property: JsonPropertyName("von")] string? Von);
 
@@ -56,31 +68,37 @@ public class BundesagenturJobsucheClient(HttpClient httpClient)
         return parsed?.Ergebnisliste ?? [];
     }
 
-    // Targeted free-text search ("was" = a standard keyword-search param on
-    // this API, distinct from "arbeitgeber" which requires an exact facet
-    // value, not a substring — confirmed live 2026-10-11: "arbeitgeber=Marretho"
-    // returned 0 results for a real employer, "was=Marretho" correctly found
-    // both of their real postings). Used for the per-listing stale check
-    // below instead of a blind nationwide page — the nationwide search has
-    // 170k+ total results and only ever returns its "largest, most recent"
-    // 200, so a specific already-synced listing (from a run weeks/months
-    // ago) will essentially always be absent from that page regardless of
-    // whether it's actually still live, making it useless as a per-listing
-    // signal.
-    public async Task<List<JobsucheListing>> SearchAusbildungByKeywordAsync(
-        string keyword,
-        int size = 25,
+    // One listing by its reference number (added 2026-12-06, replacing the
+    // employer-name search the stale check used — that search only looks at
+    // the first page of an employer's postings, so for a large employer it
+    // couldn't tell "gone" from "not on page one"). Confirmed live: 200 for
+    // a live listing, 404 with code STELLENANGEBOT_NICHT_GEFUNDEN once it's
+    // gone. Anything else (timeout, 5xx, other 4xx) is an Error, never
+    // treated as gone.
+    public async Task<JobDetailsResult> GetJobDetailsAsync(
+        string referenznummer,
         CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.GetAsync(
-            $"jobboerse/jobsuche-service/pc/v6/jobs?angebotsart=4&was={Uri.EscapeDataString(keyword)}&page=1&size={size}",
-            cancellationToken);
+        var id = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(referenznummer));
+        try
+        {
+            using var response = await httpClient.GetAsync(
+                $"jobboerse/jobsuche-service/pc/v4/jobdetails/{Uri.EscapeDataString(id)}", cancellationToken);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
 
-        response.EnsureSuccessStatusCode();
+            if (response.IsSuccessStatusCode)
+            {
+                return new(JobDetailsStatus.Live, JsonSerializer.Deserialize<JobsucheDetails>(body, JsonOptions));
+            }
 
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        var parsed = JsonSerializer.Deserialize<JobsucheSearchResponse>(body, JsonOptions);
-
-        return parsed?.Ergebnisliste ?? [];
+            return response.StatusCode == System.Net.HttpStatusCode.NotFound
+                && body.Contains("STELLENANGEBOT_NICHT_GEFUNDEN", StringComparison.Ordinal)
+                ? new(JobDetailsStatus.NotFound, null)
+                : new(JobDetailsStatus.Error, null);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return new(JobDetailsStatus.Error, null);
+        }
     }
 }

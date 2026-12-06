@@ -175,14 +175,15 @@ export function OpportunityRow({
         {opportunity.requiresCertifiedLanguageProof && (
           <Chip>Certified proof required</Chip>
         )}
+        {opportunity.isDualStudy && <Chip>Dual study</Chip>}
         {opportunity.source === 'AiResearch' && (
           <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
             AI-researched — verify source link
           </span>
         )}
-        {opportunity.status === 'Approved' && opportunity.staleCheckMissCount >= 2 && (
+        {opportunity.status === 'Approved' && opportunity.staleCheckMissCount >= 1 && (
           <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
-            Flagged stale — missed {opportunity.staleCheckMissCount}x, not yet confirmed
+            Gone from the Bundesagentur — archive it
           </span>
         )}
       </div>

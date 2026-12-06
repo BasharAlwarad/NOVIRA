@@ -781,6 +781,13 @@ function MatchCard({
         </ul>
       )}
 
+      {match.isDualStudy && (
+        <p className="mt-3 text-xs text-slate-500">
+          Dual study: a bachelor&apos;s degree with paid training at the company. Like any bachelor&apos;s, it needs
+          a school certificate that gives access to university.
+        </p>
+      )}
+
       {match.relatedOccupationField && (
         <p className="mt-3 text-xs text-slate-500">
           In a related field: {occupationFieldLabel(match.relatedOccupationField)} — not exactly yours.

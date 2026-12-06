@@ -242,10 +242,27 @@ Decided 2026-08-12, ahead of adding any second data source or second origin coun
 
 ---
 
+## 11. Dual study and checking listings one by one (decided and built 2026-12-06)
+
+**Found.** 9 of the 27 untagged approved listings (see "Occupation filter fix" in CLAUDE.md) weren't in the Bundesagentur search results. Looking each one up by its reference number (`pc/v4/jobdetails/{base64(refnr)}`, the same public `X-API-Key: jobboerse-jobsuche` as the search) over all 54 approved listings showed 39 live Ausbildung, **8 live dual-study programmes** (`ausbildungsart: "DUALES_STUDIUM"` — ZF ×3, AOK "BWL mit Herz", R+V ×4) and **7 gone** (404 with code `STELLENANGEBOT_NICHT_GEFUNDEN`). The old stale check (search per employer name, flag after misses) had flagged 15, of which 8 were actually live — big employers' own listings didn't make the search page.
+
+**Dual study (Duales Studium).** A bachelor's degree combined with paid training at a company, so it needs university access (Abitur or recognised equivalent), unlike an Ausbildung. Filed under **University** with `Opportunity.IsDualStudy` (migration `AddOpportunityIsDualStudy`): matching treats it like any bachelor's (education filter, field matching incl. §9/§10), and the card says "Dual study: a bachelor's degree with paid training at the company. Like any bachelor's, it needs a school certificate that gives access to university." Admin shows a "Dual study" chip. **Legal (checked with `novira-legal-check`)**: facts only — no claim about which residence permit applies; whether a dual study counts as study (§16b AufenthG) or training (§16a) is decided case by case, so the app doesn't say.
+
+**Sync.** The search results carry `ausbildungsart` too: a dual-study listing now lands as University + `IsDualStudy`, description "Dual study as …".
+
+**Listing check (rebuilt).** `POST /admin/opportunities/check-stale-ausbildung` now looks up every approved Bundesagentur listing by reference number (`BundesagenturJobsucheClient.GetJobDetailsAsync`): only the API's own "not found" code counts as gone (flagged after one check, `StaleCheckMissCount ≥ 1`); any other error (timeout, 403, 5xx, a 404 without that code) changes nothing and is counted in `errors`; a live listing resets its count and, if the API calls it a dual study, moves to University. Never archives automatically. Admin: chip "Gone from the Bundesagentur — archive it", message "Checked N — X gone; Y moved to University; Z couldn't be checked". Tests: `JobDetailsTests.cs` (5).
+
+**Verified live (2026-12-06).** First run: 54 checked, exactly the 7 gone flagged, 8 moved, 0 errors; second run: 7 flagged, 0 moved (no repeat). The 8 old false flags reset. Admin UI: 8 "Dual study" chips on University, 7 "Gone" chips, the check button's message and list; **the 7 were archived through the UI's own buttons (founder's call)** with reason "Gone from the Bundesagentur (checked by reference number)". One user's applied match on an archived listing still shows in their history. Card text checked on `/matches` (desktop and 375px) by tagging ZF Mechatronik temporarily (as a related match for Mohamed); tag, session and first-shown rows removed afterward. The 8 existing descriptions were corrected from "Ausbildung as …" to "Dual study as …" by one SQL update (the code now does this when it moves a row).
+
+**Open.** The 8 dual-study rows have no occupation field yet, so they match nobody — the founder tags them on `/admin/opportunities/university?status=Approved`. Two live listings (Florist, Gießereimechaniker) have a start date that has passed; the API still lists them.
+
+---
+
 ## Sources
 
 - [LinkedIn — job recommendations from your preferences](https://www.linkedin.com/help/linkedin/answer/11783) *(§10)*
 - [Indeed — profile preferences](https://www.indeed.com/help/job-seekers/articles/29271461896077-adding-or-editing-profile-preferences) *(§10)*
+- [Make it in Germany — dual study](https://www.make-it-in-germany.com/en/study-vocational-training/studies-in-germany/dual-study) *(§11)*
 - [AUBI-plus Azubi-Matching](https://www.aubi-plus.de/azubi-matching/) *(§10)*
 - [Niedersachsen — responsibilities in the visa procedure (plausibility check)](https://www.mi.niedersachsen.de/download/205721/Anlage_1_Zustaendigkeiten_fuer_Titelerteilung_im_Visumverfahren_Stand_MAeRZ_2024.pdf.pdf) *(§10)*
 - [KldB 2010 — Bundesagentur für Arbeit Statistik](https://statistik.arbeitsagentur.de/DE/Statischer-Content/Grundlagen/Methodik-Qualitaet/Methodische-Hinweise/uebergreifend-MethHinweise/Klassifikation-der-Berufe.html) *(§9)*

@@ -41,7 +41,9 @@ public record MatchResult(
     string? RelatedOccupationField = null,
     // Set when this listing is in one of the fields the user would like to
     // move into (Matching-Algorithm-Study.md §10): that field's key.
-    string? TargetOccupationField = null);
+    string? TargetOccupationField = null,
+    // A dual-study programme (bachelor's + paid company training), §11.
+    bool IsDualStudy = false);
 
 // How a listing's occupation field relates to the user (§9/§10). The order
 // is also the display order on /matches.
@@ -135,7 +137,8 @@ public static class MatchingService
                 r.Opportunity.ApplicationDeadline,
                 r.Opportunity.ReviewedAt,
                 RelatedOccupationField: IsRelated(r.Opportunity) ? r.Opportunity.OccupationField : null,
-                TargetOccupationField: IsTarget(r.Opportunity) ? r.Opportunity.OccupationField : null))
+                TargetOccupationField: IsTarget(r.Opportunity) ? r.Opportunity.OccupationField : null,
+                IsDualStudy: r.Opportunity.IsDualStudy))
             .ToList();
     }
 
