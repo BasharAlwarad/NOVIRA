@@ -22,7 +22,13 @@ import {
   buildApplicationHelpLink,
   isApplicationHelpEnabled,
 } from '@/lib/application-help';
-import { getTier1PaymentLink, isTier1PurchaseEnabled } from '@/lib/tier-pricing';
+import {
+  TIER1_PRICE_EUR,
+  getTier1PaymentLink,
+  getTier2PriceEur,
+  isTier1PurchaseEnabled,
+  isTier2PurchaseEnabled,
+} from '@/lib/tier-pricing';
 import { TierUpgradeOptions } from '@/components/tier-upgrade-options';
 import { AccessStatus } from '@/components/access-status';
 import { Tier3RequestCard } from '@/components/tier3-request';
@@ -129,6 +135,26 @@ function BlurredMatchCard({ variant }: { variant: number }) {
   );
 }
 
+
+// The Free tier's contextual unlock line (2026-12-06, upsell study): sits
+// exactly where the locked matches start — the point where Bronze's value
+// is obvious — instead of relying on a block shown on every visit.
+function LockedMatchesLine({ lockedInTab, totalMatchCount }: { lockedInTab: number; totalMatchCount: number }) {
+  if (lockedInTab === 0 || !isTier1PurchaseEnabled()) {
+    return null;
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm">
+      <p className="flex items-center gap-2 text-slate-700">
+        <LockIcon className="h-4 w-4 shrink-0 text-slate-500" />
+        {lockedInTab === 1 ? '1 more match here is locked.' : `${lockedInTab} more matches here are locked.`}
+      </p>
+      <Link href="/plans/tier-1" className="font-semibold text-emerald-700 underline underline-offset-2">
+        Unlock all {totalMatchCount} — €{TIER1_PRICE_EUR}/month →
+      </Link>
+    </div>
+  );
+}
 
 // Client-only: Leaflet touches window/document, which breaks under Next's
 // server render even inside an already-'use client' page — the standard
@@ -617,7 +643,17 @@ function CvRequestAction({
   const [error, setError] = useState<string | null>(null);
 
   if (effectiveTier !== 'Tier2' && effectiveTier !== 'Tier3') {
-    return null;
+    // Contextual upsell (2026-12-06): the offer sits where the feature
+    // would be, instead of in a block shown on every visit.
+    if (!isTier2PurchaseEnabled()) return null;
+    return (
+      <p className="mt-4 text-xs text-slate-500">
+        Want a CV and cover letter tailored to this one?{' '}
+        <Link href="/plans/tier-2" className="font-semibold text-emerald-700 underline underline-offset-2">
+          Part of Silver — €{getTier2PriceEur(effectiveTier)}/month →
+        </Link>
+      </p>
+    );
   }
 
   if (existingRequest) {
@@ -1236,6 +1272,8 @@ function MatchesPageContent() {
                     <TierUpgradeOptions
                       effectiveTier={state.effectiveTier}
                       totalMatchCount={state.blurredCount + state.matches.length}
+                      placement="matches"
+                      lapsedTierExpiresAt={state.lapsedTierExpiresAt}
                     />
                     <DocumentUploadNudge />
                   </div>
@@ -1277,6 +1315,14 @@ function MatchesPageContent() {
                           0 matching opportunities found.
                         </p>
                       )}
+                    <LockedMatchesLine
+                      lockedInTab={Math.max(
+                        0,
+                        (state.pathBreakdown.find((p) => p.path === activeTab)?.count ?? 0) -
+                          state.matches.filter((match) => match.path === activeTab).length
+                      )}
+                      totalMatchCount={state.blurredCount + state.matches.length}
+                    />
                     {Array.from({
                       length: Math.max(
                         0,
@@ -1324,20 +1370,10 @@ function MatchesPageContent() {
                   pitch moved into the collapsible below instead of sitting
                   here unconditionally). */}
                 <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" />
-                {/* TierUpgradeOptions owns its own collapsible shell (open
-                  by default — founder's own call, 2026-11-27, reversing
-                  the 2026-11-09 "collapsed by default" fix's tradeoff).
-                  That earlier fix existed because open-by-default upsell
-                  content pushed the path tabs below far enough on mobile
-                  to land under the floating contact button, swallowing
-                  taps meant for the rightmost tab — re-verified live after
-                  this change (see CLAUDE.md) that this specific regression
-                  does NOT reappear, since the card row's own height is
-                  unchanged by this switch, only the default open/closed
-                  state is. If a future change grows this section taller,
-                  re-check that same mobile tap-target scenario before
-                  assuming it still holds. */}
-                <TierUpgradeOptions effectiveTier={state.effectiveTier} />
+                {/* No upgrade block for paying users here (2026-12-06,
+                  upsell study): it showed on every visit. They upgrade from
+                  the Plan tab, the "Upgrade →" link on /account, or the
+                  contextual "Part of Silver" line on each match card. */}
                 <DocumentUploadNudge />
               </div>
 

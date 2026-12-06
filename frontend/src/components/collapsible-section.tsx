@@ -14,27 +14,44 @@ import { ChevronDown } from 'lucide-react';
 export function CollapsibleSection({
   title,
   description,
+  collapsedSummary,
   defaultOpen = true,
+  open: controlledOpen,
+  onOpenChange,
   children,
 }: {
   title: string;
   description?: string;
+  // Shown under the title only while closed — e.g. the upgrade options'
+  // one-line price summary, so a collapsed section still says what's inside.
+  collapsedSummary?: string;
   defaultOpen?: boolean;
+  // Optional controlled mode, for callers that remember the open state
+  // (TierUpgradeOptions on /matches). Uncontrolled when omitted.
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const toggle = () => {
+    const next = !open;
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
+  const subtitle = !open && collapsedSummary ? collapsedSummary : description;
 
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50"
       >
         <div>
           <p className="text-sm font-semibold text-slate-900">{title}</p>
-          {description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}
+          {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
         </div>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}

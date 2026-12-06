@@ -15,6 +15,49 @@ import type { EffectiveTier } from '@/lib/contracts/account';
 
 const TIER_RANK: Record<EffectiveTier, number> = { Free: 0, Tier1: 1, Tier2: 2, Tier3: 3 };
 
+// /matches only (2026-12-06, founder's call after an upsell study —
+// contextual prompts beat a block shown on every visit; users learn to skip
+// a promo that's always in the same place, NN/g "banner blindness"):
+// - paying users never see this block on /matches (the Plan tab, the
+//   "Upgrade →" link and contextual prompts on the match cards remain);
+// - Free users see it open during their first week (first seen in this
+//   browser) or right after paid access ended, otherwise collapsed to one
+//   line with the prices;
+// - an explicit open/close is remembered until something meaningful changes
+//   (today: paid access ending — the signature below).
+// Per browser, not per account (no account id on /matches): a long-time
+// user on a new device gets the first-week view once more.
+const FIRST_SEEN_KEY = 'novira.upgradeOptions.firstSeenAt';
+const CHOICE_KEY = 'novira.upgradeOptions.choice';
+const FIRST_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+function readInitialOpen(signature: string, lapsed: boolean): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const stored = window.localStorage.getItem(CHOICE_KEY);
+    if (stored) {
+      const choice = JSON.parse(stored) as { open: boolean; signature: string };
+      if (choice.signature === signature) return choice.open;
+    }
+    let firstSeen = Number(window.localStorage.getItem(FIRST_SEEN_KEY));
+    if (!firstSeen) {
+      firstSeen = Date.now();
+      window.localStorage.setItem(FIRST_SEEN_KEY, String(firstSeen));
+    }
+    return lapsed || Date.now() - firstSeen < FIRST_WEEK_MS;
+  } catch {
+    return true; // storage blocked — fall back to the old always-open view
+  }
+}
+
+function rememberChoice(open: boolean, signature: string) {
+  try {
+    window.localStorage.setItem(CHOICE_KEY, JSON.stringify({ open, signature }));
+  } catch {
+    // storage blocked — the choice just isn't remembered
+  }
+}
+
 // The one shared "here's every tier still above you" component — replaces
 // the old split where this only ever covered Bronze/Silver, with Gold
 // handled as a separate, always-visible card rendered by Tier3RequestCard
@@ -35,6 +78,8 @@ const TIER_RANK: Record<EffectiveTier, number> = { Free: 0, Tier1: 1, Tier2: 2, 
 // inside it — genuinely disappears once there's nothing left to offer
 // (e.g. a real Tier 3 user), rather than leaving an empty "Upgrade
 // options" header a caller would otherwise still render unconditionally.
+// On /matches this open-by-default rule was replaced 2026-12-06 — see the
+// rules at the top of this file; the Plan tab keeps it.
 //
 // Self-fetches its own Tier 3 case state (same self-contained pattern
 // Tier3RequestCard/MessagesPanel/CvGenerationPanel already use) purely to
@@ -47,8 +92,15 @@ const TIER_RANK: Record<EffectiveTier, number> = { Free: 0, Tier1: 1, Tier2: 2, 
 export function TierUpgradeOptions({
   effectiveTier,
   totalMatchCount,
+  placement = 'plan',
+  lapsedTierExpiresAt = null,
 }: {
   effectiveTier: EffectiveTier;
+  // 'plan' (the /account Plan tab — where users go on purpose): always open.
+  // 'matches': the quieter rules above.
+  placement?: 'plan' | 'matches';
+  // When the user's last paid access ended (/matches response), if it did.
+  lapsedTierExpiresAt?: string | null;
   // /matches-specific: lets Tier1's heading say "Unlock all 35 matches"
   // instead of a generic line, same specificity the old UnlockBanner had.
   // The real total (visible + blurred), not blurredCount alone — changed
@@ -59,6 +111,10 @@ export function TierUpgradeOptions({
   // count) falls back to generic copy.
   totalMatchCount?: number;
 }) {
+  const signature = `lapsed:${lapsedTierExpiresAt ?? 'none'}`;
+  const [open, setOpen] = useState(() =>
+    placement === 'plan' ? true : readInitialOpen(signature, lapsedTierExpiresAt !== null),
+  );
   const [tier3Loaded, setTier3Loaded] = useState(false);
   const [hasTier3Case, setHasTier3Case] = useState(false);
 
@@ -85,9 +141,28 @@ export function TierUpgradeOptions({
   if (!showTier1 && !showTier2 && !showTier3 && !tier3StillResolving) {
     return null;
   }
+  if (placement === 'matches' && rank > TIER_RANK.Free) {
+    return null;
+  }
+
+  const summary = [
+    showTier1 && `Bronze €${TIER1_PRICE_EUR}`,
+    showTier2 && `Silver €${getTier2PriceEur(effectiveTier)}`,
+    showTier3 && `Gold from €${getTier3MonthlyDisplayEur(effectiveTier)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <CollapsibleSection title="Upgrade options" defaultOpen={true}>
+    <CollapsibleSection
+      title="Upgrade options"
+      collapsedSummary={summary ? `${summary} per month` : undefined}
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (placement === 'matches') rememberChoice(next, signature);
+      }}
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
         {showTier1 && (
           <TierCard
