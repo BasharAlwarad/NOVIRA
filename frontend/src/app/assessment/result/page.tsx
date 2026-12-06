@@ -174,7 +174,7 @@ export default function AssessmentResultPage() {
       <SiteNav />
       <section className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-6">
         <div className="rounded-4xl border border-slate-200 bg-white p-8 shadow-[0_24px_80px_rgba(15,23,42,0.08)] sm:p-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-600">
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">
             Your result
           </p>
           <h1 className="mt-3 text-2xl font-semibold text-slate-950 sm:text-3xl">

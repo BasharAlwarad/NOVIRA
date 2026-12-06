@@ -42,7 +42,7 @@ export function MatchFunnelCard({ funnel }: { funnel: MatchFunnel }) {
     <section className="rounded-3xl border border-slate-200 bg-white p-5" aria-label="Your progress">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-900">Your progress</h2>
-        <p className="text-xs text-slate-400">Based on what you&apos;ve marked</p>
+        <p className="text-xs text-slate-500">Based on what you&apos;ve marked</p>
       </div>
 
       <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -53,7 +53,7 @@ export function MatchFunnelCard({ funnel }: { funnel: MatchFunnel }) {
           >
             <p className="text-2xl font-semibold text-slate-950">{stage.value}</p>
             <p className="mt-0.5 text-xs font-medium text-slate-600">{stage.label}</p>
-            {stage.note && <p className="mt-1 text-[11px] text-slate-400">{stage.note}</p>}
+            {stage.note && <p className="mt-1 text-[11px] text-slate-500">{stage.note}</p>}
           </li>
         ))}
       </ol>

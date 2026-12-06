@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CheckCircle2, Crown } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
@@ -5,6 +6,12 @@ import { SiteNav } from '@/components/site-nav';
 import { Tier3RequestCard } from '@/components/tier3-request';
 import { TierBadge } from '@/components/tier-badge';
 import { TIER3_FULL_MONTHLY_EUR, TIER3_UNIVERSITY_SUCCESS_FEE_EUR } from '@/lib/tier-pricing';
+
+export const metadata: Metadata = {
+  title: 'Gold — full application help',
+  description:
+    "Gold: full help with completing and submitting your applications, under a signed agreement, with ongoing case support.",
+};
 
 // The Tier 3 destination for the compact card's "Read more" button
 // (round 4 of the /matches tier-card redesign — see Architecture.md).

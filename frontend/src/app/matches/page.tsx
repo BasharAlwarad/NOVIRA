@@ -464,7 +464,7 @@ function ArchivedHistoryCard({ item }: { item: ArchivedHistoryItem }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           {item.path && (
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
               {item.path}
             </p>
           )}
@@ -499,7 +499,7 @@ function ArchivedHistorySection({ items }: { items: ArchivedHistoryItem[] }) {
   return (
     <div className="mt-8 space-y-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
           No longer available
         </p>
         <p className="mt-1 text-xs text-slate-500">
@@ -591,7 +591,7 @@ function ApplicationHelpOffer({ match }: { match: MatchResult }) {
           href={buildApplicationHelpLink(match.opportunityId)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center justify-center rounded-full bg-emerald-500 px-5 text-sm font-semibold text-white transition hover:bg-emerald-600"
+          className="inline-flex h-10 items-center justify-center rounded-full bg-emerald-500 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
         >
           Continue — €{APPLICATION_HELP_PRICE_EUR}
         </a>
@@ -713,7 +713,7 @@ function MatchCard({
     <div className="rounded-3xl border border-slate-200 bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
             {match.path}
           </p>
           <h2 className="mt-1 text-base font-semibold text-slate-950">
@@ -770,7 +770,7 @@ function MatchCard({
       )}
 
       {match.rankingNote && (
-        <p className="mt-3 text-xs text-slate-400">↓ {match.rankingNote}</p>
+        <p className="mt-3 text-xs text-slate-500">↓ {match.rankingNote}</p>
       )}
 
       {match.sourceUrl && (

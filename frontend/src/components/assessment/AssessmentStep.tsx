@@ -70,6 +70,7 @@ export function AssessmentStep({
             value={typeof answer === 'string' ? answer : null}
             onChange={(value) => onAnswerChange(question.answerId, value)}
             placeholder={question.placeholder}
+            label={question.prompt}
           />
         ) : (
           <div

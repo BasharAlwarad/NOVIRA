@@ -49,7 +49,7 @@ export function OptionCard({
         className={[
           'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-200',
           selected
-            ? 'border-emerald-500 bg-emerald-500 text-white'
+            ? 'border-emerald-500 bg-emerald-500 text-slate-950'
             : 'border-slate-300 bg-white text-transparent group-hover:border-emerald-300 group-hover:text-emerald-500',
         ].join(' ')}
       >

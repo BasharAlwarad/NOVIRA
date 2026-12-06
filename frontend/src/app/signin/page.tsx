@@ -107,7 +107,7 @@ export default function SignInPage() {
     <main className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <SiteNav />
       <section className="mx-auto w-full max-w-md flex-1 px-4 py-20 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-600">
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">
           Sign in or sign up
         </p>
         <h1 className="mt-2 text-2xl font-semibold text-slate-950 sm:text-3xl">

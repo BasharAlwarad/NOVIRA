@@ -142,7 +142,7 @@ export function TierCard({
         <div className="mt-auto pt-3">
           <Link
             href={href}
-            className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full bg-emerald-500 px-4 text-sm font-semibold text-white transition hover:bg-emerald-600"
+            className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full bg-emerald-500 px-4 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
           >
             {ctaLabel}
           </Link>

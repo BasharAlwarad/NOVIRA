@@ -217,7 +217,7 @@ export function Tier3RequestCard({
           {paymentLink ? (
             <a
               href={paymentLink}
-              className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-emerald-500 px-5 text-sm font-semibold text-white transition hover:bg-emerald-600"
+              className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-emerald-500 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
             >
               Pay €{tier3Case.monthlyAmountEur}
             </a>
@@ -244,7 +244,7 @@ export function Tier3RequestCard({
           {successFeeLink ? (
             <a
               href={successFeeLink}
-              className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-emerald-500 px-5 text-sm font-semibold text-white transition hover:bg-emerald-600"
+              className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-emerald-500 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
             >
               Pay €{TIER3_UNIVERSITY_SUCCESS_FEE_EUR}
             </a>
@@ -398,7 +398,7 @@ function Tier3PayEarly({ periodEndsAt }: { periodEndsAt: string | null }) {
       {link ? (
         <a
           href={link}
-          className="mt-2 inline-flex h-8 items-center justify-center rounded-full bg-emerald-500 px-4 text-xs font-semibold text-white transition hover:bg-emerald-600"
+          className="mt-2 inline-flex h-8 items-center justify-center rounded-full bg-emerald-500 px-4 text-xs font-semibold text-slate-950 transition hover:bg-emerald-600"
         >
           Pay next month — €{TIER3_FULL_MONTHLY_EUR}
         </a>

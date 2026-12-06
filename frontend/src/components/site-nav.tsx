@@ -140,7 +140,7 @@ export function SiteNav() {
             <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200 sm:text-sm sm:tracking-[0.28em]">
               NOVIRA
             </p>
-            <p className="hidden truncate text-xs text-slate-400 sm:block">
+            <p className="hidden truncate text-xs text-slate-300 sm:block">
               Study and work guidance in Germany
             </p>
           </div>
@@ -219,14 +219,16 @@ export function SiteNav() {
               onLogout={handleLogout}
               variant="mobile"
             />
-          ) : (
+          ) : !pathname.startsWith('/assessment') ? (
+            // Hidden on the assessment itself — a button to start what
+            // you're already doing (App-Review.md C4, 2026-12-06).
             <Link
               href="/assessment"
               className="btn btn-sm rounded-full border-0 bg-emerald-400 text-slate-950 hover:bg-emerald-300"
             >
-              Start questionnaire
+              Free assessment
             </Link>
-          )}
+          ) : null}
         </div>
       </div>
     </header>
@@ -370,16 +372,59 @@ function FloatingContactButton({
   onOpen: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Proper dialog behaviour (App-Review.md D5, 2026-12-06): focus moves
+  // into the drawer when it opens, Tab stays inside it, Escape closes it,
+  // and focus returns to the button afterwards — what screen-reader and
+  // keyboard users expect from a modal.
+  useEffect(() => {
+    if (!open) return;
+    const dialog = dialogRef.current;
+    const opener = buttonRef.current;
+    dialog?.focus();
+
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      opener?.focus();
+    };
+  }, [open]);
 
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => {
           setOpen(true);
           onOpen();
         }}
         aria-label="Contact us"
+        aria-haspopup="dialog"
         className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-300"
       >
         <svg viewBox="0 0 20 20" fill="currentColor" className="h-6 w-6" aria-hidden="true">
@@ -402,7 +447,15 @@ function FloatingContactButton({
           className="fixed inset-0 z-50 flex items-end justify-end bg-slate-950/20 p-4"
           onClick={() => setOpen(false)}
         >
-          <div onClick={(event) => event.stopPropagation()} className="w-full max-w-sm">
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Messages"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-sm focus:outline-none"
+          >
             <MessagesPanel effectiveTier={effectiveTier} heightClassName="h-[28rem]" onClose={() => setOpen(false)} />
           </div>
         </div>

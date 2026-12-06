@@ -32,7 +32,7 @@ const HOW_IT_WORKS_STEPS = [
   {
     title: 'Take the assessment',
     description:
-      'Answer questions about your education, experience, and goals — no signup required. Takes about 5 minutes.',
+      'Answer questions about your education, experience, and goals — no signup required. Takes about 4 minutes.',
   },
   {
     title: 'Get your verdict',
@@ -153,7 +153,7 @@ export default function Home() {
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {HOW_IT_WORKS_STEPS.map((step, index) => (
                 <div key={step.title} className="rounded-3xl border border-slate-200 bg-white p-5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-sm font-bold text-white">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-sm font-bold text-slate-950">
                     {index + 1}
                   </div>
                   <h3 className="mt-4 text-sm font-semibold text-slate-900">{step.title}</h3>

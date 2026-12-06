@@ -12,35 +12,37 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+// The public site address — set NEXT_PUBLIC_SITE_URL once the real domain
+// exists (pre-deployment checklist); share links and the sitemap use it.
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+const SITE_DESCRIPTION =
+  'Find your path to Germany from Egypt and the Middle East: a free assessment, real Ausbildung and university matches from official sources, and help with your application.';
+
 export const metadata: Metadata = {
-  metadataBase: new URL('http://localhost:3000'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'NOVIRA | Study and work guidance in Germany',
     template: '%s | NOVIRA',
   },
-  description:
-    'NOVIRA helps people in Germany find study and work opportunities with specialists, experts, and AI-powered guidance.',
+  description: SITE_DESCRIPTION,
   keywords: [
     'NOVIRA',
+    'Ausbildung in Germany',
     'study in Germany',
     'work in Germany',
-    'AI guidance',
-    'specialists',
-    'experts',
-    'education support',
-    'career support',
+    'Germany from Egypt',
+    'university in Germany',
   ],
   openGraph: {
     title: 'NOVIRA | Study and work guidance in Germany',
-    description:
-      'NOVIRA helps people find study and work opportunities in Germany with specialists, experts, and AI-assisted support.',
+    description: SITE_DESCRIPTION,
     type: 'website',
+    siteName: 'NOVIRA',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'NOVIRA | Study and work guidance in Germany',
-    description:
-      'AI-assisted study and work guidance in Germany with specialists and experts.',
+    description: SITE_DESCRIPTION,
   },
 };
 

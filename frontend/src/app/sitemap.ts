@@ -1,0 +1,12 @@
+import type { MetadataRoute } from 'next';
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+
+// The public pages a visitor can reach without signing in.
+export default function sitemap(): MetadataRoute.Sitemap {
+  return ['', '/assessment', '/plans/tier-1', '/plans/tier-2', '/plans/tier-3', '/signin'].map((path) => ({
+    url: `${SITE_URL}${path}`,
+    changeFrequency: 'monthly',
+    priority: path === '' ? 1 : 0.7,
+  }));
+}

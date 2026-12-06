@@ -1,3 +1,11 @@
+import Link from 'next/link';
+
+// Rewritten 2026-12-06 (App-Review.md B1): the old copy said NOVIRA helps
+// "people in Germany" (the users are in Egypt and the Middle East), promised
+// "specialists, experts" and "personalized advice" (one founder; and
+// "advice" is exactly the wording Legal.md §1 avoids), and ended with the
+// tech stack. Everything here describes what the app actually does today.
+// A real contact email belongs here once one exists (App-Review.md D5).
 export function SiteFooter() {
   return (
     <footer
@@ -6,36 +14,59 @@ export function SiteFooter() {
     >
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-3 lg:px-8">
         <div className="space-y-3">
-          <p className="text-sm font-semibold uppercase tracking-[0.28em] text-emerald-600">
+          <p className="text-sm font-semibold uppercase tracking-[0.28em] text-emerald-700">
             NOVIRA
           </p>
           <p className="text-sm leading-6 text-slate-600">
-            NOVIRA helps people in Germany find study and work opportunities
-            with the support of specialists, experts, and AI-assisted guidance.
+            NOVIRA helps people from Egypt and the Middle East find their path
+            to Germany — Ausbildung, university, or work — with a free
+            assessment, real matches, and help with applications.
           </p>
         </div>
 
-        <div className="space-y-3 text-sm text-slate-600">
-          <p className="font-semibold text-slate-900">What we do</p>
+        <div className="space-y-3 text-sm leading-6 text-slate-600">
+          <p className="font-semibold text-slate-900">Where our matches come from</p>
           <p>
-            Study guidance, work search support, document and information
-            support, and personalized advice.
-          </p>
-          <p>
-            We combine expert knowledge with AI to help people move faster and
-            make better decisions.
-          </p>
-        </div>
-
-        <div className="space-y-3 text-sm text-slate-600">
-          <p className="font-semibold text-slate-900">Why NOVIRA</p>
-          <p>
-            Clear information, human specialists, local expertise in Germany,
-            and practical next steps.
+            Ausbildung places from the Federal Employment Agency (Bundesagentur
+            für Arbeit) and university programs from official sources — each
+            one reviewed by a person before it&apos;s shown to you.
           </p>
           <p className="text-slate-500">
-            Built with Next.js, Tailwind CSS, DaisyUI, and ASP.NET Core.
+            General information, not legal or immigration advice. Visa and
+            residence questions belong with a licensed immigration lawyer.
           </p>
+        </div>
+
+        <div className="space-y-3 text-sm text-slate-600">
+          <p className="font-semibold text-slate-900">Get started</p>
+          <ul className="space-y-2">
+            <li>
+              <Link href="/assessment" className="hover:text-emerald-700 hover:underline">
+                Free assessment
+              </Link>
+            </li>
+            <li>
+              {/* Not /#services: the homepage still sends visitors without
+                a profile to the assessment until App-Review.md A1 lands. */}
+              Plans:{' '}
+              <Link href="/plans/tier-1" className="hover:text-emerald-700 hover:underline">
+                Bronze
+              </Link>
+              {' · '}
+              <Link href="/plans/tier-2" className="hover:text-emerald-700 hover:underline">
+                Silver
+              </Link>
+              {' · '}
+              <Link href="/plans/tier-3" className="hover:text-emerald-700 hover:underline">
+                Gold
+              </Link>
+            </li>
+            <li>
+              <Link href="/signin" className="hover:text-emerald-700 hover:underline">
+                Sign in
+              </Link>
+            </li>
+          </ul>
         </div>
       </div>
     </footer>

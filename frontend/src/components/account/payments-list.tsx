@@ -87,7 +87,7 @@ export function PaymentsList() {
                 Invoice ↗
               </a>
             ) : (
-              <span className="text-xs text-slate-400">No invoice</span>
+              <span className="text-xs text-slate-500">No invoice</span>
             )}
           </li>
         ))}

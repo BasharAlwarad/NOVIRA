@@ -28,7 +28,7 @@ export function DocumentChecklist({ highlightedPath, country }: DocumentChecklis
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-slate-400">
+      <p className="mt-3 text-xs text-slate-500">
         General information based on typical requirements, not personalized
         legal or immigration advice. A licensed advisor can confirm exactly
         what applies to your situation.

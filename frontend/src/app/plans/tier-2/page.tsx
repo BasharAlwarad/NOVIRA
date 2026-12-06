@@ -72,7 +72,7 @@ function PriceAndUnlockButton({ variant = 'hero' }: { variant?: 'hero' | 'footer
         {isTier2PurchaseEnabled() ? (
           <a
             href={getTier2PaymentLink(effectiveTier)}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-white transition hover:bg-emerald-600"
+            className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
           >
             Unlock — €{priceEur}/month
           </a>

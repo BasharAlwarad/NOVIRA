@@ -51,7 +51,7 @@ function MessageBubble({ message, adminKey, userId }: { message: Message; adminK
               {message.readAt ? 'Read' : 'Unread'}
             </span>
           )}
-          <p className="text-xs text-slate-400">{formatDateTime(message.createdAt)}</p>
+          <p className="text-xs text-slate-500">{formatDateTime(message.createdAt)}</p>
         </div>
       </div>
       <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{message.body}</p>

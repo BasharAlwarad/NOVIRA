@@ -1,9 +1,16 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CheckCircle2, Medal } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 import { TierBadge } from '@/components/tier-badge';
 import { TIER1_PRICE_EUR, getTier1PaymentLink, isTier1PurchaseEnabled } from '@/lib/tier-pricing';
+
+export const metadata: Metadata = {
+  title: 'Bronze — unlock every match',
+  description:
+    `Bronze, €${TIER1_PRICE_EUR}/month: see every Ausbildung and university match for your profile and how you compare to each program's stated requirements.`,
+};
 
 function UnlockButton() {
   if (!isTier1PurchaseEnabled()) {
@@ -16,7 +23,7 @@ function UnlockButton() {
   return (
     <a
       href={getTier1PaymentLink()}
-      className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-white transition hover:bg-emerald-600"
+      className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
     >
       Unlock — €{TIER1_PRICE_EUR}/month
     </a>

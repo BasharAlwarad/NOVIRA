@@ -9,7 +9,10 @@ interface EstimatedTimeProps {
 export function EstimatedTime({
   currentStep,
   totalSteps,
-  minutesPerQuestion = 1.5,
+  // One-tap questions take ~15 seconds each — 14 questions ≈ 4 minutes.
+  // Was 1.5 ("20 min" on step 1), which overstated it about five times
+  // and contradicted the homepage (App-Review.md A2, 2026-12-06).
+  minutesPerQuestion = 0.25,
 }: EstimatedTimeProps) {
   const remainingQuestions = Math.max(totalSteps - currentStep, 0);
   const estimatedMinutes = Math.max(

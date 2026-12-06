@@ -126,7 +126,7 @@ export function MatchStatusAction({
               type="button"
               disabled={busy}
               onClick={() => save(pickingReasonFor, 'Other', otherNote.trim() || null)}
-              className="rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50"
+              className="rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-600 disabled:opacity-50"
             >
               Save
             </button>
@@ -148,7 +148,7 @@ export function MatchStatusAction({
               setPickingReasonFor(null);
               setOtherOpen(false);
             }}
-            className="text-xs text-slate-400 hover:text-slate-600 disabled:opacity-50"
+            className="text-xs text-slate-500 hover:text-slate-600 disabled:opacity-50"
           >
             Cancel
           </button>
@@ -163,7 +163,7 @@ export function MatchStatusAction({
       type="button"
       onClick={clear}
       disabled={busy}
-      className="text-xs text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline disabled:cursor-not-allowed"
+      className="text-xs text-slate-500 underline-offset-2 hover:text-slate-600 hover:underline disabled:cursor-not-allowed"
     >
       Undo
     </button>
@@ -185,7 +185,7 @@ export function MatchStatusAction({
             {why && <span className="font-normal text-slate-500"> — {why}</span>}
           </p>
           {activity.appliedAt && (
-            <p className="text-xs text-slate-400">Applied {formatDate(activity.appliedAt)}</p>
+            <p className="text-xs text-slate-500">Applied {formatDate(activity.appliedAt)}</p>
           )}
           {undoButton}
         </div>
@@ -239,7 +239,7 @@ export function MatchStatusAction({
           type="button"
           onClick={() => save('Applied')}
           disabled={busy}
-          className="rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-sm transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy ? 'Saving…' : '✓ Mark as applied'}
         </button>

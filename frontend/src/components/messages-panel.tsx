@@ -191,7 +191,7 @@ export function MessagesPanel({
                   )}
                   {message.sender === 'Admin' ? message.subject : 'You'}
                 </p>
-                <p className="shrink-0 text-xs text-slate-400">{formatMessageDateTime(message.createdAt)}</p>
+                <p className="shrink-0 text-xs text-slate-500">{formatMessageDateTime(message.createdAt)}</p>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{message.body}</p>
               {message.hasAttachment && (

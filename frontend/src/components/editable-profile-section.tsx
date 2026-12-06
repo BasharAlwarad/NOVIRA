@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import {
   deleteMyIntakePhoto,
@@ -111,9 +111,14 @@ function ProfileField({
   // mismatch judgment).
   referenceNote?: string | null;
 }) {
+  // Connects the visible label to the select for screen readers — axe
+  // flagged all 11 profile selects as unnamed (App-Review.md D2).
+  const fieldId = useId();
   return (
     <div>
-      <label className={labelClass}>{definition.label}</label>
+      <label className={labelClass} htmlFor={definition.searchable || definition.multiSelect ? undefined : fieldId}>
+        {definition.label}
+      </label>
       {definition.searchable ? (
         <div className="mt-1">
           <SearchableSelect
@@ -121,6 +126,7 @@ function ProfileField({
             value={typeof value === 'string' ? value : null}
             onChange={(v) => onChange(v)}
             placeholder={definition.placeholder}
+            label={definition.label}
           />
         </div>
       ) : definition.multiSelect ? (
@@ -132,6 +138,7 @@ function ProfileField({
         />
       ) : (
         <select
+          id={fieldId}
           value={typeof value === 'string' ? value : ''}
           onChange={(e) => onChange(e.target.value)}
           className={`mt-1 ${inputClass}`}
@@ -510,6 +517,7 @@ function PhotoSection({
         <div className="flex flex-1 flex-wrap items-center gap-2">
           <input
             type="file"
+            aria-label="CV photo (JPEG or PNG)"
             accept="image/jpeg,image/png"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             className="text-xs text-slate-600 file:mr-3 file:rounded-full file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950"
@@ -1046,6 +1054,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
           </button>
         </div>
         <textarea
+          aria-label="Summary"
           value={form.summary ?? ''}
           onChange={(e) => setForm({ ...form, summary: e.target.value || null })}
           rows={3}
@@ -1056,7 +1065,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
         ) : (
           !canGenerateSummary &&
           cannotGenerateSummaryReason && (
-            <p className="mt-1.5 text-[11px] text-slate-400">{cannotGenerateSummaryReason}</p>
+            <p className="mt-1.5 text-[11px] text-slate-500">{cannotGenerateSummaryReason}</p>
           )
         )}
       </section>
@@ -1185,6 +1194,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
           Entirely optional — only include something if it&apos;s genuinely relevant.
         </p>
         <textarea
+          aria-label="Hobbies and interests"
           value={form.hobbies ?? ''}
           onChange={(e) => setForm({ ...form, hobbies: e.target.value || null })}
           rows={2}

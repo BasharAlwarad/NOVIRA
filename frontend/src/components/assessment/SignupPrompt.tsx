@@ -277,7 +277,7 @@ export function SignupPrompt({
         </p>
       )}
 
-      <p className="mt-3 text-xs text-slate-400">
+      <p className="mt-3 text-xs text-slate-500">
         Self-reported answers only — not yet verified by us. Either option just needs your email —
         no password, no spam, no sharing with third parties.
       </p>
@@ -285,7 +285,7 @@ export function SignupPrompt({
       <button
         type="button"
         onClick={() => setDismissed(true)}
-        className="mt-2 text-xs font-medium text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
+        className="mt-2 text-xs font-medium text-slate-500 underline-offset-2 hover:text-slate-600 hover:underline"
       >
         No thanks
       </button>

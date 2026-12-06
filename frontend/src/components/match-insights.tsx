@@ -43,7 +43,7 @@ export function MatchInsightsCard({ insights, className = '' }: { insights: Matc
     <section className={`rounded-3xl border border-slate-200 bg-white p-5 ${className}`} aria-label="Suggestions for you">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-900">Suggestions for you</h2>
-        <p className="text-xs text-slate-400">From what you&apos;ve marked</p>
+        <p className="text-xs text-slate-500">From what you&apos;ve marked</p>
       </div>
       <ul className="mt-3 space-y-3">
         {visible.map((insight) => (
@@ -53,7 +53,7 @@ export function MatchInsightsCard({ insights, className = '' }: { insights: Matc
               <button
                 type="button"
                 onClick={() => dismiss(insight.id)}
-                className="shrink-0 text-xs text-slate-400 hover:text-slate-600"
+                className="shrink-0 text-xs text-slate-500 hover:text-slate-600"
                 aria-label={`Dismiss: ${insight.title}`}
               >
                 Dismiss

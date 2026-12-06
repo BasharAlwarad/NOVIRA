@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 
 export interface SearchableSelectOption {
   label: string;
@@ -13,14 +13,24 @@ interface SearchableSelectProps {
   value: string | null;
   onChange: (value: string) => void;
   placeholder?: string;
+  // Accessible name for the search box and the list (screen readers).
+  label?: string;
 }
 
+// Accessibility (App-Review.md D1, 2026-12-06): built on the WAI-ARIA
+// combobox pattern — the search box is the combobox, options are direct
+// children of the listbox (no buttons inside list items, which is what
+// broke it before: axe flagged 110 options without a valid parent), arrow
+// keys move aria-activedescendant, Enter picks. Group headers are hidden
+// from screen readers (the option labels stand on their own).
 export function SearchableSelect({
   options,
   value,
   onChange,
   placeholder = 'Search…',
+  label = 'Occupation field',
 }: SearchableSelectProps) {
+  const listboxId = useId();
   const [query, setQuery] = useState('');
   // Starts on whichever option is actually selected, not always index 0 —
   // found live 2026-11-01: with a long, grouped list (110 occupation
@@ -33,7 +43,7 @@ export function SearchableSelect({
     const index = options.findIndex((option) => option.value === value);
     return index >= 0 ? index : 0;
   });
-  const selectedOptionRef = useRef<HTMLButtonElement>(null);
+  const selectedOptionRef = useRef<HTMLLIElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -54,6 +64,22 @@ export function SearchableSelect({
     // something that should re-scroll on every keystroke/selection change.
   }, []);
 
+  // Keep the keyboard-highlighted option visible while arrowing through
+  // the list (only the list scrolls, never the page — see above).
+  const keyboardMovedRef = useRef(false);
+  useEffect(() => {
+    if (!keyboardMovedRef.current) return;
+    keyboardMovedRef.current = false;
+    const list = listRef.current;
+    const option = list?.querySelector<HTMLElement>(`[id="${listboxId}-${highlightedIndex}"]`);
+    if (!list || !option) return;
+    if (option.offsetTop < list.scrollTop) {
+      list.scrollTop = option.offsetTop;
+    } else if (option.offsetTop + option.clientHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = option.offsetTop + option.clientHeight - list.clientHeight;
+    }
+  }, [highlightedIndex, listboxId]);
+
   const filteredOptions = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
@@ -71,11 +97,13 @@ export function SearchableSelect({
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
+      keyboardMovedRef.current = true;
       setHighlightedIndex((index) =>
         Math.min(index + 1, filteredOptions.length - 1)
       );
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
+      keyboardMovedRef.current = true;
       setHighlightedIndex((index) => Math.max(index - 1, 0));
     } else if (event.key === 'Enter') {
       event.preventDefault();
@@ -105,8 +133,14 @@ export function SearchableSelect({
         </svg>
         <input
           type="text"
-          role="searchbox"
-          aria-controls="occupation-field-listbox"
+          role="combobox"
+          aria-label={label}
+          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-controls={listboxId}
+          aria-activedescendant={
+            filteredOptions[highlightedIndex] ? `${listboxId}-${highlightedIndex}` : undefined
+          }
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -114,71 +148,80 @@ export function SearchableSelect({
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="w-full bg-transparent text-base text-slate-900 placeholder:text-slate-400 focus:outline-none"
+          className="w-full bg-transparent text-base text-slate-900 placeholder:text-slate-500 focus:outline-none"
         />
       </div>
 
       <ul
         ref={listRef}
-        id="occupation-field-listbox"
+        id={listboxId}
         role="listbox"
+        aria-label={label}
         className="relative max-h-64 space-y-1 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-2 shadow-sm shadow-slate-200/50"
       >
         {filteredOptions.length === 0 ? (
-          <li className="px-4 py-3 text-sm text-slate-500">
+          <li role="option" aria-selected={false} aria-disabled="true" className="px-4 py-3 text-sm text-slate-500">
             No matches — try a different search.
           </li>
         ) : (
-          filteredOptions.map((option, index) => {
+          filteredOptions.flatMap((option, index) => {
             const isSelected = option.value === value;
             const isHighlighted = index === highlightedIndex;
             const previousDescription = filteredOptions[index - 1]?.description;
             const showGroupHeader =
               option.description && option.description !== previousDescription;
 
-            return (
-              <li key={option.value}>
-                {showGroupHeader ? (
-                  <p className="px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-400 uppercase first:pt-1">
-                    {option.description}
-                  </p>
-                ) : null}
-                <button
-                  ref={isSelected ? selectedOptionRef : undefined}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => onChange(option.value)}
-                  onMouseEnter={() => setHighlightedIndex(index)}
-                  className={[
-                    'flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left text-sm font-medium transition-colors sm:text-base',
-                    isSelected
-                      ? 'bg-emerald-50 text-emerald-950 ring-1 ring-emerald-200'
-                      : isHighlighted
-                        ? 'bg-slate-50 text-slate-900'
-                        : 'text-slate-700',
-                  ].join(' ')}
+            const items = [];
+            if (showGroupHeader) {
+              items.push(
+                <li
+                  key={`group-${option.description}`}
+                  role="presentation"
+                  aria-hidden="true"
+                  className="px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase first:pt-1"
                 >
-                  {option.label}
-                  {isSelected ? (
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      className="h-4 w-4 shrink-0 text-emerald-600"
-                    >
-                      <path
-                        d="M4 10.5L8.25 14.75L16 6.25"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  ) : null}
-                </button>
+                  {option.description}
+                </li>
+              );
+            }
+            items.push(
+              <li
+                key={option.value}
+                id={`${listboxId}-${index}`}
+                ref={isSelected ? selectedOptionRef : undefined}
+                role="option"
+                aria-selected={isSelected}
+                onClick={() => onChange(option.value)}
+                onMouseEnter={() => setHighlightedIndex(index)}
+                className={[
+                  'flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left text-sm font-medium transition-colors sm:text-base',
+                  isSelected
+                    ? 'bg-emerald-50 text-emerald-950 ring-1 ring-emerald-200'
+                    : isHighlighted
+                      ? 'bg-slate-100 text-slate-900'
+                      : 'text-slate-700',
+                ].join(' ')}
+              >
+                {option.label}
+                {isSelected ? (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    className="h-4 w-4 shrink-0 text-emerald-600"
+                  >
+                    <path
+                      d="M4 10.5L8.25 14.75L16 6.25"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                ) : null}
               </li>
             );
+            return items;
           })
         )}
       </ul>
