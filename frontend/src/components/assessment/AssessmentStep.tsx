@@ -4,6 +4,7 @@ import { OptionCard } from '@/components/assessment/OptionCard';
 import { QuestionCard } from '@/components/assessment/QuestionCard';
 import { QuestionTransition } from '@/components/assessment/QuestionTransition';
 import { SearchableSelect } from '@/components/assessment/SearchableSelect';
+import { FieldMultiPicker } from '@/components/assessment/FieldMultiPicker';
 import type { AssessmentAnswerValue } from '@/types/assessment';
 
 export interface AssessmentStepOption {
@@ -25,6 +26,11 @@ export interface AssessmentStepQuestion {
   searchable?: boolean;
   multiSelect?: boolean;
   exclusiveOptionValue?: string;
+  maxSelections?: number;
+  // Optional questions shown under the main one on the same step (added
+  // 2026-12-06 for "fields you'd like to move into", study §10). Only
+  // searchable multi-selects are supported here.
+  followUps?: ReadonlyArray<AssessmentStepQuestion>;
 }
 
 interface AssessmentStepProps {
@@ -32,6 +38,8 @@ interface AssessmentStepProps {
   totalSteps: number;
   question: AssessmentStepQuestion;
   answer: AssessmentAnswerValue;
+  // All answers, for follow-up questions.
+  answers?: Record<string, AssessmentAnswerValue>;
   onAnswerChange: (questionId: string, value: AssessmentAnswerValue) => void;
 }
 
@@ -40,6 +48,7 @@ export function AssessmentStep({
   totalSteps,
   question,
   answer,
+  answers = {},
   onAnswerChange,
 }: AssessmentStepProps) {
   const isTextarea = question.kind === 'textarea';
@@ -128,6 +137,30 @@ export function AssessmentStep({
             })}
           </div>
         )}
+
+        {question.followUps?.map((followUp) => {
+          const followUpAnswer = answers[followUp.answerId];
+          return (
+            <div key={followUp.id} className="mt-8 border-t border-slate-100 pt-6">
+              <h3 className="text-lg font-semibold text-slate-900">{followUp.prompt}</h3>
+              {followUp.helpText && (
+                <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">{followUp.helpText}</p>
+              )}
+              <div className="mt-4">
+                <FieldMultiPicker
+                  options={followUp.options ?? []}
+                  // The background field can't also be a field to move into.
+                  value={(Array.isArray(followUpAnswer) ? followUpAnswer : []).filter((v) => v !== answer)}
+                  onChange={(next) => onAnswerChange(followUp.answerId, next)}
+                  max={followUp.maxSelections ?? 3}
+                  label={followUp.prompt}
+                  placeholder={followUp.placeholder}
+                  exclude={typeof answer === 'string' ? [answer] : []}
+                />
+              </div>
+            </div>
+          );
+        })}
       </QuestionCard>
     </QuestionTransition>
   );

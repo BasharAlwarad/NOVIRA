@@ -38,7 +38,20 @@ public record MatchResult(
     // Set when this listing is in a field related to the user's, not the
     // same one (Matching-Algorithm-Study.md §9): the listing's own field
     // key, so the card can say "Close to your field: …". Null = exact.
-    string? RelatedOccupationField = null);
+    string? RelatedOccupationField = null,
+    // Set when this listing is in one of the fields the user would like to
+    // move into (Matching-Algorithm-Study.md §10): that field's key.
+    string? TargetOccupationField = null);
+
+// How a listing's occupation field relates to the user (§9/§10). The order
+// is also the display order on /matches.
+public enum FieldMatch
+{
+    Background = 0, // the user's own field (verified first)
+    Target = 1,     // a field they'd like to move into
+    Related = 2,    // close to either of those
+    None = 3,
+}
 
 /// <summary>
 /// Rule-based matching against real, verified (Approved-only) Opportunity
@@ -76,9 +89,8 @@ public static class MatchingService
             results.Add((opportunity, score, factors));
         }
 
-        var userField = profile.VerifiedOccupationField ?? profile.OccupationField;
-        bool IsRelated(Opportunity o) =>
-            !string.Equals(o.OccupationField, userField, StringComparison.OrdinalIgnoreCase);
+        bool IsRelated(Opportunity o) => ClassifyField(profile, o) == FieldMatch.Related;
+        bool IsTarget(Opportunity o) => ClassifyField(profile, o) == FieldMatch.Target;
 
         // Tie-break key (added 2026-11-06) — found live: with so many
         // synced Ausbildung rows sharing the same score (23 tied at 0, 4
@@ -100,10 +112,10 @@ public static class MatchingService
         // every restart even with nothing else different.
         var tieBreakSeed = profile.VerifiedOccupationField ?? profile.OccupationField ?? "";
 
-        // Related-field matches always come after every exact-field match
-        // (§9), whatever their score.
+        // Own field first, then fields they'd like to move into (§10), then
+        // related fields (§9) — whatever the score.
         return results
-            .OrderBy(r => IsRelated(r.Opportunity) ? 1 : 0)
+            .OrderBy(r => (int)ClassifyField(profile, r.Opportunity))
             .ThenByDescending(r => r.Score)
             .ThenBy(r => TieBreakKey(r.Opportunity.Id, tieBreakSeed))
             .Select(r => new MatchResult(
@@ -122,7 +134,8 @@ public static class MatchingService
                 r.Opportunity.StartDate,
                 r.Opportunity.ApplicationDeadline,
                 r.Opportunity.ReviewedAt,
-                RelatedOccupationField: IsRelated(r.Opportunity) ? r.Opportunity.OccupationField : null))
+                RelatedOccupationField: IsRelated(r.Opportunity) ? r.Opportunity.OccupationField : null,
+                TargetOccupationField: IsTarget(r.Opportunity) ? r.Opportunity.OccupationField : null))
             .ToList();
     }
 
@@ -194,15 +207,11 @@ public static class MatchingService
         // university programmes that need a prior degree (master's): those
         // usually require a closely related bachelor's, so only the exact
         // field matches.
-        var occupationField = profile.VerifiedOccupationField ?? profile.OccupationField;
-        if (opportunity.OccupationField is null)
-        {
-            return false;
-        }
-        var exact = string.Equals(opportunity.OccupationField, occupationField, StringComparison.OrdinalIgnoreCase);
-        var needsPriorDegree = opportunity.Path == OpportunityPath.University
-            && opportunity.MinEducationLevel is { } minLevel && minLevel >= EducationLevel.Bachelors;
-        if (!exact && (needsPriorDegree || !RelatedOccupationFields.AreRelated(occupationField, opportunity.OccupationField)))
+        //
+        // Fields the user would like to move into pass too (§10, added
+        // 2026-12-06) — same rules as the background field, and never
+        // overridden by a verified document (they're a wish, not a fact).
+        if (ClassifyField(profile, opportunity) == FieldMatch.None)
         {
             return false;
         }
@@ -240,12 +249,18 @@ public static class MatchingService
         // pattern production recommender systems use for exact-attribute
         // matches (e.g. Google's media-recommendations boost/bury model).
         // Same verified-over-self-reported preference as PassesHardFilters.
-        var occupationField = profile.VerifiedOccupationField ?? profile.OccupationField;
-        if (opportunity.OccupationField is not null
-            && string.Equals(opportunity.OccupationField, occupationField, StringComparison.OrdinalIgnoreCase))
+        switch (ClassifyField(profile, opportunity))
         {
-            score += 2;
-            factors.Add(new MatchFactor("Matches your chosen occupation field", true));
+            case FieldMatch.Background:
+                score += 2;
+                factors.Add(new MatchFactor("Matches your chosen occupation field", true));
+                break;
+            case FieldMatch.Target:
+                // Same boost: an Ausbildung or bachelor's is where a field
+                // change starts, so wanting it counts as much as having it.
+                score += 2;
+                factors.Add(new MatchFactor("In a field you'd like to move into", true));
+                break;
         }
 
         // Same verified-over-self-reported preference as the education
@@ -421,6 +436,46 @@ public static class MatchingService
         }
 
         return (score, factors);
+    }
+
+    // §9/§10. University programmes that need a prior degree (master's)
+    // only ever match the background field exactly: admission usually asks
+    // for a closely related bachelor's, so neither a related field nor a
+    // field the user wants to move into may open them.
+    public static FieldMatch ClassifyField(User profile, Opportunity opportunity)
+    {
+        var listingField = opportunity.OccupationField;
+        if (listingField is null)
+        {
+            return FieldMatch.None;
+        }
+
+        var background = profile.VerifiedOccupationField ?? profile.OccupationField;
+        if (string.Equals(listingField, background, StringComparison.OrdinalIgnoreCase))
+        {
+            return FieldMatch.Background;
+        }
+
+        var needsPriorDegree = opportunity.Path == OpportunityPath.University
+            && opportunity.MinEducationLevel is { } minLevel && minLevel >= EducationLevel.Bachelors;
+        if (needsPriorDegree)
+        {
+            return FieldMatch.None;
+        }
+
+        var targets = profile.TargetOccupationFields ?? [];
+        if (targets.Any(t => string.Equals(t, listingField, StringComparison.OrdinalIgnoreCase)))
+        {
+            return FieldMatch.Target;
+        }
+
+        if (RelatedOccupationFields.AreRelated(background, listingField)
+            || targets.Any(t => RelatedOccupationFields.AreRelated(t, listingField)))
+        {
+            return FieldMatch.Related;
+        }
+
+        return FieldMatch.None;
     }
 
     private static string BucketLabel(int score) => score switch

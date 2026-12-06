@@ -1167,6 +1167,14 @@ export default function AdminUserProfilePage() {
                   <dd className="inline">{user.occupationField ?? '—'}</dd>
                 </div>
                 <div>
+                  <dt className="inline font-semibold">Fields to move into: </dt>
+                  <dd className="inline">
+                    {user.targetOccupationFields && user.targetOccupationFields.length > 0
+                      ? user.targetOccupationFields.join(', ')
+                      : '—'}
+                  </dd>
+                </div>
+                <div>
                   <dt className="inline font-semibold">Desired path: </dt>
                   <dd className="inline">{user.desiredPath ?? '—'}</dd>
                 </div>

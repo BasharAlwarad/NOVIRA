@@ -73,6 +73,9 @@ export interface ProfileSnapshot {
   financialSituation: ProfileFinancialSituation | null;
   startTimeline: ProfileStartTimeline | null;
   regionFlexibility: ProfileRegionFlexibility | null;
+  // Up to 3 fields the user would like to move into (study §10). Optional
+  // in the type so older callers still compile.
+  targetOccupationFields?: string[] | null;
 }
 
 // Level 3 of the four-level user-data model — populated only once an admin

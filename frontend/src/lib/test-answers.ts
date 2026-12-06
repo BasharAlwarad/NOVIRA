@@ -20,6 +20,7 @@ export function makeAnswers(overrides: Partial<AssessmentAnswers> = {}): Assessm
     age: '24',
     highestEducation: EducationLevel.Bachelors,
     occupationField: OccupationField.SoftwareDevelopment,
+    targetOccupationFields: [],
     workExperience: WorkExperience.TwoToFiveYears,
     desiredPath: DesiredPath.University,
     germanLevel: LanguageLevel.B2,

@@ -32,6 +32,8 @@ public record AccountResponse(
     StartTimeline? StartTimeline,
     RegionFlexibility? RegionFlexibility,
     DateTime? ProfileUpdatedAt,
+    // Fields the user would like to move into (Matching-Algorithm-Study.md §10).
+    List<string>? TargetOccupationFields,
     // Level 3 — populated only once an admin Approves a document that
     // contained this data (see DocumentsAdminEndpoints.cs's
     // ApplyVerifiedDataFromDocument).
@@ -98,7 +100,7 @@ public static class AccountEndpoints
                 user.WorkExperience, user.DesiredPath, user.GermanLevel, user.EnglishLevel,
                 user.LanguageCertificate, user.PassportStatus, user.GermanyConnection,
                 user.FinancialSituation, user.StartTimeline, user.RegionFlexibility,
-                user.ProfileUpdatedAt,
+                user.ProfileUpdatedAt, user.TargetOccupationFields,
                 user.VerifiedFullName, user.VerifiedDateOfBirth, user.VerifiedNationality,
                 user.VerifiedPassportNumber, user.VerifiedPassportExpiryDate, user.VerifiedPassportStatus,
                 user.VerifiedHighestEducation, user.VerifiedFieldOfStudy,

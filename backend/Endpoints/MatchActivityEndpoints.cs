@@ -313,6 +313,7 @@ public static class MatchActivityEndpoints
         {
             user.OccupationField,
             user.VerifiedOccupationField,
+            user.TargetOccupationFields,
             user.DesiredPath,
             user.HighestEducation,
             user.VerifiedHighestEducation,

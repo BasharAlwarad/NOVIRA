@@ -189,6 +189,19 @@ function validateSelectAnswer(
       : null;
   }
 
+  if (
+    question.maxSelections != null &&
+    Array.isArray(answer) &&
+    answer.length > question.maxSelections
+  ) {
+    return {
+      questionId: question.id,
+      stepId: question.stepId,
+      code: 'range',
+      message: `Pick at most ${question.maxSelections} for ${question.label}.`,
+    };
+  }
+
   if (!isValidQuestionOption(answer, question)) {
     return {
       questionId: question.id,

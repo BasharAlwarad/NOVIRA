@@ -129,6 +129,8 @@ public record AdminUserDetailResponse(
     StartTimeline? StartTimeline,
     RegionFlexibility? RegionFlexibility,
     DateTime? ProfileUpdatedAt,
+    // Fields the user would like to move into (Matching-Algorithm-Study.md §10).
+    List<string>? TargetOccupationFields,
     // Level 3 — populated only when an admin Approves a document (see
     // ApplyVerifiedDataFromDocument below). Same field set as User.cs.
     string? VerifiedFullName,
@@ -624,7 +626,7 @@ public static class DocumentsAdminEndpoints
             user.WorkExperience, user.DesiredPath, user.GermanLevel, user.EnglishLevel,
             user.LanguageCertificate, user.PassportStatus, user.GermanyConnection,
             user.FinancialSituation, user.StartTimeline, user.RegionFlexibility,
-            user.ProfileUpdatedAt,
+            user.ProfileUpdatedAt, user.TargetOccupationFields,
             user.VerifiedFullName, user.VerifiedDateOfBirth, user.VerifiedNationality,
             user.VerifiedPassportNumber, user.VerifiedPassportExpiryDate, user.VerifiedPassportStatus,
             user.VerifiedHighestEducation, user.VerifiedFieldOfStudy,

@@ -389,10 +389,12 @@ static bool IsWithinSizeLimits(SaveResultRequest request, out string? error)
     var pathFit = request.PathFit ?? [];
     var documentChecklist = request.DocumentChecklist ?? [];
     var germanyConnection = request.Profile?.GermanyConnection ?? [];
+    var targetFields = request.Profile?.TargetOccupationFields ?? [];
     var eligibilityChecks = request.EligibilityChecks ?? [];
 
     if (pathFit.Count > MaxListItems || documentChecklist.Count > MaxListItems
-        || germanyConnection.Count > MaxListItems || eligibilityChecks.Count > MaxListItems)
+        || germanyConnection.Count > MaxListItems || eligibilityChecks.Count > MaxListItems
+        || targetFields.Count > MaxListItems)
     {
         error = "Too many items in the request.";
         return false;
@@ -599,7 +601,10 @@ public record ProfileSnapshot(
     List<GermanyConnection>? GermanyConnection,
     FinancialSituation? FinancialSituation,
     StartTimeline? StartTimeline,
-    RegionFlexibility? RegionFlexibility);
+    RegionFlexibility? RegionFlexibility,
+    // Optional, up to 3 (Matching-Algorithm-Study.md §10). Last and
+    // defaulted so callers that don't send it still bind.
+    List<string>? TargetOccupationFields = null);
 
 // Same overwrite-on-every-capture semantics used everywhere a profile
 // snapshot gets written onto a User — /leads (below), /auth/verify (after
@@ -627,8 +632,22 @@ public static class ProfileSnapshotExtensions
         user.FinancialSituation = profile.FinancialSituation;
         user.StartTimeline = profile.StartTimeline;
         user.RegionFlexibility = profile.RegionFlexibility;
+        user.TargetOccupationFields = CleanTargetFields(profile.TargetOccupationFields, profile.OccupationField);
         user.ProfileUpdatedAt = DateTime.UtcNow;
     }
+
+    // Only real taxonomy keys, no duplicates, not the background field
+    // itself, at most 3 — anything else is dropped rather than rejected,
+    // same as every other self-reported field here.
+    public const int MaxTargetFields = 3;
+
+    public static List<string> CleanTargetFields(List<string>? fields, string? background) =>
+        (fields ?? [])
+            .Where(f => f is not null && f != "other" && OccupationFields.All.Contains(f))
+            .Where(f => !string.Equals(f, background, StringComparison.OrdinalIgnoreCase))
+            .Distinct()
+            .Take(MaxTargetFields)
+            .ToList();
 }
 
 record SaveResultRequest(

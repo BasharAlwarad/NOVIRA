@@ -39,6 +39,10 @@ export interface MatchResult {
   // same one (Matching-Algorithm-Study.md §9) — the listing's own field
   // key. Null = exact field match.
   relatedOccupationField?: string | null;
+  // Set when this listing is in one of the fields the user would like to
+  // move into (study §10) — that field's key. The card itself shows this
+  // through the backend's "In a field you'd like to move into" reason.
+  targetOccupationField?: string | null;
 }
 
 // Mirrors backend/Endpoints/MatchingEndpoints.cs's StateCount — an

@@ -11,6 +11,8 @@ export interface MatchTeaser {
   fitLabel: string;
   // Set when the teaser is in a related field, not the user's own (§9).
   relatedField?: string | null;
+  // Set when the teaser is in a field the user would like to move into (§10).
+  targetField?: string | null;
 }
 
 export interface OpportunityCountsResponse {

@@ -41,17 +41,38 @@ interface AssessmentWizardProps {
   finalStepLabel?: string;
 }
 
+function toStepQuestion(
+  question: AssessmentQuestionDefinition<AssessmentQuestionId>
+): AssessmentStepQuestion {
+  return {
+    id: question.id,
+    answerId: question.id,
+    prompt: question.prompt,
+    helpText: question.helpText,
+    kind: question.kind as AssessmentStepQuestion['kind'],
+    options: question.options as ReadonlyArray<AssessmentStepOption> | undefined,
+    placeholder: question.placeholder,
+    searchable: question.searchable,
+    multiSelect: question.multiSelect,
+    maxSelections: question.maxSelections,
+  };
+}
+
+// One main question per step; any further questions on the same step are
+// optional follow-ups shown under it (study §10).
 const WIZARD_QUESTIONS: ReadonlyArray<AssessmentStepQuestion> =
   ASSESSMENT_STEP_DEFINITIONS.map((step) => {
-    const question = ASSESSMENT_QUESTION_DEFINITIONS.find(
+    const stepQuestions = ASSESSMENT_QUESTION_DEFINITIONS.filter(
       (candidate) => candidate.stepId === step.id
-    ) as AssessmentQuestionDefinition<AssessmentQuestionId> | undefined;
+    ) as ReadonlyArray<AssessmentQuestionDefinition<AssessmentQuestionId>>;
+    const question = stepQuestions[0];
 
     if (!question) {
       throw new Error(`No question definition found for step "${step.id}".`);
     }
 
     return {
+      followUps: stepQuestions.slice(1).map(toStepQuestion),
       id: question.id,
       answerId: question.id,
       prompt: question.prompt,
@@ -191,6 +212,7 @@ export function AssessmentWizard({
           totalSteps={WIZARD_QUESTIONS.length}
           question={currentStepConfig}
           answer={currentAnswer}
+          answers={assessment.answers}
           onAnswerChange={updateAnswer}
         />
 

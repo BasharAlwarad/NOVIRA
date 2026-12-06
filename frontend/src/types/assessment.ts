@@ -242,6 +242,7 @@ export type AssessmentQuestionId =
   | 'age'
   | 'highestEducation'
   | 'occupationField'
+  | 'targetOccupationFields'
   | 'workExperience'
   | 'desiredPath'
   | 'germanLevel'
@@ -290,6 +291,8 @@ export interface AssessmentQuestionDefinition<
    * affirmative "no" instead of relying on the user to leave everything blank.
    */
   exclusiveOptionValue?: TAnswer;
+  /** For `multiSelect` questions: the most options that may be picked. */
+  maxSelections?: number;
   /** Renders a searchable combobox instead of an option-card grid — for long option lists. */
   searchable?: boolean;
   textareaRows?: number;
@@ -313,6 +316,9 @@ export interface AssessmentAnswers {
   age: string | null;
   highestEducation: EducationLevel | null;
   occupationField: OccupationField | null;
+  // Optional, up to 3 fields the user would like to move into
+  // (Matching-Algorithm-Study.md §10). occupationField stays their background.
+  targetOccupationFields: OccupationField[];
   workExperience: WorkExperience | null;
   desiredPath: DesiredPath | null;
   germanLevel: LanguageLevel | null;
@@ -340,6 +346,138 @@ export interface AssessmentSnapshot extends AssessmentState {
 export const ASSESSMENT_STORAGE_VERSION = 3;
 
 export const ASSESSMENT_STORAGE_KEY = 'novira.assessment';
+
+// The 110 occupation fields with their labels — shared by the background
+// question and the "fields you'd like to move into" question.
+const OCCUPATION_FIELD_QUESTION_OPTIONS = [
+  // Skilled Trades (Handwerk)
+  { label: 'Electrician', value: OccupationField.Electrician, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Electronics Technician', value: OccupationField.ElectronicsTechnician, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Mechatronics Technician', value: OccupationField.MechatronicsTechnician, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Plumbing & Heating', value: OccupationField.PlumbingHeating, description: 'Skilled Trades (Handwerk)' },
+  { label: 'HVAC & Refrigeration', value: OccupationField.HvacRefrigeration, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Welding', value: OccupationField.Welding, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Industrial Mechanic', value: OccupationField.IndustrialMechanic, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Toolmaking & Precision Mechanics', value: OccupationField.ToolmakingPrecisionMechanic, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Carpentry & Joinery', value: OccupationField.CarpentryJoinery, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Bricklaying & Masonry', value: OccupationField.BricklayingMasonry, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Roofing', value: OccupationField.Roofing, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Plastering & Drywall', value: OccupationField.PlasteringDrywall, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Painting & Decorating', value: OccupationField.PaintingDecorating, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Glazing (Glass Fitting)', value: OccupationField.Glazing, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Scaffolding', value: OccupationField.Scaffolding, description: 'Skilled Trades (Handwerk)' },
+  { label: 'Floor Laying & Tiling', value: OccupationField.FloorLayingTiling, description: 'Skilled Trades (Handwerk)' },
+  // Automotive & Vehicle Trades
+  { label: 'Automotive Mechatronics', value: OccupationField.AutomotiveMechatronics, description: 'Automotive & Vehicle Trades' },
+  { label: 'Vehicle Bodywork & Paint', value: OccupationField.VehicleBodyworkPaint, description: 'Automotive & Vehicle Trades' },
+  { label: 'Aircraft Mechanic', value: OccupationField.AircraftMechanic, description: 'Automotive & Vehicle Trades' },
+  { label: 'Agricultural Machinery Mechanic', value: OccupationField.AgriculturalMachineryMechanic, description: 'Automotive & Vehicle Trades' },
+  { label: 'Marine Mechanic', value: OccupationField.MarineMechanic, description: 'Automotive & Vehicle Trades' },
+  { label: 'Bicycle Mechanic', value: OccupationField.BicycleMechanic, description: 'Automotive & Vehicle Trades' },
+  // Construction & Civil Engineering
+  { label: 'Construction Equipment Operation', value: OccupationField.ConstructionEquipmentOperation, description: 'Construction & Civil Engineering' },
+  { label: 'Road Construction', value: OccupationField.RoadConstruction, description: 'Construction & Civil Engineering' },
+  { label: 'Pipeline & Well Construction', value: OccupationField.PipelineWellConstruction, description: 'Construction & Civil Engineering' },
+  { label: 'Concrete Construction', value: OccupationField.ConcreteConstruction, description: 'Construction & Civil Engineering' },
+  { label: 'Stonemasonry', value: OccupationField.Stonemasonry, description: 'Construction & Civil Engineering' },
+  { label: 'Insulation', value: OccupationField.Insulation, description: 'Construction & Civil Engineering' },
+  // Hospitality & Tourism
+  { label: 'Hotel Management', value: OccupationField.HotelManagement, description: 'Hospitality & Tourism' },
+  { label: 'Hotel Front Office / Reception', value: OccupationField.HotelFrontOffice, description: 'Hospitality & Tourism' },
+  { label: 'Culinary Arts (Chef)', value: OccupationField.CulinaryArts, description: 'Hospitality & Tourism' },
+  { label: 'Restaurant & Food Service', value: OccupationField.RestaurantFoodService, description: 'Hospitality & Tourism' },
+  { label: 'Event Management', value: OccupationField.EventManagement, description: 'Hospitality & Tourism' },
+  { label: 'Tourism & Travel Services', value: OccupationField.TourismTravel, description: 'Hospitality & Tourism' },
+  { label: 'Housekeeping Management', value: OccupationField.HousekeepingManagement, description: 'Hospitality & Tourism' },
+  // Food Production & Craft
+  { label: 'Baking', value: OccupationField.Baking, description: 'Food Production & Craft' },
+  { label: 'Confectionery (Pastry)', value: OccupationField.Confectionery, description: 'Food Production & Craft' },
+  { label: 'Butchery', value: OccupationField.Butchery, description: 'Food Production & Craft' },
+  { label: 'Brewing & Malting', value: OccupationField.BrewingMalting, description: 'Food Production & Craft' },
+  { label: 'Dairy Production', value: OccupationField.DairyProduction, description: 'Food Production & Craft' },
+  { label: 'Food Technology', value: OccupationField.FoodTechnology, description: 'Food Production & Craft' },
+  // Logistics & Transport
+  { label: 'Warehouse & Supply Chain', value: OccupationField.WarehouseSupplyChain, description: 'Logistics & Transport' },
+  { label: 'Freight Forwarding', value: OccupationField.FreightForwarding, description: 'Logistics & Transport' },
+  { label: 'Commercial Driving', value: OccupationField.CommercialDriving, description: 'Logistics & Transport' },
+  { label: 'Rail & Road Transport Services', value: OccupationField.RailRoadTransportServices, description: 'Logistics & Transport' },
+  { label: 'Air Transport Services', value: OccupationField.AirTransportServices, description: 'Logistics & Transport' },
+  { label: 'Postal & Courier Services', value: OccupationField.PostalCourierServices, description: 'Logistics & Transport' },
+  // Education & Childcare
+  { label: 'Early Childhood Education', value: OccupationField.EarlyChildhoodEducation, description: 'Education & Childcare' },
+  { label: 'School Teaching', value: OccupationField.SchoolTeaching, description: 'Education & Childcare' },
+  { label: 'Vocational Training / Instruction', value: OccupationField.VocationalTraining, description: 'Education & Childcare' },
+  { label: 'Special Needs Education Support', value: OccupationField.SpecialNeedsEducationSupport, description: 'Education & Childcare' },
+  // Engineering (non-IT)
+  { label: 'Mechanical Engineering', value: OccupationField.MechanicalEngineering, description: 'Engineering (non-IT)' },
+  { label: 'Electrical Engineering', value: OccupationField.ElectricalEngineering, description: 'Engineering (non-IT)' },
+  { label: 'Civil Engineering', value: OccupationField.CivilEngineering, description: 'Engineering (non-IT)' },
+  { label: 'Industrial Engineering', value: OccupationField.IndustrialEngineering, description: 'Engineering (non-IT)' },
+  { label: 'Surveying & Geomatics', value: OccupationField.SurveyingGeomatics, description: 'Engineering (non-IT)' },
+  { label: 'Technical Drafting', value: OccupationField.TechnicalDrafting, description: 'Engineering (non-IT)' },
+  // Healthcare & Nursing
+  { label: 'Nursing (General)', value: OccupationField.Nursing, description: 'Healthcare & Nursing' },
+  { label: 'Elderly Care (Altenpflege)', value: OccupationField.ElderlyCare, description: 'Healthcare & Nursing' },
+  { label: 'Pediatric / Health Care Nursing', value: OccupationField.PediatricNursing, description: 'Healthcare & Nursing' },
+  { label: 'Midwifery', value: OccupationField.Midwifery, description: 'Healthcare & Nursing' },
+  { label: 'Physiotherapy', value: OccupationField.Physiotherapy, description: 'Healthcare & Nursing' },
+  { label: 'Occupational Therapy', value: OccupationField.OccupationalTherapy, description: 'Healthcare & Nursing' },
+  { label: 'Speech Therapy', value: OccupationField.SpeechTherapy, description: 'Healthcare & Nursing' },
+  { label: 'Medical Technician', value: OccupationField.MedicalTechnician, description: 'Healthcare & Nursing' },
+  { label: 'Pharmacy Technician', value: OccupationField.PharmacyTechnician, description: 'Healthcare & Nursing' },
+  { label: 'Dental Assistant', value: OccupationField.DentalAssistant, description: 'Healthcare & Nursing' },
+  { label: 'Dental Technician', value: OccupationField.DentalTechnician, description: 'Healthcare & Nursing' },
+  { label: 'Orthopedic Technician', value: OccupationField.OrthopedicTechnician, description: 'Healthcare & Nursing' },
+  { label: 'Paramedic / Emergency Medical Technician', value: OccupationField.Paramedic, description: 'Healthcare & Nursing' },
+  { label: 'Optometry', value: OccupationField.Optometry, description: 'Healthcare & Nursing' },
+  { label: 'Hearing Aid Acoustics', value: OccupationField.HearingAidAcoustics, description: 'Healthcare & Nursing' },
+  // Personal Care & Social Services
+  { label: 'Hairdressing', value: OccupationField.Hairdressing, description: 'Personal Care & Social Services' },
+  { label: 'Beauty Therapy / Cosmetics', value: OccupationField.BeautyTherapy, description: 'Personal Care & Social Services' },
+  { label: 'Massage Therapy', value: OccupationField.MassageTherapy, description: 'Personal Care & Social Services' },
+  { label: 'Disability Support Care', value: OccupationField.DisabilitySupportCare, description: 'Personal Care & Social Services' },
+  // Business, Administration & Finance
+  { label: 'Accounting & Finance', value: OccupationField.AccountingFinance, description: 'Business, Administration & Finance' },
+  { label: 'Office Administration', value: OccupationField.OfficeAdministration, description: 'Business, Administration & Finance' },
+  { label: 'Human Resources', value: OccupationField.HumanResources, description: 'Business, Administration & Finance' },
+  { label: 'Industrial Clerk', value: OccupationField.IndustrialClerk, description: 'Business, Administration & Finance' },
+  { label: 'Banking', value: OccupationField.Banking, description: 'Business, Administration & Finance' },
+  { label: 'Insurance & Finance', value: OccupationField.InsuranceFinance, description: 'Business, Administration & Finance' },
+  { label: 'Tax & Legal Administration Support', value: OccupationField.TaxLegalAdministration, description: 'Business, Administration & Finance' },
+  { label: 'Real Estate', value: OccupationField.RealEstate, description: 'Business, Administration & Finance' },
+  // Sales, Retail & Marketing
+  { label: 'Retail Sales', value: OccupationField.RetailSales, description: 'Sales, Retail & Marketing' },
+  { label: 'Wholesale & Foreign Trade', value: OccupationField.WholesaleForeignTrade, description: 'Sales, Retail & Marketing' },
+  { label: 'E-Commerce', value: OccupationField.Ecommerce, description: 'Sales, Retail & Marketing' },
+  { label: 'Marketing & Digital Communications', value: OccupationField.MarketingDigitalCommunications, description: 'Sales, Retail & Marketing' },
+  { label: 'Automotive Sales', value: OccupationField.AutomotiveSales, description: 'Sales, Retail & Marketing' },
+  // Agriculture, Nature & Environment
+  { label: 'Farming & Crop Production', value: OccupationField.FarmingCropProduction, description: 'Agriculture, Nature & Environment' },
+  { label: 'Animal Husbandry', value: OccupationField.AnimalHusbandry, description: 'Agriculture, Nature & Environment' },
+  { label: 'Horticulture & Gardening', value: OccupationField.HorticultureGardening, description: 'Agriculture, Nature & Environment' },
+  { label: 'Forestry', value: OccupationField.Forestry, description: 'Agriculture, Nature & Environment' },
+  { label: 'Winemaking', value: OccupationField.Winemaking, description: 'Agriculture, Nature & Environment' },
+  { label: 'Fish Farming (Aquaculture)', value: OccupationField.FishFarming, description: 'Agriculture, Nature & Environment' },
+  { label: 'Environmental & Recycling Technology', value: OccupationField.EnvironmentalRecyclingTechnology, description: 'Agriculture, Nature & Environment' },
+  { label: 'Water Supply Technology', value: OccupationField.WaterSupplyTechnology, description: 'Agriculture, Nature & Environment' },
+  // Textile, Fashion & Leather
+  { label: 'Tailoring & Fashion Design', value: OccupationField.TailoringFashionDesign, description: 'Textile, Fashion & Leather' },
+  { label: 'Textile Production', value: OccupationField.TextileProduction, description: 'Textile, Fashion & Leather' },
+  { label: 'Shoemaking', value: OccupationField.Shoemaking, description: 'Textile, Fashion & Leather' },
+  { label: 'Upholstery', value: OccupationField.Upholstery, description: 'Textile, Fashion & Leather' },
+  // Media, Printing & Design
+  { label: 'Graphic & Media Design', value: OccupationField.GraphicMediaDesign, description: 'Media, Printing & Design' },
+  { label: 'Photography', value: OccupationField.Photography, description: 'Media, Printing & Design' },
+  { label: 'Printing Technology', value: OccupationField.PrintingTechnology, description: 'Media, Printing & Design' },
+  { label: 'Film & Video Editing', value: OccupationField.FilmVideoEditing, description: 'Media, Printing & Design' },
+  // IT & Software
+  { label: 'Software Development', value: OccupationField.SoftwareDevelopment, description: 'IT & Software' },
+  { label: 'IT Support & Networking', value: OccupationField.ItSupportNetworking, description: 'IT & Software' },
+  { label: 'Data & Cybersecurity', value: OccupationField.DataCybersecurity, description: 'IT & Software' },
+  { label: 'Digitalization Management', value: OccupationField.DigitalizationManagement, description: 'IT & Software' },
+  // Other
+  { label: 'Other', value: OccupationField.Other },
+] as const;
 
 export const ASSESSMENT_QUESTION_DEFINITIONS = [
   {
@@ -399,135 +537,23 @@ export const ASSESSMENT_QUESTION_DEFINITIONS = [
     kind: 'select',
     required: true,
     searchable: true,
-    options: [
-      // Skilled Trades (Handwerk)
-      { label: 'Electrician', value: OccupationField.Electrician, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Electronics Technician', value: OccupationField.ElectronicsTechnician, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Mechatronics Technician', value: OccupationField.MechatronicsTechnician, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Plumbing & Heating', value: OccupationField.PlumbingHeating, description: 'Skilled Trades (Handwerk)' },
-      { label: 'HVAC & Refrigeration', value: OccupationField.HvacRefrigeration, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Welding', value: OccupationField.Welding, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Industrial Mechanic', value: OccupationField.IndustrialMechanic, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Toolmaking & Precision Mechanics', value: OccupationField.ToolmakingPrecisionMechanic, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Carpentry & Joinery', value: OccupationField.CarpentryJoinery, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Bricklaying & Masonry', value: OccupationField.BricklayingMasonry, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Roofing', value: OccupationField.Roofing, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Plastering & Drywall', value: OccupationField.PlasteringDrywall, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Painting & Decorating', value: OccupationField.PaintingDecorating, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Glazing (Glass Fitting)', value: OccupationField.Glazing, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Scaffolding', value: OccupationField.Scaffolding, description: 'Skilled Trades (Handwerk)' },
-      { label: 'Floor Laying & Tiling', value: OccupationField.FloorLayingTiling, description: 'Skilled Trades (Handwerk)' },
-      // Automotive & Vehicle Trades
-      { label: 'Automotive Mechatronics', value: OccupationField.AutomotiveMechatronics, description: 'Automotive & Vehicle Trades' },
-      { label: 'Vehicle Bodywork & Paint', value: OccupationField.VehicleBodyworkPaint, description: 'Automotive & Vehicle Trades' },
-      { label: 'Aircraft Mechanic', value: OccupationField.AircraftMechanic, description: 'Automotive & Vehicle Trades' },
-      { label: 'Agricultural Machinery Mechanic', value: OccupationField.AgriculturalMachineryMechanic, description: 'Automotive & Vehicle Trades' },
-      { label: 'Marine Mechanic', value: OccupationField.MarineMechanic, description: 'Automotive & Vehicle Trades' },
-      { label: 'Bicycle Mechanic', value: OccupationField.BicycleMechanic, description: 'Automotive & Vehicle Trades' },
-      // Construction & Civil Engineering
-      { label: 'Construction Equipment Operation', value: OccupationField.ConstructionEquipmentOperation, description: 'Construction & Civil Engineering' },
-      { label: 'Road Construction', value: OccupationField.RoadConstruction, description: 'Construction & Civil Engineering' },
-      { label: 'Pipeline & Well Construction', value: OccupationField.PipelineWellConstruction, description: 'Construction & Civil Engineering' },
-      { label: 'Concrete Construction', value: OccupationField.ConcreteConstruction, description: 'Construction & Civil Engineering' },
-      { label: 'Stonemasonry', value: OccupationField.Stonemasonry, description: 'Construction & Civil Engineering' },
-      { label: 'Insulation', value: OccupationField.Insulation, description: 'Construction & Civil Engineering' },
-      // Hospitality & Tourism
-      { label: 'Hotel Management', value: OccupationField.HotelManagement, description: 'Hospitality & Tourism' },
-      { label: 'Hotel Front Office / Reception', value: OccupationField.HotelFrontOffice, description: 'Hospitality & Tourism' },
-      { label: 'Culinary Arts (Chef)', value: OccupationField.CulinaryArts, description: 'Hospitality & Tourism' },
-      { label: 'Restaurant & Food Service', value: OccupationField.RestaurantFoodService, description: 'Hospitality & Tourism' },
-      { label: 'Event Management', value: OccupationField.EventManagement, description: 'Hospitality & Tourism' },
-      { label: 'Tourism & Travel Services', value: OccupationField.TourismTravel, description: 'Hospitality & Tourism' },
-      { label: 'Housekeeping Management', value: OccupationField.HousekeepingManagement, description: 'Hospitality & Tourism' },
-      // Food Production & Craft
-      { label: 'Baking', value: OccupationField.Baking, description: 'Food Production & Craft' },
-      { label: 'Confectionery (Pastry)', value: OccupationField.Confectionery, description: 'Food Production & Craft' },
-      { label: 'Butchery', value: OccupationField.Butchery, description: 'Food Production & Craft' },
-      { label: 'Brewing & Malting', value: OccupationField.BrewingMalting, description: 'Food Production & Craft' },
-      { label: 'Dairy Production', value: OccupationField.DairyProduction, description: 'Food Production & Craft' },
-      { label: 'Food Technology', value: OccupationField.FoodTechnology, description: 'Food Production & Craft' },
-      // Logistics & Transport
-      { label: 'Warehouse & Supply Chain', value: OccupationField.WarehouseSupplyChain, description: 'Logistics & Transport' },
-      { label: 'Freight Forwarding', value: OccupationField.FreightForwarding, description: 'Logistics & Transport' },
-      { label: 'Commercial Driving', value: OccupationField.CommercialDriving, description: 'Logistics & Transport' },
-      { label: 'Rail & Road Transport Services', value: OccupationField.RailRoadTransportServices, description: 'Logistics & Transport' },
-      { label: 'Air Transport Services', value: OccupationField.AirTransportServices, description: 'Logistics & Transport' },
-      { label: 'Postal & Courier Services', value: OccupationField.PostalCourierServices, description: 'Logistics & Transport' },
-      // Education & Childcare
-      { label: 'Early Childhood Education', value: OccupationField.EarlyChildhoodEducation, description: 'Education & Childcare' },
-      { label: 'School Teaching', value: OccupationField.SchoolTeaching, description: 'Education & Childcare' },
-      { label: 'Vocational Training / Instruction', value: OccupationField.VocationalTraining, description: 'Education & Childcare' },
-      { label: 'Special Needs Education Support', value: OccupationField.SpecialNeedsEducationSupport, description: 'Education & Childcare' },
-      // Engineering (non-IT)
-      { label: 'Mechanical Engineering', value: OccupationField.MechanicalEngineering, description: 'Engineering (non-IT)' },
-      { label: 'Electrical Engineering', value: OccupationField.ElectricalEngineering, description: 'Engineering (non-IT)' },
-      { label: 'Civil Engineering', value: OccupationField.CivilEngineering, description: 'Engineering (non-IT)' },
-      { label: 'Industrial Engineering', value: OccupationField.IndustrialEngineering, description: 'Engineering (non-IT)' },
-      { label: 'Surveying & Geomatics', value: OccupationField.SurveyingGeomatics, description: 'Engineering (non-IT)' },
-      { label: 'Technical Drafting', value: OccupationField.TechnicalDrafting, description: 'Engineering (non-IT)' },
-      // Healthcare & Nursing
-      { label: 'Nursing (General)', value: OccupationField.Nursing, description: 'Healthcare & Nursing' },
-      { label: 'Elderly Care (Altenpflege)', value: OccupationField.ElderlyCare, description: 'Healthcare & Nursing' },
-      { label: 'Pediatric / Health Care Nursing', value: OccupationField.PediatricNursing, description: 'Healthcare & Nursing' },
-      { label: 'Midwifery', value: OccupationField.Midwifery, description: 'Healthcare & Nursing' },
-      { label: 'Physiotherapy', value: OccupationField.Physiotherapy, description: 'Healthcare & Nursing' },
-      { label: 'Occupational Therapy', value: OccupationField.OccupationalTherapy, description: 'Healthcare & Nursing' },
-      { label: 'Speech Therapy', value: OccupationField.SpeechTherapy, description: 'Healthcare & Nursing' },
-      { label: 'Medical Technician', value: OccupationField.MedicalTechnician, description: 'Healthcare & Nursing' },
-      { label: 'Pharmacy Technician', value: OccupationField.PharmacyTechnician, description: 'Healthcare & Nursing' },
-      { label: 'Dental Assistant', value: OccupationField.DentalAssistant, description: 'Healthcare & Nursing' },
-      { label: 'Dental Technician', value: OccupationField.DentalTechnician, description: 'Healthcare & Nursing' },
-      { label: 'Orthopedic Technician', value: OccupationField.OrthopedicTechnician, description: 'Healthcare & Nursing' },
-      { label: 'Paramedic / Emergency Medical Technician', value: OccupationField.Paramedic, description: 'Healthcare & Nursing' },
-      { label: 'Optometry', value: OccupationField.Optometry, description: 'Healthcare & Nursing' },
-      { label: 'Hearing Aid Acoustics', value: OccupationField.HearingAidAcoustics, description: 'Healthcare & Nursing' },
-      // Personal Care & Social Services
-      { label: 'Hairdressing', value: OccupationField.Hairdressing, description: 'Personal Care & Social Services' },
-      { label: 'Beauty Therapy / Cosmetics', value: OccupationField.BeautyTherapy, description: 'Personal Care & Social Services' },
-      { label: 'Massage Therapy', value: OccupationField.MassageTherapy, description: 'Personal Care & Social Services' },
-      { label: 'Disability Support Care', value: OccupationField.DisabilitySupportCare, description: 'Personal Care & Social Services' },
-      // Business, Administration & Finance
-      { label: 'Accounting & Finance', value: OccupationField.AccountingFinance, description: 'Business, Administration & Finance' },
-      { label: 'Office Administration', value: OccupationField.OfficeAdministration, description: 'Business, Administration & Finance' },
-      { label: 'Human Resources', value: OccupationField.HumanResources, description: 'Business, Administration & Finance' },
-      { label: 'Industrial Clerk', value: OccupationField.IndustrialClerk, description: 'Business, Administration & Finance' },
-      { label: 'Banking', value: OccupationField.Banking, description: 'Business, Administration & Finance' },
-      { label: 'Insurance & Finance', value: OccupationField.InsuranceFinance, description: 'Business, Administration & Finance' },
-      { label: 'Tax & Legal Administration Support', value: OccupationField.TaxLegalAdministration, description: 'Business, Administration & Finance' },
-      { label: 'Real Estate', value: OccupationField.RealEstate, description: 'Business, Administration & Finance' },
-      // Sales, Retail & Marketing
-      { label: 'Retail Sales', value: OccupationField.RetailSales, description: 'Sales, Retail & Marketing' },
-      { label: 'Wholesale & Foreign Trade', value: OccupationField.WholesaleForeignTrade, description: 'Sales, Retail & Marketing' },
-      { label: 'E-Commerce', value: OccupationField.Ecommerce, description: 'Sales, Retail & Marketing' },
-      { label: 'Marketing & Digital Communications', value: OccupationField.MarketingDigitalCommunications, description: 'Sales, Retail & Marketing' },
-      { label: 'Automotive Sales', value: OccupationField.AutomotiveSales, description: 'Sales, Retail & Marketing' },
-      // Agriculture, Nature & Environment
-      { label: 'Farming & Crop Production', value: OccupationField.FarmingCropProduction, description: 'Agriculture, Nature & Environment' },
-      { label: 'Animal Husbandry', value: OccupationField.AnimalHusbandry, description: 'Agriculture, Nature & Environment' },
-      { label: 'Horticulture & Gardening', value: OccupationField.HorticultureGardening, description: 'Agriculture, Nature & Environment' },
-      { label: 'Forestry', value: OccupationField.Forestry, description: 'Agriculture, Nature & Environment' },
-      { label: 'Winemaking', value: OccupationField.Winemaking, description: 'Agriculture, Nature & Environment' },
-      { label: 'Fish Farming (Aquaculture)', value: OccupationField.FishFarming, description: 'Agriculture, Nature & Environment' },
-      { label: 'Environmental & Recycling Technology', value: OccupationField.EnvironmentalRecyclingTechnology, description: 'Agriculture, Nature & Environment' },
-      { label: 'Water Supply Technology', value: OccupationField.WaterSupplyTechnology, description: 'Agriculture, Nature & Environment' },
-      // Textile, Fashion & Leather
-      { label: 'Tailoring & Fashion Design', value: OccupationField.TailoringFashionDesign, description: 'Textile, Fashion & Leather' },
-      { label: 'Textile Production', value: OccupationField.TextileProduction, description: 'Textile, Fashion & Leather' },
-      { label: 'Shoemaking', value: OccupationField.Shoemaking, description: 'Textile, Fashion & Leather' },
-      { label: 'Upholstery', value: OccupationField.Upholstery, description: 'Textile, Fashion & Leather' },
-      // Media, Printing & Design
-      { label: 'Graphic & Media Design', value: OccupationField.GraphicMediaDesign, description: 'Media, Printing & Design' },
-      { label: 'Photography', value: OccupationField.Photography, description: 'Media, Printing & Design' },
-      { label: 'Printing Technology', value: OccupationField.PrintingTechnology, description: 'Media, Printing & Design' },
-      { label: 'Film & Video Editing', value: OccupationField.FilmVideoEditing, description: 'Media, Printing & Design' },
-      // IT & Software
-      { label: 'Software Development', value: OccupationField.SoftwareDevelopment, description: 'IT & Software' },
-      { label: 'IT Support & Networking', value: OccupationField.ItSupportNetworking, description: 'IT & Software' },
-      { label: 'Data & Cybersecurity', value: OccupationField.DataCybersecurity, description: 'IT & Software' },
-      { label: 'Digitalization Management', value: OccupationField.DigitalizationManagement, description: 'IT & Software' },
-      // Other
-      { label: 'Other', value: OccupationField.Other },
-    ],
+    options: OCCUPATION_FIELD_QUESTION_OPTIONS,
+  },
+  {
+    id: 'targetOccupationFields',
+    stepId: AssessmentStepId.OccupationField,
+    label: 'Fields to move into',
+    prompt: 'Want to train or study in a different field?',
+    helpText:
+      "Optional — pick up to 3 fields you'd like to move into. We'll also match you with Ausbildung places and bachelor's programmes in them. Master's programmes usually need a related degree, so those still follow the field above. For any visa, the embassy checks that your plan makes sense — a licensed advisor can tell you how that applies to you.",
+    placeholder: 'Add a field (e.g. nursing, IT, hospitality)…',
+    kind: 'multi-select',
+    required: false,
+    multiSelect: true,
+    searchable: true,
+    maxSelections: 3,
+    // "Other" can't match any listing, so it isn't offered as a wish.
+    options: OCCUPATION_FIELD_QUESTION_OPTIONS.filter((option) => option.value !== OccupationField.Other),
   },
   {
     id: 'workExperience',
@@ -770,7 +796,7 @@ export const ASSESSMENT_STEP_DEFINITIONS = [
     id: AssessmentStepId.OccupationField,
     title: 'Occupation',
     description: 'The field of your education or experience.',
-    questionIds: ['occupationField'],
+    questionIds: ['occupationField', 'targetOccupationFields'],
   },
   {
     id: AssessmentStepId.WorkExperience,
@@ -842,6 +868,7 @@ export function createDefaultAssessmentAnswers(): AssessmentAnswers {
     age: null,
     highestEducation: null,
     occupationField: null,
+    targetOccupationFields: [],
     workExperience: null,
     desiredPath: null,
     germanLevel: null,

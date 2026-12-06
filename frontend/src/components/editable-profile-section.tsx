@@ -25,6 +25,7 @@ import {
 import { CollapsibleSection } from '@/components/collapsible-section';
 import { SearchableSelect } from '@/components/assessment/SearchableSelect';
 import type { SearchableSelectOption } from '@/components/assessment/SearchableSelect';
+import { FieldMultiPicker } from '@/components/assessment/FieldMultiPicker';
 import { MultiSelectDropdown } from '@/components/assessment/MultiSelectDropdown';
 import type { MultiSelectDropdownOption } from '@/components/assessment/MultiSelectDropdown';
 import type { Account } from '@/lib/contracts/account';
@@ -95,8 +96,11 @@ function ProfileField({
   onChange,
   verifiedInfo,
   referenceNote,
+  excludeValues,
 }: {
   definition: AssessmentQuestionDefinition<AssessmentQuestionId>;
+  // Options not offered (the background field, for "fields to move into").
+  excludeValues?: ReadonlyArray<string>;
   value: AssessmentAnswerValue;
   onChange: (value: AssessmentAnswerValue) => void;
   verifiedInfo?: VerifiedFieldInfo | null;
@@ -119,7 +123,20 @@ function ProfileField({
       <label className={labelClass} htmlFor={definition.searchable || definition.multiSelect ? undefined : fieldId}>
         {definition.label}
       </label>
-      {definition.searchable ? (
+      {definition.searchable && definition.multiSelect ? (
+        <div className="mt-1 space-y-2">
+          {definition.helpText && <p className="text-xs leading-5 text-slate-500">{definition.helpText}</p>}
+          <FieldMultiPicker
+            options={(definition.options ?? []) as SearchableSelectOption[]}
+            value={(Array.isArray(value) ? (value as string[]) : []).filter((v) => !excludeValues?.includes(v))}
+            onChange={onChange}
+            max={definition.maxSelections ?? 3}
+            label={definition.label}
+            placeholder={definition.placeholder}
+            exclude={excludeValues}
+          />
+        </div>
+      ) : definition.searchable ? (
         <div className="mt-1">
           <SearchableSelect
             options={(definition.options ?? []) as SearchableSelectOption[]}
@@ -696,7 +713,14 @@ export function EditableProfileSection({ account }: { account: Account }) {
   // just warning about it afterward. See the `saveStatus`/`submitStatus`
   // state declarations above for the full reasoning.
   const isMissingRequiredCvUpdate = () => {
-    const profileChangedThisSave = JSON.stringify(profileAnswers) !== initialProfileAnswersJson;
+    // Fields to move into (study §10) are a wish, not part of the
+    // background the CV describes, so changing them alone never asks for
+    // a CV update.
+    const withoutTargets = (answers: AssessmentAnswers) =>
+      JSON.stringify({ ...answers, targetOccupationFields: [] });
+    const profileChangedThisSave =
+      initialProfileAnswersJson === null ||
+      withoutTargets(profileAnswers) !== withoutTargets(JSON.parse(initialProfileAnswersJson) as AssessmentAnswers);
     const cvContentChangedThisSave = JSON.stringify(form) !== initialFormJson;
     return profileChangedThisSave && !cvContentChangedThisSave;
   };
@@ -981,6 +1005,11 @@ export function EditableProfileSection({ account }: { account: Account }) {
                   value={profileAnswers[definition.id]}
                   onChange={(value) => setProfileAnswers({ ...profileAnswers, [definition.id]: value })}
                   verifiedInfo={verifiedFieldInfo(definition.id)}
+                  excludeValues={
+                    definition.id === 'targetOccupationFields' && typeof profileAnswers.occupationField === 'string'
+                      ? [profileAnswers.occupationField]
+                      : undefined
+                  }
                   referenceNote={
                     definition.id === 'country' && account.verifiedNationality
                       ? `Passport confirms nationality: ${account.verifiedNationality}.`

@@ -178,6 +178,8 @@ export function assessmentAnswersFromProfileSnapshot(
     regionFlexibility: profile.regionFlexibility
       ? REGION_FLEXIBILITY_REVERSE_MAP[profile.regionFlexibility]
       : null,
+    // Same plain-string keys as occupationField.
+    targetOccupationFields: (profile.targetOccupationFields ?? []) as AssessmentAnswers['targetOccupationFields'],
   };
 }
 
@@ -208,5 +210,6 @@ export function buildProfileSnapshot(answers: AssessmentAnswers): ProfileSnapsho
     regionFlexibility: answers.regionFlexibility
       ? REGION_FLEXIBILITY_MAP[answers.regionFlexibility]
       : null,
+    targetOccupationFields: answers.targetOccupationFields ?? [],
   };
 }

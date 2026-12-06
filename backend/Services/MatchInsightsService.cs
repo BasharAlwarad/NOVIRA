@@ -97,8 +97,9 @@ public static class MatchInsightsService
         {
             insights.Add(new($"field:{wrongField}",
                 "Matches in a field you don't want",
-                $"You've hidden {wrongField} matches as the wrong field. Your matches come from the occupation field on your " +
-                "profile — if it isn't quite what you're looking for, changing it changes which opportunities you're matched with.",
+                $"You've hidden {wrongField} matches as the wrong field. Your matches come from your background field and, if " +
+                "you add them, up to 3 fields you'd like to move into. Keep your background as it is and add the fields you " +
+                "actually want under \"Fields you'd like to move into\" on your profile.",
                 [new("Edit your profile", "/account", false)]));
         }
 

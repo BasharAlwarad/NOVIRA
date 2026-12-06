@@ -217,12 +217,37 @@ Decided 2026-08-12, ahead of adding any second data source or second origin coun
 
 **Open, not built.**
 - Groups are a first version — tune them once real hide reasons ("Not my field") come in (`/admin/match-analytics`).
-- Someone who wants to *switch* field for an Ausbildung has no way to say so — a separate "field I'm interested in" question, not part of this.
+- ~~Someone who wants to *switch* field has no way to say so~~ — built as §10.
+
+---
+
+## 10. Fields you'd like to move into (decided and built 2026-12-06)
+
+**Problem.** The one occupation question ("What field is your education or work experience in?") did two jobs: a fact (background) and a wish (what to do in Germany). For Ausbildung and bachelor's programmes the background isn't a requirement, so someone switching fields had no honest way to say so. Worse, an approved document's verified field overrides the self-reported one in matching, so a person with a verified civil-engineering degree who wanted a nursing Ausbildung could never get nursing matches — and the "wrong field" tip (Match-Activity-Study step 5) told them to change their background, i.e. misstate it, with no effect anyway.
+
+**Comparable products.** LinkedIn's "Open to work" and Indeed's profile preferences keep the job titles you want separate from your experience (third-party guides cite up to 5 titles on LinkedIn; Indeed allows up to 10). German Ausbildung platforms (Azubiyo, AUBI-plus) match on interests and strengths rather than past jobs.
+
+**Design (founder accepted all recommendations).**
+- `occupationField` stays the background: used for the CV/summary generation, the Tier 1 employment demand score, document verification and the master's rule — unchanged.
+- New optional `targetOccupationFields` (`User.TargetOccupationFields`, `text[]`, migration `AddUserTargetOccupationFields`): up to 3, asked on the same assessment step under the occupation question, collapsed behind "+ Add a field" (`FieldMultiPicker`) so the step stays short; also editable on the profile page and shown on the admin user page. Server-side cleaning (`ProfileSnapshotExtensions.CleanTargetFields`): real taxonomy keys only, not "other", not the background, no duplicates, at most 3. Frontend validation also caps it at 3.
+- Matching (`MatchingService.ClassifyField`): a listing in a target field matches with the same +2 boost as the background ("In a field you'd like to move into"); fields related to a target (§9) count as related. **Never overridden by a verified document** — it's a wish, not a fact. **Never opens a master's** (needs a related prior degree).
+- Order on `/matches` (and kept by `MatchPreferenceRanker`): own field → fields to move into → related fields. The result-page teaser says "In a field you'd like to move into: …".
+- Changing only these fields on the profile page doesn't trigger the "update your CV too" block (the CV describes the background).
+- The "wrong field" tip now points to adding fields to move into instead of changing the background.
+- Help text under the question, checked with `novira-legal-check`: says master's still follow the background, plus one neutral line — "For any visa, the embassy checks that your plan makes sense — a licensed advisor can tell you how that applies to you." The missions do check plausibility for every residence title, but how that treats a degree holder switching to an unrelated Ausbildung is visa interpretation, so NOVIRA doesn't comment on it.
+
+**Verified live (2026-12-06).** Public counts: civil engineering alone 0 / 0; with nursing + electrician as targets 5 Ausbildung (2 nursing + 3 electronics as related) / 5 University (nursing bachelor's, not the master's); junk/"other"/background values dropped. Browser: the wizard step (desktop and 375px) — heading, chips, max-3 note, remove, the background not offered and its chip hidden if it becomes the background, "Other" not offered, answers stored, result-page counts and teaser; the profile page on Karim's account — added nursing, saved without the CV block, stored `{nursing}`, `/matches` showed the 2 nursing cards before the related IT card; admin API returns the field. Karim restored exactly afterward (field, timestamps, sessions, first-shown rows). Tests: `TargetFieldMatchingTests.cs` (6) and `target-fields.test.ts` (5).
+
+**Open.** No analytics yet on how many people use it; revisit the max of 3 once real usage exists.
 
 ---
 
 ## Sources
 
+- [LinkedIn — job recommendations from your preferences](https://www.linkedin.com/help/linkedin/answer/11783) *(§10)*
+- [Indeed — profile preferences](https://www.indeed.com/help/job-seekers/articles/29271461896077-adding-or-editing-profile-preferences) *(§10)*
+- [AUBI-plus Azubi-Matching](https://www.aubi-plus.de/azubi-matching/) *(§10)*
+- [Niedersachsen — responsibilities in the visa procedure (plausibility check)](https://www.mi.niedersachsen.de/download/205721/Anlage_1_Zustaendigkeiten_fuer_Titelerteilung_im_Visumverfahren_Stand_MAeRZ_2024.pdf.pdf) *(§10)*
 - [KldB 2010 — Bundesagentur für Arbeit Statistik](https://statistik.arbeitsagentur.de/DE/Statischer-Content/Grundlagen/Methodik-Qualitaet/Methodische-Hinweise/uebergreifend-MethHinweise/Klassifikation-der-Berufe.html) *(§9)*
 - [Pflegeberufegesetz — Bundesgesundheitsministerium](https://www.bundesgesundheitsministerium.de/pflegeberufegesetz.html) *(§9)*
 - [Wahlrecht for the third training year — Hessen state notice](https://hlfgp.hessen.de/sites/hlfgp.hessen.de/files/2023-04/merkblatt_3_wahlrecht.pdf) *(§9)*

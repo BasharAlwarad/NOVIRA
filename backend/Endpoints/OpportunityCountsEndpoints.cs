@@ -8,7 +8,10 @@ namespace Novira.Backend.Endpoints;
 // RelatedField: set when the teaser is in a related field, not the user's
 // own (Matching-Algorithm-Study.md §9) — only when that path has no
 // exact-field match.
-public record MatchTeaser(string Title, string? Location, string Path, string FitLabel, string? RelatedField = null);
+// TargetField: set when the teaser is in a field the user would like to
+// move into (§10).
+public record MatchTeaser(
+    string Title, string? Location, string Path, string FitLabel, string? RelatedField = null, string? TargetField = null);
 
 // The *RelatedCount values are the part of each count that comes from
 // related fields (§9) — already included in AusbildungCount/UniversityCount,
@@ -59,6 +62,8 @@ public static class OpportunityCountsEndpoints
                 FinancialSituation = profile.FinancialSituation,
                 StartTimeline = profile.StartTimeline,
                 RegionFlexibility = profile.RegionFlexibility,
+                TargetOccupationFields = ProfileSnapshotExtensions.CleanTargetFields(
+                    profile.TargetOccupationFields, profile.OccupationField),
             };
 
             var approvedOpportunities = await approvedCache.GetAsync(db);
@@ -81,7 +86,7 @@ public static class OpportunityCountsEndpoints
                 AusbildungCount: ausbildungCount,
                 UniversityCount: universityCount,
                 TopMatch: top is null ? null : new MatchTeaser(
-                    top.Title, top.Location, top.Path.ToString(), top.FitLabel, top.RelatedOccupationField),
+                    top.Title, top.Location, top.Path.ToString(), top.FitLabel, top.RelatedOccupationField, top.TargetOccupationField),
                 AusbildungRelatedCount: matches.Count(m => m.Path == OpportunityPath.Ausbildung && m.RelatedOccupationField is not null),
                 UniversityRelatedCount: matches.Count(m => m.Path == OpportunityPath.University && m.RelatedOccupationField is not null)));
         })

@@ -141,6 +141,11 @@ function TopMatchTeaser({ match }: { match: MatchTeaser }) {
         <div>
           <p className="text-sm font-semibold text-slate-900">{match.title}</p>
           {match.location && <p className="mt-0.5 text-xs text-slate-500">{match.location}</p>}
+          {match.targetField && (
+            <p className="mt-0.5 text-xs text-slate-500">
+              In a field you&apos;d like to move into: {occupationFieldLabel(match.targetField)}
+            </p>
+          )}
           {match.relatedField && (
             <p className="mt-0.5 text-xs text-slate-500">
               In a related field: {occupationFieldLabel(match.relatedField)} — not exactly yours
