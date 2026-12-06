@@ -107,6 +107,26 @@ export async function updateOpportunityStatus(
   return (await response.json()) as Opportunity;
 }
 
+// Sets a listing's occupation field (added 2026-12-06) — a listing
+// without one matches nobody, and can't be approved until it has one.
+export async function setOpportunityOccupationField(
+  adminKey: string,
+  id: string,
+  occupationField: string
+): Promise<Opportunity> {
+  const response = await adminFetch(`/api/admin/opportunities/${id}/occupation-field`, adminKey, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ occupationField }),
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to set the occupation field.');
+  }
+
+  return (await response.json()) as Opportunity;
+}
+
 // Retires a listing without deleting it — only reachable from Approved
 // (the backend rejects archiving a Pending/Denied row). A user's own
 // history (applied/CV-requested) survives via the snapshot fields on

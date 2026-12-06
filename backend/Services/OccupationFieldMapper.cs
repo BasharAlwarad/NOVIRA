@@ -23,6 +23,23 @@ public static class OccupationFieldMapper
         // --- Skilled Trades ---
         // (Kfz-Mechatroniker / Land- und Baumaschinenmechatroniker both
         // contain "Mechatroniker" — must be checked before the generic rule.)
+        // Added 2026-12-06 from the real `hauptberuf` values of live
+        // listings that had come through unmapped (see CLAUDE.md, "occupation
+        // filter"). Kept before the generic keywords below in case any of
+        // those ever start matching inside these. Not mapped on purpose — no
+        // honest field among the 110: Chemikant/in, Chemielaborant/in,
+        // Gießereimechaniker/in, Werkstoffprüfer/in (left for an admin).
+        ("Zerspanungsmechaniker", "toolmaking-precision-mechanic"),
+        ("Konstruktionsmechaniker", "welding"),
+        ("Metallbauer", "welding"),
+        ("Maschinen- und Anlagenführer", "industrial-mechanic"),
+        ("Fachkraft - Metalltechnik", "industrial-mechanic"),
+        ("Klempner", "plumbing-heating"),
+        ("Bodenleger", "floor-laying-tiling"),
+        ("Florist", "horticulture-gardening"),
+        ("Fachkraft - Küche", "culinary-arts"),
+        ("Verwaltungsfachangestellte", "office-administration"),
+        ("Versicherungen und Finanzanlagen", "insurance-finance"),
         ("Kfz-Mechatroniker", "automotive-mechatronics"),
         ("Land- und Baumaschinen", "agricultural-machinery-mechanic"),
         ("Mechatroniker", "mechatronics-technician"),

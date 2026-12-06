@@ -11,6 +11,7 @@ import {
   listOpportunities,
   syncAusbildung,
   updateOpportunityStatus,
+  setOpportunityOccupationField,
   type StaleCandidate,
 } from '@/lib/api/opportunities';
 import type { CreateOpportunityRequest, Opportunity, OpportunityPath } from '@/lib/contracts/opportunities';
@@ -41,6 +42,7 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
   const [checkingStale, setCheckingStale] = useState(false);
   const [staleCandidates, setStaleCandidates] = useState<StaleCandidate[] | null>(null);
   const [staleMessage, setStaleMessage] = useState<string | null>(null);
+  const [onlyMissingField, setOnlyMissingField] = useState(false);
   const searchParams = useSearchParams();
   const statusFilter = (searchParams.get('status') as StatusFilter | null) ?? 'Pending';
 
@@ -74,6 +76,21 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
         clearAdminKey();
       } else {
         setError('Failed to update that opportunity.');
+      }
+    }
+  };
+
+  const handleSetOccupationField = async (id: string, occupationField: string) => {
+    try {
+      const updated = await setOpportunityOccupationField(adminKey, id, occupationField);
+      setOpportunities(
+        (current) => current?.map((item) => (item.id === updated.id ? updated : item)) ?? null
+      );
+    } catch (err) {
+      if (err instanceof AdminUnauthorizedError) {
+        clearAdminKey();
+      } else {
+        setError('Failed to set the occupation field.');
       }
     }
   };
@@ -171,7 +188,17 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
 
   const pathOpportunities = opportunities?.filter((o) => o.path === path) ?? [];
   const counts = computeStatusCounts(pathOpportunities);
-  const visible = opportunities === null ? [] : filterByStatus(pathOpportunities, statusFilter);
+  // Listings that can't match anyone because they have no occupation field
+  // (added 2026-12-06) — the live ones are what users lost when untagged
+  // listings stopped matching everyone.
+  const missingField = pathOpportunities.filter((o) => !o.occupationField && o.status !== 'Denied');
+  const liveMissingField = missingField.filter((o) => o.status === 'Approved').length;
+  const visible =
+    opportunities === null
+      ? []
+      : onlyMissingField
+        ? missingField
+        : filterByStatus(pathOpportunities, statusFilter);
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6">
@@ -244,6 +271,23 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
           </div>
         )}
 
+        {missingField.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <p>
+              {missingField.length} {missingField.length === 1 ? 'listing has' : 'listings have'} no occupation
+              field{liveMissingField > 0 ? ` (${liveMissingField} approved)` : ''} — they match nobody until you set one.
+            </p>
+            <label className="flex items-center gap-2 font-semibold">
+              <input
+                type="checkbox"
+                checked={onlyMissingField}
+                onChange={(e) => setOnlyMissingField(e.target.checked)}
+              />
+              Show only these
+            </label>
+          </div>
+        )}
+
         <AddOpportunityForm path={path} onSubmit={handleAddOpportunity} />
 
         {opportunities === null ? (
@@ -256,6 +300,7 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
                 opportunity={opportunity}
                 onDecide={handleDecide}
                 onArchive={handleArchive}
+                onSetOccupationField={handleSetOccupationField}
               />
             ))}
             {visible.length === 0 && (

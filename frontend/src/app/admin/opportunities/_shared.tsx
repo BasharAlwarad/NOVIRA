@@ -84,12 +84,16 @@ export function OpportunityRow({
   opportunity,
   onDecide,
   onArchive,
+  onSetOccupationField,
 }: {
   opportunity: Opportunity;
   onDecide: (id: string, status: 'Approved' | 'Denied') => void;
   onArchive?: (id: string, reason: string | undefined) => void;
+  onSetOccupationField: (id: string, occupationField: string) => Promise<void>;
 }) {
   const [archiving, setArchiving] = useState(false);
+  const [editingField, setEditingField] = useState(false);
+  const needsField = !opportunity.occupationField && opportunity.status !== 'Denied';
   const [archiveReasonInput, setArchiveReasonInput] = useState('');
 
   const compensationOrTuition =
@@ -139,8 +143,25 @@ export function OpportunityRow({
       )}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        {opportunity.occupationField && (
-          <Chip>{humanizeSlug(opportunity.occupationField)}</Chip>
+        {opportunity.occupationField ? (
+          <button
+            type="button"
+            onClick={() => setEditingField((open) => !open)}
+            title="Change the occupation field"
+            className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200"
+          >
+            {humanizeSlug(opportunity.occupationField)} ✎
+          </button>
+        ) : (
+          needsField && (
+            <button
+              type="button"
+              onClick={() => setEditingField((open) => !open)}
+              className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+            >
+              No occupation field — matches nobody · Set one
+            </button>
+          )
         )}
         {opportunity.minEducationLevel && (
           <Chip>Min. {humanizeEnumValue(opportunity.minEducationLevel)}</Chip>
@@ -165,6 +186,28 @@ export function OpportunityRow({
           </span>
         )}
       </div>
+
+      {/* Occupation field (added 2026-12-06): a listing without one matches
+          nobody (MatchingService) and can't be approved. The picker opens
+          from the field chip (the list is tall, so never open by default). */}
+      {editingField && (
+        <div className="mt-3 max-w-md">
+          <p className="mb-1.5 text-xs font-semibold text-slate-700">
+            {opportunity.occupationField ? 'Change occupation field' : 'Set an occupation field'}
+          </p>
+          <SearchableSelect
+            label="Occupation field"
+            options={OCCUPATION_FIELD_OPTIONS}
+            value={opportunity.occupationField}
+            onChange={async (value) => {
+              if (!value || value === opportunity.occupationField) return;
+              await onSetOccupationField(opportunity.id, value);
+              setEditingField(false);
+            }}
+            placeholder="Occupation field — search…"
+          />
+        </div>
+      )}
 
       {factsLine.length > 0 && (
         <p className="mt-2 text-xs text-slate-500">{factsLine.join(' · ')}</p>
@@ -193,7 +236,9 @@ export function OpportunityRow({
           <button
             type="button"
             onClick={() => onDecide(opportunity.id, 'Approved')}
-            className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+            disabled={!opportunity.occupationField}
+            title={!opportunity.occupationField ? 'Set an occupation field first' : undefined}
+            className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
           >
             Approve
           </button>

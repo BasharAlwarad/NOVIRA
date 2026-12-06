@@ -167,9 +167,17 @@ public static class MatchingService
         // data when present, but this one (the single most consequential
         // filter here) had no verified counterpart at all until now — see
         // User.VerifiedOccupationField's own comment.
+        //
+        // A listing with NO occupation field matches nobody (changed
+        // 2026-12-06). Before, an untagged listing passed this filter for
+        // every user: 27 of 54 live Ausbildung listings had no field (the
+        // sync's keyword mapper missed them, and review had no way to tag
+        // them), so every user — whatever field they picked — was shown
+        // the same florist, insurance and chemistry places. Approving now
+        // requires a field (OpportunitiesAdminEndpoints).
         var occupationField = profile.VerifiedOccupationField ?? profile.OccupationField;
-        if (opportunity.OccupationField is not null
-            && !string.Equals(opportunity.OccupationField, occupationField, StringComparison.OrdinalIgnoreCase))
+        if (opportunity.OccupationField is null
+            || !string.Equals(opportunity.OccupationField, occupationField, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }

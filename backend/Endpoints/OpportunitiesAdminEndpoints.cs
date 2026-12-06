@@ -32,6 +32,7 @@ public record OpportunityResponse(
     int StaleCheckMissCount);
 
 public record UpdateOpportunityStatusRequest(OpportunityStatus Status);
+public record SetOccupationFieldRequest(string? OccupationField);
 public record ArchiveOpportunityRequest(string? Reason);
 
 // The manual-curation counterpart to OpportunitySyncService — for sources
@@ -138,8 +139,42 @@ public static class OpportunitiesAdminEndpoints
                 opportunity.StaleCheckMissCount = 0;
             }
 
+            // An untagged listing matches nobody (MatchingService), so
+            // approving one would publish it to no one — set the field first.
+            if (request.Status == OpportunityStatus.Approved && string.IsNullOrWhiteSpace(opportunity.OccupationField))
+            {
+                return Results.BadRequest(new { message = "Set an occupation field before approving — without one, this listing can't match anyone." });
+            }
+
             opportunity.Status = request.Status;
             opportunity.ReviewedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            approvedCache.Invalidate();
+
+            return Results.Ok(ToResponse(opportunity));
+        });
+
+        // Sets or changes a listing's occupation field (added 2026-12-06) —
+        // the review step CLAUDE.md always assumed ("an unmapped entry just
+        // needs a human to tag it during review") but that never existed.
+        // Values are NOVIRA's kebab-case field keys (the 110-value list
+        // lives in the frontend's types/assessment.ts and the admin picker
+        // only offers those); this only checks the shape.
+        group.MapPut("/{id:guid}/occupation-field", async (Guid id, SetOccupationFieldRequest request, AppDbContext db, ApprovedOpportunityCache approvedCache) =>
+        {
+            var field = request.OccupationField?.Trim();
+            if (string.IsNullOrEmpty(field) || field.Length > 60 || !System.Text.RegularExpressions.Regex.IsMatch(field, "^[a-z]+(-[a-z]+)*$"))
+            {
+                return Results.BadRequest(new { message = "Pick an occupation field from the list." });
+            }
+
+            var opportunity = await db.Opportunities.FindAsync(id);
+            if (opportunity is null)
+            {
+                return Results.NotFound();
+            }
+
+            opportunity.OccupationField = field;
             await db.SaveChangesAsync();
             approvedCache.Invalidate();
 
