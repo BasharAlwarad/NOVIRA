@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics';
 import type {
   MeResponse,
   RequestLinkRequest,
@@ -30,6 +31,7 @@ export async function requestMagicLink(
     throw new Error('Failed to send sign-in link.');
   }
 
+  track('Sign-in link requested');
   return (await response.json()) as RequestLinkResponse;
 }
 
@@ -44,6 +46,7 @@ export async function verifyMagicLink(payload: VerifyRequest): Promise<VerifyRes
     throw new Error('This link is invalid or has expired.');
   }
 
+  track('Signed in');
   return (await response.json()) as VerifyResponse;
 }
 

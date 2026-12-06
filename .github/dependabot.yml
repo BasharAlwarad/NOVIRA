@@ -1,0 +1,29 @@
+# Weekly dependency-update PRs, grouped so they arrive as a few PRs, not
+# dozens. Security fixes still open on their own, straight away.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: nuget
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: nuget
+    directory: /tests/Novira.Backend.Tests
+    schedule:
+      interval: weekly
+    groups:
+      tests-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { track } from '@/lib/analytics';
+import { useMemo, useState, useEffect } from 'react';
 import { AssessmentHeader } from '@/components/assessment/AssessmentHeader';
 import {
   AssessmentStep,
@@ -117,6 +118,13 @@ export function AssessmentWizard({
     }, 0);
   }, [assessment.answers]);
 
+  // Funnel analytics (App-Review.md E4): which step people reach. Only
+  // the real funnel, not /assessment/edit (signed-in profile edits).
+  const isFunnel = redirectTo === '/assessment/result';
+  useEffect(() => {
+    if (isFunnel) track('Assessment step', { step: assessment.currentStepIndex + 1 });
+  }, [isFunnel, assessment.currentStepIndex]);
+
   const currentAnswer = assessment.answers[currentStepConfig.answerId];
   const canGoBack = assessment.currentStepIndex > 0;
   const canGoNext = isStepValid(assessment.currentStepIndex);
@@ -142,6 +150,7 @@ export function AssessmentWizard({
         return;
       }
       setSaving(false);
+      if (isFunnel) track('Assessment completed');
       router.push(redirectTo);
       return;
     }

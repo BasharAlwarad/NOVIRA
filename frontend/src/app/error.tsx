@@ -2,11 +2,11 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import * as Sentry from '@sentry/nextjs';
 
 // Branded error page (App-Review.md C2, 2026-12-06) for unexpected crashes
 // inside a page — the nav and footer may be what broke, so this stands on
-// its own. Logs to the console for now; error monitoring (App-Review.md
-// E3) will pick these up once it's added.
+// its own. Reported to Sentry (App-Review.md E3) when a DSN is set.
 export default function ErrorPage({
   error,
   unstable_retry,
@@ -16,6 +16,7 @@ export default function ErrorPage({
 }) {
   useEffect(() => {
     console.error(error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (

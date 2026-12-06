@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics';
 import type { PurchaseListItem, VerifySessionRequest, VerifySessionResponse } from '@/lib/contracts/purchases';
 
 export class NotSignedInError extends Error {
@@ -25,6 +26,7 @@ export async function verifyCheckoutSession(request: VerifySessionRequest): Prom
     throw new Error(data?.message ?? 'Could not verify your payment.');
   }
 
+  trackPaymentOnce(request.sessionId, request.tier);
   return data as VerifySessionResponse;
 }
 
@@ -49,4 +51,19 @@ export async function getPurchases(): Promise<PurchaseListItem[]> {
 // invoice (see app/api/purchases/[id]/invoice/route.ts for why).
 export function invoiceHref(purchaseId: string): string {
   return `/api/purchases/${purchaseId}/invoice`;
+}
+
+// Counted once per Stripe session in this browser — reloading the
+// confirmation page or a payment the webhook recorded first still counts
+// once. A payer who never comes back to the redirect isn't counted here
+// (the Revenue page has the real totals).
+function trackPaymentOnce(sessionId: string, tier: string): void {
+  try {
+    const key = `novira.tracked-payment.${sessionId}`;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+  } catch {
+    // Storage unavailable: count it anyway.
+  }
+  track('Payment confirmed', { tier });
 }

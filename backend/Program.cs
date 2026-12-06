@@ -21,6 +21,9 @@ QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Error monitoring — off unless Sentry:Dsn is set (App-Review.md E3).
+builder.AddNoviraSentry();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("frontend", policy =>

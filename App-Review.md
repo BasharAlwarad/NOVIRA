@@ -139,6 +139,10 @@ Effort is build-and-verify time in working days. Every item ends with the usual 
 | D6 | Buy/choose the domain (unblocks Resend, sign-in emails, hosting) | Phase 5–6 | As soon as possible — it's the longest-blocking item |
 | D7 | Notification channels: email for action-needed messages now, WhatsApp later? | Phase 5 | Email now, WhatsApp after launch |
 
+**Decided 2026-12-06:** the founder accepted every recommendation above (D1 yes, D2 yes, D3 Plausible, D4 Sentry EU, D6 as soon as possible, D7 email now / WhatsApp later). D5 (About content) and D6 (the actual domain) still need the founder's input.
+
+**Status:** Phase 1 done (2026-12-06). Phase 2 built 2026-12-06 — see CLAUDE.md; Sentry and Plausible stay off until their accounts exist (founder: create a Sentry EU project and a Plausible site, then set the DSN/domain).
+
 ### Phase 1 — Quick fixes (≈1 day, no decisions needed)
 
 | Item | What | Effort |

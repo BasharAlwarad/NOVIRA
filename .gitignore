@@ -14,3 +14,5 @@ backend/obj/
 *.swp
 .DS_Store
 .env
+tests/**/bin/
+tests/**/obj/
