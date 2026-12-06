@@ -8,6 +8,8 @@ export class AdminUnauthorizedError extends Error {
 export interface DevMagicLink {
   email: string;
   verifyUrl: string;
+  // The 6-digit sign-in code from the same email (added 2026-12-06).
+  code: string;
   createdAt: string;
 }
 

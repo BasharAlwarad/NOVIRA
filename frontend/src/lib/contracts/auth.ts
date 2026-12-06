@@ -23,9 +23,9 @@ export interface RequestLinkResponse {
   emailSent: boolean;
 }
 
-export interface VerifyRequest {
-  token: string;
-}
+// Either the link's token, or the email plus the 6-digit code from the
+// same email (added 2026-12-06, App-Review.md A4).
+export type VerifyRequest = { token: string } | { email: string; code: string };
 
 // hasProfile (added 2026-08-28) — whether a real Tier 1 profile snapshot
 // has ever been written to this account. Lets the caller land a

@@ -7,6 +7,7 @@ import { loadAssessment } from '@/lib/assessment-storage';
 import { buildProfileSnapshot } from '@/lib/profile-snapshot';
 import type { ProfileSnapshot } from '@/lib/contracts/leads';
 import { SiteFooter } from '@/components/site-footer';
+import { SignInCodeForm } from '@/components/sign-in-code-form';
 import { SiteNav } from '@/components/site-nav';
 
 type PageState =
@@ -142,6 +143,7 @@ export default function SignInPage() {
                 ? `We sent a sign-in link to ${email}. Click it to continue — it expires in 15 minutes.`
                 : 'Something went wrong sending that email — please try again in a moment.'}
             </p>
+            {emailSent && <SignInCodeForm email={email} />}
           </div>
         )}
 

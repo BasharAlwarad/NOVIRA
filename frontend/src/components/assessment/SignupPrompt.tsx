@@ -11,6 +11,7 @@ import type {
   ProfileSnapshot,
 } from '@/lib/contracts/leads';
 import type { RequirementCheck, RequirementStatus } from '@/lib/eligibility-check';
+import { SignInCodeForm } from '@/components/sign-in-code-form';
 
 const ELIGIBILITY_STATUS_MAP: Record<RequirementStatus, EligibilityCheckStatus> = {
   met: 'Met',
@@ -160,6 +161,7 @@ export function SignupPrompt({
             ? `We sent a sign-in link to ${email}. Click it to see your matching opportunities — it expires in 15 minutes.`
             : "Something went wrong sending that email — please try again in a moment."}
         </p>
+        {signupEmailSent && <SignInCodeForm email={email} />}
       </div>
     );
   }

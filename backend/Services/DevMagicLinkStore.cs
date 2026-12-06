@@ -1,6 +1,7 @@
 namespace Novira.Backend.Services;
 
-public record DevMagicLinkEntry(string Email, string VerifyUrl, DateTime CreatedAt);
+// Code: the 6-digit sign-in code from the same email (added 2026-12-06).
+public record DevMagicLinkEntry(string Email, string VerifyUrl, string Code, DateTime CreatedAt);
 
 // A development-only convenience: Resend's free sandbox tier can only
 // deliver to the account owner's own exact email address (see CLAUDE.md's
@@ -24,11 +25,11 @@ public class DevMagicLinkStore
     private readonly object _lock = new();
     private readonly LinkedList<DevMagicLinkEntry> _entries = new();
 
-    public void Record(string email, string verifyUrl)
+    public void Record(string email, string verifyUrl, string code)
     {
         lock (_lock)
         {
-            _entries.AddFirst(new DevMagicLinkEntry(email, verifyUrl, DateTime.UtcNow));
+            _entries.AddFirst(new DevMagicLinkEntry(email, verifyUrl, code, DateTime.UtcNow));
             while (_entries.Count > MaxEntries)
             {
                 _entries.RemoveLast();

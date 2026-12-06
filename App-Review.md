@@ -191,7 +191,7 @@ Check with `novira-legal-check` (A6 and B2 touch outcome/pricing wording).
 
 | Item | What | Effort |
 |---|---|---|
-| A4 | Sign-in email gets a 6-digit code too; "enter the code instead" on the check-your-inbox screen | 0.8 |
+| A4 | Sign-in email gets a 6-digit code too; "enter the code instead" on the check-your-inbox screen — **built 2026-12-06** (pulled forward, see CLAUDE.md) | 0.8 |
 | A3 | Email for action-needed messages (expiry, payment problem, CV delivered, weekly digest) with unsubscribe and per-type preferences | 1.2 |
 | A7 | Apple/Google Pay check, "card declined?" help text; a real test with an Egyptian card | 0.3 + your test |
 | — | WhatsApp notifications: research providers and cost, then decide (after launch) | later |

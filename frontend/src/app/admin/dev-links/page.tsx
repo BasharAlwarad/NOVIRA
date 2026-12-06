@@ -25,7 +25,19 @@ async function copyToClipboard(text: string): Promise<boolean> {
 // Takes plain email/url/createdAt rather than a typed link object — shared
 // by both the magic-link and deletion-link sections below, which otherwise
 // only differ in which field names the URL (verifyUrl vs confirmUrl).
-function LinkRow({ email, url, createdAt, ctaLabel }: { email: string; url: string; createdAt: string; ctaLabel: string }) {
+function LinkRow({
+  email,
+  url,
+  createdAt,
+  ctaLabel,
+  code,
+}: {
+  email: string;
+  url: string;
+  createdAt: string;
+  ctaLabel: string;
+  code?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -40,7 +52,15 @@ function LinkRow({ email, url, createdAt, ctaLabel }: { email: string; url: stri
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-slate-900">{email}</p>
-        <p className="mt-0.5 text-xs text-slate-400">{formatTime(createdAt)}</p>
+        <p className="mt-0.5 text-xs text-slate-400">
+          {formatTime(createdAt)}
+          {code && (
+            <>
+              {' · code '}
+              <span className="font-mono font-semibold text-slate-700">{code}</span>
+            </>
+          )}
+        </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <button
@@ -133,6 +153,7 @@ export default function AdminDevLinksPage() {
                 key={`${link.email}-${link.createdAt}-${index}`}
                 email={link.email}
                 url={link.verifyUrl}
+                code={link.code}
                 createdAt={link.createdAt}
                 ctaLabel="Open & sign in"
               />

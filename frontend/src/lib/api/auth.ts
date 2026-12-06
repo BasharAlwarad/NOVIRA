@@ -50,6 +50,30 @@ export async function verifyMagicLink(payload: VerifyRequest): Promise<VerifyRes
   return (await response.json()) as VerifyResponse;
 }
 
+// Signs in with the 6-digit code from the sign-in email (added 2026-12-06,
+// App-Review.md A4) — for when the email's link opens in a different
+// browser than the one sign-in started in (in-app browsers). Throws with
+// the server's own message, which says what to do next.
+export async function verifySignInCode(email: string, code: string): Promise<VerifyResponse> {
+  const response = await fetch('/api/auth/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, code }),
+  });
+
+  if (response.status === 429) {
+    throw new RateLimitedError();
+  }
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(body?.message ?? "That code didn't work. Ask for a new email and try again.");
+  }
+
+  track('Signed in');
+  return (await response.json()) as VerifyResponse;
+}
+
 export async function getCurrentUser(): Promise<MeResponse | null> {
   const response = await fetch('/api/auth/me');
 

@@ -34,7 +34,9 @@ namespace Novira.Backend.Endpoints;
 // (feeding real /matches results) without ever proving ownership.
 public record RequestLinkRequest(string Email, ProfileSnapshot? Profile);
 public record RequestLinkResponse(bool EmailSent);
-public record VerifyRequest(string Token);
+// Either Token (the link) or Email + Code (the 6-digit code typed on the
+// page where sign-in started — added 2026-12-06, App-Review.md A4).
+public record VerifyRequest(string? Token, string? Email = null, string? Code = null);
 // HasProfile (added 2026-08-28, for the standalone /signin entry point) is
 // `user.ProfileUpdatedAt is not null` — the same marker /leads and
 // /auth/verify's profile-application both set exactly when a real Tier 1
@@ -120,10 +122,14 @@ public static class AuthEndpoints
                 // actually consumed at /auth/verify, after ownership of this
                 // inbox is proven.
                 var rawToken = TokenGenerator.GenerateRawToken();
+                var code = SignInCode.Generate();
+                var tokenId = Guid.NewGuid();
                 db.MagicLinkTokens.Add(new MagicLinkToken
                 {
+                    Id = tokenId,
                     UserId = user.Id,
                     TokenHash = TokenGenerator.Hash(rawToken),
+                    CodeHash = SignInCode.Hash(tokenId, code),
                     ExpiresAt = DateTime.UtcNow.AddMinutes(15),
                     PendingProfileJson = request.Profile is { } profile ? JsonSerializer.Serialize(profile) : null,
                 });
@@ -137,11 +143,11 @@ public static class AuthEndpoints
                 {
                     var devVerifyUrl = $"{configuration["Frontend:BaseUrl"] ?? "http://localhost:3000"}/auth/verify?token={rawToken}";
                     logger.LogInformation("[DEV ONLY] Magic link for {Email}: {Url}", normalizedEmail, devVerifyUrl);
-                    devMagicLinkStore.Record(normalizedEmail, devVerifyUrl);
+                    devMagicLinkStore.Record(normalizedEmail, devVerifyUrl, code);
                 }
 
                 var emailSent = await SendMagicLinkEmailAsync(
-                    normalizedEmail, rawToken, httpClientFactory.CreateClient(), configuration, logger);
+                    normalizedEmail, rawToken, code, httpClientFactory.CreateClient(), configuration, logger);
 
                 // Reporting true delivery status here does NOT leak whether
                 // the email already had an account (the account is upserted
@@ -167,37 +173,24 @@ public static class AuthEndpoints
             VerifyRequest request, AppDbContext db, AzureBlobStorageService storage, ILoggerFactory loggerFactory,
             IHubContext<MessagesHub> hub) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Token))
+            MagicLinkToken? magicLinkToken;
+            if (!string.IsNullOrWhiteSpace(request.Code) || !string.IsNullOrWhiteSpace(request.Email))
             {
-                return Results.BadRequest(new { message = "This link is invalid or has expired." });
+                magicLinkToken = await ClaimByCodeAsync(db, request.Email, request.Code);
+                if (magicLinkToken is null)
+                {
+                    return Results.BadRequest(new { message = WrongCodeMessage });
+                }
+            }
+            else
+            {
+                magicLinkToken = await ClaimByLinkAsync(db, request.Token);
+                if (magicLinkToken is null)
+                {
+                    return Results.BadRequest(new { message = "This link is invalid or has expired." });
+                }
             }
 
-            var tokenHash = TokenGenerator.Hash(request.Token);
-
-            // Atomic conditional UPDATE, not read-then-write — closes a real
-            // race where two concurrent verify calls for the same token
-            // could both read UsedAt==null before either write finishes.
-            // Known real trigger: some corporate email gateways/clients
-            // pre-fetch links to scan them for phishing before the real
-            // user ever clicks, which can race (or outright consume) a
-            // single-use link ahead of the legitimate click. Only the
-            // caller whose UPDATE actually matches a row (rowsAffected == 1)
-            // may proceed — a second caller racing the same token gets 0
-            // rows affected and fails, same as an already-used token.
-            var rowsAffected = await db.MagicLinkTokens
-                .Where(t => t.TokenHash == tokenHash && t.UsedAt == null && t.ExpiresAt >= DateTime.UtcNow)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.UsedAt, DateTime.UtcNow));
-
-            // One generic failure message regardless of *why* — expired,
-            // already-used, never-existed, and lost-the-race all look
-            // identical to the caller, so none of those states leak
-            // information.
-            if (rowsAffected == 0)
-            {
-                return Results.BadRequest(new { message = "This link is invalid or has expired." });
-            }
-
-            var magicLinkToken = await db.MagicLinkTokens.FirstAsync(t => t.TokenHash == tokenHash);
             var user = await db.Users.FindAsync(magicLinkToken.UserId);
             if (user is null)
             {
@@ -293,9 +286,78 @@ public static class AuthEndpoints
         });
     }
 
+    private const string WrongCodeMessage =
+        "That code didn't work. Check you typed the code from the latest email, or ask for a new one.";
+
+    // The link path. Atomic conditional UPDATE, not read-then-write — closes
+    // a real race where two concurrent verify calls for the same token could
+    // both read UsedAt==null before either write finishes. Known real
+    // trigger: some corporate email gateways pre-fetch links to scan them,
+    // which can race a single-use link ahead of the legitimate click. Only
+    // the caller whose UPDATE actually matches a row may proceed. One
+    // generic failure regardless of why (expired, used, never existed, lost
+    // the race), so none of those states leak.
+    private static async Task<MagicLinkToken?> ClaimByLinkAsync(AppDbContext db, string? rawToken)
+    {
+        if (string.IsNullOrWhiteSpace(rawToken))
+        {
+            return null;
+        }
+
+        var tokenHash = TokenGenerator.Hash(rawToken);
+        var rowsAffected = await db.MagicLinkTokens
+            .Where(t => t.TokenHash == tokenHash && t.UsedAt == null && t.ExpiresAt >= DateTime.UtcNow)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.UsedAt, DateTime.UtcNow));
+
+        return rowsAffected == 0
+            ? null
+            : await db.MagicLinkTokens.FirstAsync(t => t.TokenHash == tokenHash);
+    }
+
+    // The code path (added 2026-12-06). Only the newest outstanding token
+    // can exist per user (request-link deletes older ones). An attempt is
+    // counted atomically *before* comparing, so parallel guesses can't get
+    // past MaxAttempts; the claim itself is the same atomic UPDATE as the
+    // link path. Every failure gets the same answer.
+    private static async Task<MagicLinkToken?> ClaimByCodeAsync(AppDbContext db, string? email, string? rawCode)
+    {
+        var code = SignInCode.Normalize(rawCode);
+        if (code is null || !MailAddress.TryCreate(email, out var parsedEmail))
+        {
+            return null;
+        }
+
+        var normalizedEmail = parsedEmail.Address.Trim().ToLowerInvariant();
+        var now = DateTime.UtcNow;
+        var candidate = await db.MagicLinkTokens
+            .AsNoTracking()
+            .Where(t => t.UsedAt == null && t.ExpiresAt >= now && t.CodeHash != null
+                && db.Users.Any(u => u.Id == t.UserId && u.Email == normalizedEmail))
+            .OrderByDescending(t => t.CreatedAt)
+            .FirstOrDefaultAsync();
+        if (candidate is null)
+        {
+            return null;
+        }
+
+        var attemptCounted = await db.MagicLinkTokens
+            .Where(t => t.Id == candidate.Id && t.CodeAttempts < SignInCode.MaxAttempts)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.CodeAttempts, t => t.CodeAttempts + 1));
+        if (attemptCounted == 0 || !SignInCode.Matches(candidate.Id, code, candidate.CodeHash!))
+        {
+            return null;
+        }
+
+        var claimed = await db.MagicLinkTokens
+            .Where(t => t.Id == candidate.Id && t.UsedAt == null && t.ExpiresAt >= DateTime.UtcNow)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.UsedAt, DateTime.UtcNow));
+        return claimed == 0 ? null : candidate;
+    }
+
     private static async Task<bool> SendMagicLinkEmailAsync(
         string email,
         string rawToken,
+        string code,
         HttpClient httpClient,
         IConfiguration configuration,
         ILogger logger)
@@ -319,8 +381,10 @@ public static class AuthEndpoints
         {
             from = fromAddress,
             to = new[] { email },
-            subject = "Sign in to NOVIRA",
-            html = BuildMagicLinkEmailHtml(verifyUrl),
+            // The code in the subject shows in the phone's notification, so
+            // it can be typed without opening the email (same as Slack).
+            subject = $"Your NOVIRA sign-in code: {SignInCode.Display(code)}",
+            html = BuildMagicLinkEmailHtml(verifyUrl, code),
         };
 
         using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails")
@@ -348,7 +412,7 @@ public static class AuthEndpoints
     // Same table-based, inline-styled layout discipline as Program.cs's
     // BuildResultEmailHtml — desktop Outlook renders with Word's engine and
     // ignores flexbox/grid/CSS classes.
-    private static string BuildMagicLinkEmailHtml(string verifyUrl)
+    public static string BuildMagicLinkEmailHtml(string verifyUrl, string code)
     {
         var encodedUrl = WebUtility.HtmlEncode(verifyUrl);
         var sb = new StringBuilder();
@@ -362,10 +426,14 @@ public static class AuthEndpoints
 
         sb.Append("<tr><td style=\"padding:32px;text-align:center;\">");
         sb.Append("<h1 style=\"margin:0 0 12px;font-size:20px;color:#020617;\">Sign in to NOVIRA</h1>");
-        sb.Append("<p style=\"margin:0 0 24px;font-size:14px;line-height:1.6;color:#475569;\">Click the button below to sign in and see your matching opportunities. This link expires in 15 minutes and can only be used once.</p>");
+        sb.Append("<p style=\"margin:0 0 24px;font-size:14px;line-height:1.6;color:#475569;\">Click the button below to sign in and see your matching opportunities. The link and the code below expire in 15 minutes and work once.</p>");
         sb.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 auto;\"><tr>");
         sb.Append($"<td style=\"border-radius:999px;background:#34d399;\"><a href=\"{encodedUrl}\" style=\"display:inline-block;padding:14px 32px;font-size:14px;font-weight:700;color:#020617;text-decoration:none;border-radius:999px;\">Sign in to NOVIRA</a></td>");
         sb.Append("</tr></table>");
+        // The code (added 2026-12-06): for when the link opens in a
+        // different browser than the one sign-in started in.
+        sb.Append("<p style=\"margin:28px 0 8px;font-size:14px;line-height:1.6;color:#475569;\">Or type this code on the page where you asked to sign in:</p>");
+        sb.Append($"<p style=\"margin:0;font-size:30px;font-weight:700;letter-spacing:6px;color:#020617;font-family:Menlo,Consolas,monospace;\">{WebUtility.HtmlEncode(SignInCode.Display(code))}</p>");
         sb.Append("<p style=\"margin:20px 0 0;font-size:12px;color:#94a3b8;\">If you didn&rsquo;t request this, you can safely ignore this email.</p>");
         sb.Append("</td></tr>");
 
