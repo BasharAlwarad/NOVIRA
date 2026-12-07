@@ -40,6 +40,8 @@ Helps people from the Middle East/North Africa (Egypt first) find a pathway to G
 7. **Keep docs in sync** with every change, and keep this file short: new history goes to `docs/engineering/architecture/README.md` or the build log, not here.
 8. **Opinion first:** give a recommendation, not a survey of options.
 
+**Tooling:** stack-specific rules load from `.claude/rules/backend.md` / `frontend.md` when those files are touched. Research goes through the `novira-research` skill (parallel `researcher` agents, which may only write to `docs/research/notes/`). The founder runs `/doc-sync` before committing. A PostToolUse hook runs ESLint on every edited frontend file and reports problems back.
+
 ## Hard rules
 
 - Never commit `frontend/src/lib/account-events.ts` (untracked on purpose).
