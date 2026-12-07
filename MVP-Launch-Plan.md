@@ -61,17 +61,23 @@ All recommendations below were approved as written.
 |---|---|---|---|
 | 1 | **G1 More listings**: sync more Ausbildung fields Egyptians choose; make sure the 4 test personas with 0 Ausbildung matches (Hana, Mohamed, Omar, Salma) get results; extend the university set. F reviews and approves in the admin page | 2 + F review | — |
 | 2 | **B3 14-day trial** (saved/applied matches stay visible afterwards) | 1 | M1, B3 |
-| 3 | **B2 Reword Bronze** as "matched and checked against your profile", never "access to listings" | 0.2 | B3 |
-| 4 | **M1 Gold as "Request a call"** | 0.3 | M1 |
-| 5 | **D-A Free basic CV** built from the intake form | 1 | D-A |
-| 6 | **G2 Language path** on matches and the result page (level asked vs yours, typical time, where to learn in Egypt) | 1 | — |
-| 7 | **G3 Recognition step** for regulated jobs (nursing first) | 0.5 | — |
-| 8 | **G4 "Free official help" page + scam checklist** (EGC, Make it in Germany, ProRecognition, DAAD; how to check a recruiter's licence in Egypt) | 0.5 | — |
-| 9 | **B1 About page + "where our listings come from"** (App-Review B1) | 0.6 | F's About content |
-| 10 | **D-C Interview guide** | 0.5 | D-C |
-| 11 | **D-B Silver guarantee** (if decided) | 0.3 | D-B, legal check |
-| 12 | **P2 EGP next to EUR**, **G7 "card declined?" help** (App-Review A7), **G9 passed start dates flagged**, **G8 profile page tidy** (App-Review C1) | 1.5 | — |
-| 13 | **P7 Running-cost and break-even sheet** | 0.3 | — |
+| 3 | **G11 Career outlook** — a card per occupation field: pay during Ausbildung, typical salary after qualifying (median gross, beginner and experienced, by state), demand now (shortage status + our live listing count), where you can work and next steps, official outlook to 2035/2040, source and year under every number. Shown free on the result page (the user's field and target fields side by side, salary for the states they accept), linked from matches, and as the public field pages (§1.6 item 4). Facts about the path, never a personal prediction: no "your chance of being hired", no "you will earn". Data hand-curated for the top 20–25 fields from Bundesagentur Entgeltatlas, BIBB training pay, Engpassanalyse, BIBB/IAB QuBe and BERUFENET, updated yearly. Legal check on the wording first | 4 | G1 (live counts), legal check |
+| 4 | **B2 Reword Bronze** as "matched and checked against your profile", never "access to listings" | 0.2 | B3 |
+| 5 | **M1 Gold as "Request a call"** | 0.3 | M1 |
+| 6 | **D-A Free basic CV** built from the intake form | 1 | D-A |
+| 7 | **G2 Language path** on matches and the result page (level asked vs yours, typical time, where to learn in Egypt) | 1 | — |
+| 8 | **G3 Recognition step** for regulated jobs (nursing first) | 0.5 | — |
+| 9 | **G4 "Free official help" page + scam checklist** (EGC, Make it in Germany, ProRecognition, DAAD; how to check a recruiter's licence in Egypt) | 0.5 | — |
+| 10 | **G13 "Is this offer real?" check** — the user pastes or uploads a job/training offer or an agency message and gets a red-flag checklist (upfront fee, no verifiable employer, agency not on Egypt's licensed list, promised visa or "guaranteed" job, pressure to pay fast). Free for everyone; Silver users can also ask for a human look via Messages. Never names a company as a fraud (defamation risk): it reports which warning signs the offer shows and points to official checks. Legal check first | 1.5 | G4, legal check |
+| 11 | **G12 "My plan to Germany" with costs** — a personal timeline worked back from the user's target start date: reach the needed German level (G2), recognition (G3), documents, translations and Egypt MFA certification, applications, visa appointment, blocked account (students). Visa steps are general and link to the official embassy pages, no individual advice. Plus a cost calculator: language courses and exams, translations, recognition fee, visa (€75), blocked account (€11,904/yr, students), flight, first month, set against Ausbildung pay (G11). Free: the plan and the cost total; Bronze: the full step detail with dates and reminders | 3 | G2, G3, G11 |
+| 12 | **G16 Funding finder** — a curated list of 25–40 funding options from official sources only (DAAD scholarship database incl. EPOS and the joint DAAD–Egypt programmes, Deutschlandstipendium, the state-funded foundations that accept non-EU students, big universities' own scholarships, THAMM Plus for Egyptian Ausbildung candidates, employer-paid language/travel support). Each entry: amount, who can apply, level, field, German level, deadline, official link; checked twice a year. Matched to the profile (Egypt, path, level, field, German level, work experience), deadline reminders via the existing reminder job, shown in "My plan" next to the cost total, and as public SEO pages ("Scholarships for Egyptians in Germany"). Wording: "you may be able to apply — check the official criteria", never "you qualify"/"you will get it". Honest limits shown: no DAAD bachelor's scholarship for Egyptians; BAB only as "ask the Bundesagentur". List and pages free; profile matching and reminders free in the MVP too | 3 | G12, legal check |
+| 13 | **G14 Share with family** — a read-only summary (Arabic and English) of the result, chosen path, plan, costs and Career outlook, as a link and PDF, for the parents who often decide or pay. Shows no documents or contact data; the user can revoke the link | 1 | G11, G12 |
+| 14 | **B1 About page + "where our listings come from"** (App-Review B1) | 0.6 | F's About content |
+| 15 | **D-C Interview guide** | 0.5 | D-C |
+| 16 | **G15 AI interview practice in German** (Silver) — typical Ausbildung and university interview questions; the user answers in text and gets feedback on content and language. Builds on the D-C guide. Same AI pipeline pattern as the CV generator (Sonnet, cost logged, stubbed in tests) | 2 | D-C |
+| 17 | **D-B Silver guarantee** (if decided) | 0.3 | D-B, legal check |
+| 18 | **P2 EGP next to EUR**, **G7 "card declined?" help** (App-Review A7), **G9 passed start dates flagged**, **G8 profile page tidy** (App-Review C1) | 1.5 | — |
+| 19 | **P7 Running-cost and break-even sheet** | 0.3 | — |
 
 ## 1.5 Testing (unit, component, integration, end-to-end)
 
@@ -111,8 +117,8 @@ Gaps:
 |---|---|---|---|
 | 1 | **Keyword research** (English + Egyptian Arabic) for the target searches | 0.5 | Decides which pages to write |
 | 2 | **Server-render every public page** (plans pages, signin shell, guides) so the content is in the HTML | 0.5 | |
-| 3 | **Guide pages**: "Ausbildung in Germany for Egyptians", "Studying in Germany from Egypt", "German level you need", "Recognition of Egyptian qualifications", "How to spot a fake Germany job offer" | 2 | Reuses §1.4 items 6–8; informational only (legal check) |
-| 4 | **Field pages**: one page per popular field ("Nursing Ausbildung in Germany"), with requirements and the live number of real matching listings | 1.5 | Built from our own data; counts only, like the public counts endpoint |
+| 3 | **Guide pages**: "Ausbildung in Germany for Egyptians", "Studying in Germany from Egypt", "German level you need", "Recognition of Egyptian qualifications", "How to spot a fake Germany job offer" | 2 | Reuses §1.4 items 7–11; informational only (legal check) |
+| 4 | **Field pages**: one public page per popular field ("Nursing Ausbildung in Germany") built on the **Career outlook** (§1.4 item 3): requirements, pay, demand, outlook and the live number of real matching listings | 0.5 (on top of §1.4 item 3) | Counts only, like the public counts endpoint |
 | 5 | **Structured data**: Organization, FAQPage (plans FAQ, guides), BreadcrumbList | 0.3 | No JobPosting markup: the listings belong to the Bundesagentur |
 | 6 | **Sitemap includes every guide and field page; canonical URLs; internal links** from the homepage, result page and footer | 0.3 | |
 | 7 | **Page speed**: Core Web Vitals check (Lighthouse) on phone, fix the worst issues (images, map script loaded only when needed) | 0.5 | |
@@ -139,7 +145,7 @@ Right-to-left layout is checked in the end-to-end suite. F checks the wording. A
 
 - All §1.4 items decided "yes" are built, and every test layer in §1.5 runs green in CI.
 - All 10 test personas get at least some matches, or have a clear reason shown why not.
-- The guide and field pages exist in English and Arabic.
+- The guide pages and the Career outlook field pages exist in English and Arabic, every number with its source and year.
 - A full journey works end-to-end against the test setup: assessment → sign-in → trial → payment (Stripe test mode) → CV request.
 
 ---
@@ -329,6 +335,12 @@ In order:
 - G8 Profile page
 - G9 Passed start dates
 - G10 Phone app
+- G11 Career outlook (pay, demand, outlook per field)
+- G12 "My plan to Germany" with costs
+- G13 "Is this offer real?" check
+- G14 Share with family
+- G15 AI interview practice (Silver)
+- G16 Funding finder (scholarships and free programmes)
 
 **Testing (§1.5):**
 - test database
