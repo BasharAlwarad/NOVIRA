@@ -1,7 +1,7 @@
 # Working Process Review: how we work with Claude Code
 
 **Date:** 2026-12-07
-**Status:** All five decisions (§4) approved by the founder 2026-12-07. Steps 1 (slim CLAUDE.md), 2 (docs structure, index, decision log) and 3 (rules files, `novira-research` and `/doc-sync` skills, `researcher` agent, ESLint hook) done 2026-12-07; steps 4–5 next.
+**Status:** All five decisions (§4) approved by the founder 2026-12-07. Steps 1 (slim CLAUDE.md), 2 (docs structure, index, decision log), 3 (rules files, `novira-research` and `/doc-sync` skills, `researcher` agent, ESLint hook) and 4 (memory updated to the new doc paths; `.claude/settings.json` permissions cut from 206 one-off entries to 16 general ones) done 2026-12-07; step 5 next.
 
 **Question:** How should NOVIRA's work with Claude Code (research, planning, documentation, agents, skills) be set up for better results, based on the current official guidance?
 
