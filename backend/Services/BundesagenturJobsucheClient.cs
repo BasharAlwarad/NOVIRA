@@ -52,12 +52,17 @@ public class BundesagenturJobsucheClient(HttpClient httpClient)
     // angebotsart=4 = Ausbildung/duales Studium (confirmed live, returns
     // stellenangebotsart: "AUSBILDUNG"). Nationwide search (no "wo" param)
     // confirmed working — the API just returns its largest, most recent page.
+    // searchTerm is the API's "was" (job title) filter, added 2026-12-07 for
+    // the per-field sync: confirmed live that e.g. "Industriemechaniker"
+    // returns only Industriemechaniker/in listings (3,555 nationwide).
     public async Task<List<JobsucheListing>> SearchAusbildungAsync(
         int size = 25,
+        string? searchTerm = null,
         CancellationToken cancellationToken = default)
     {
+        var was = string.IsNullOrWhiteSpace(searchTerm) ? "" : $"&was={Uri.EscapeDataString(searchTerm)}";
         var response = await httpClient.GetAsync(
-            $"jobboerse/jobsuche-service/pc/v6/jobs?angebotsart=4&page=1&size={size}",
+            $"jobboerse/jobsuche-service/pc/v6/jobs?angebotsart=4&page=1&size={size}{was}",
             cancellationToken);
 
         response.EnsureSuccessStatusCode();

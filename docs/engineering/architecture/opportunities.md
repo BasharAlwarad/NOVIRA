@@ -25,3 +25,28 @@ Triggered by real live usage: the founder noticed that listings synced from Bund
 **"Mark as applied" wording (changed 2026-10-11, shortly after the above)**: the restyled button's copy, "I've applied to this," was changed to "Mark as applied" — the founder's own request, on the reasoning that an instructional label ("mark as applied," matching the standard "mark as read" UI pattern) reads more naturally as a button action than a first-person statement. Only the unmarked-state button text changed; the marked state ("✓ Applied on [date]") already read correctly as-is.
 
 **Stale check rebuilt (2026-12-06)**: the per-employer search below has been replaced by a lookup of each listing by its own reference number (`pc/v4/jobdetails`) — only the API's "not found" code flags a listing, after one check; errors change nothing. The search approach had 8 false flags out of 15 on live data. Details: `Matching-Algorithm-Study.md` §11.
+
+## Per-field Ausbildung sync (built 2026-12-07, MVP G1)
+
+**Why.** The sync took only the newest 25 Ausbildung listings in all of Germany, so which fields had listings was luck: 41 Approved Ausbildung rows over 19 fields. Of the four personas named in the MVP plan, Salma (electrical engineering) had 0 matches, and Hana, Mohamed and Omar had 1–3 Ausbildung matches, all through related fields.
+
+**What it does.**
+- `BundesagenturJobsucheClient.SearchAusbildungAsync` takes an optional search term, the API's `was` (job title) filter. Checked live: "Industriemechaniker" returns only Industriemechaniker/in listings (3,555 nationwide).
+- `OpportunitySyncService.SyncAusbildungAsync` runs 25 search terms (`PrioritySearchTerms`, 10 listings each): 22 training titles from the shortage fields Egyptian applicants most often pick, plus dual study for electrical, mechanical and civil engineering. The existing "Sync Ausbildung" button (`POST /admin/opportunities/sync-ausbildung`) now runs this and also returns `addedPerTerm`.
+- The term only chooses what to fetch. The field still comes from `OccupationFieldMapper` on the listing's own `hauptberuf`. Dual-study listings have no `hauptberuf`, so for those (only) the listing title is mapped instead.
+- Known references are loaded in one query (not one per listing), and a listing returned by two terms is added once. One failed search doesn't stop the others. Everything lands Pending.
+- `POST /admin/opportunities/generate-university?fields=a,b` limits a paid research run to the named priority fields.
+
+**Mapper fixes found from the live titles** (all with tests in `OccupationMatchingTests.cs`): the API writes "Kraftfahrzeugmechatroniker/in" (never "Kfz-"), "Elektroniker/in - Energie- und Gebäudetechnik" (today's electrician training; was tagged electronics-technician), "Mechatroniker/in - Kältetechnik" (refrigeration, was mechatronics), "Fachinformatiker/in - Anwendungsentwicklung" / "- Daten- und Prozessanalyse" (were it-support), "Fachmann/-frau - Restaurants und Veranstaltungsgastronomie", "Altenpflegehelfer/in" and "Kaufmann/-frau - Einzelhandel" (all three were untagged).
+
+**First run (2026-12-07, isolated backend on :5081, real database):**
+- 250 new Pending listings: 10 for each of the 22 trade terms, about 30 dual-study programmes. None untagged after the retail fix.
+- Relabelled through the admin field endpoint: 3 Approved and 1 Denied listing from electronics-technician to electrician, and the 10 new retail listings to retail-sales.
+- Generate University for electrical and civil engineering: 4 Pending master's programmes, estimated cost $0.09 (real paid call, about 8 minutes).
+
+**For review.**
+- TU Darmstadt "MSc Civil Engineering" came back with no minimum education. Set it to Bachelors before approving; otherwise it would match people without a degree.
+- "Duales Studium Elektrotechnik" arrived as Ausbildung because the API itself called it that. The stale check moves it to University once the API calls it a dual study.
+- Two dual studies carry a trade field from their training part ("Bauingenieurwesen" → road-construction, "Maschinenbau" → industrial-mechanic).
+
+**Not verified yet.** What the personas match after approval. Nothing new is visible to users until the founder approves it on `/admin/opportunities`; check each persona with `POST /admin/match-preview` afterwards.

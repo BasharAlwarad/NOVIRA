@@ -37,11 +37,91 @@ public class OpportunitySyncService(
     AppDbContext db,
     ILogger<OpportunitySyncService> logger)
 {
-    public async Task<int> SyncAusbildungAsync(int size = 25, CancellationToken cancellationToken = default)
-    {
-        var listings = await client.SearchAusbildungAsync(size, cancellationToken);
-        var added = 0;
+    // Job-title searches for the per-field sync (MVP G1, 2026-12-07). Before,
+    // the sync took only the newest 25 listings in all of Germany, so which
+    // fields got listings was luck (41 Approved Ausbildung rows over 19
+    // fields). Each term was checked live on 2026-12-07 to return the
+    // intended training title. The term only chooses what to fetch: the
+    // field is still set by OccupationFieldMapper from the listing itself,
+    // never from the term. The list covers the fields in the Bundesagentur's
+    // shortage list that Egyptian applicants most often pick, plus dual
+    // study for the three engineering degrees (a bachelor's with company
+    // training, open to applicants without a prior degree).
+    public static readonly string[] PrioritySearchTerms =
+    [
+        "Pflegefachmann",                               // nursing
+        "Altenpflegehelfer",                            // elderly-care
+        "Elektroniker Energie- und Gebäudetechnik",     // electrician
+        "Elektroniker Betriebstechnik",                 // electronics-technician
+        "Mechatroniker",                                // mechatronics-technician
+        "Kraftfahrzeugmechatroniker",                   // automotive-mechatronics
+        "Industriemechaniker",                          // industrial-mechanic
+        "Zerspanungsmechaniker",                        // toolmaking-precision-mechanic
+        "Anlagenmechaniker Sanitär",                    // plumbing-heating
+        "Mechatroniker Kältetechnik",                   // hvac-refrigeration
+        "Hotelfachmann",                                // hotel-management
+        "Koch",                                         // culinary-arts
+        "Restaurants und Veranstaltungsgastronomie",    // restaurant-food-service
+        "Fachinformatiker Anwendungsentwicklung",       // software-development
+        "Fachinformatiker Systemintegration",           // it-support-networking
+        "Fachinformatiker Daten- und Prozessanalyse",   // data-cybersecurity
+        "Fachkraft Lagerlogistik",                      // warehouse-supply-chain
+        "Kaufmann Büromanagement",                      // office-administration
+        "Industriekaufmann",                            // industrial-clerk
+        "Kaufmann Einzelhandel",                        // retail-sales
+        "Medizinische Fachangestellte",                 // medical-technician
+        "Berufskraftfahrer",                            // commercial-driving
+        "Elektrotechnik Duales Studium",                // electrical-engineering (dual)
+        "Maschinenbau Duales Studium",                  // mechanical-engineering (dual)
+        "Bauingenieurwesen Duales Studium",             // civil-engineering (dual)
+    ];
 
+    // Per search term. 25 terms × 10 = at most 250 new Pending rows per run
+    // for the founder to review; already-known listings are skipped.
+    private const int ListingsPerTerm = 10;
+
+    public record AusbildungSyncResult(int Added, Dictionary<string, int> AddedPerTerm);
+
+    public async Task<AusbildungSyncResult> SyncAusbildungAsync(
+        IReadOnlyList<string>? searchTerms = null, CancellationToken cancellationToken = default)
+    {
+        var terms = searchTerms is { Count: > 0 } ? searchTerms : PrioritySearchTerms;
+
+        // One query for every known reference instead of one per listing
+        // (each round trip to the West US database is ~170 ms).
+        var knownRefs = (await db.Opportunities
+                .Where(o => o.Source == OpportunitySource.Bundesagentur && o.SourceRef != null)
+                .Select(o => o.SourceRef!)
+                .ToListAsync(cancellationToken))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var addedPerTerm = new Dictionary<string, int>();
+        foreach (var term in terms)
+        {
+            List<JobsucheListing> listings;
+            try
+            {
+                listings = await client.SearchAusbildungAsync(ListingsPerTerm, term, cancellationToken);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                // One failed search must not lose the others.
+                logger.LogWarning(ex, "Bundesagentur search failed for term {Term}.", term);
+                addedPerTerm[term] = 0;
+                continue;
+            }
+
+            addedPerTerm[term] = AddNewListings(listings, knownRefs);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return new AusbildungSyncResult(addedPerTerm.Values.Sum(), addedPerTerm);
+    }
+
+    // Adds listings not seen before as Pending rows; returns how many.
+    private int AddNewListings(List<JobsucheListing> listings, HashSet<string> knownRefs)
+    {
+        var added = 0;
         foreach (var listing in listings)
         {
             if (string.IsNullOrWhiteSpace(listing.Referenznummer))
@@ -49,11 +129,8 @@ public class OpportunitySyncService(
                 continue; // Can't dedupe without a stable reference — skip rather than risk duplicates.
             }
 
-            var alreadyExists = await db.Opportunities.AnyAsync(
-                o => o.Source == OpportunitySource.Bundesagentur && o.SourceRef == listing.Referenznummer,
-                cancellationToken);
-
-            if (alreadyExists)
+            // Also catches the same listing returned by two search terms.
+            if (!knownRefs.Add(listing.Referenznummer))
             {
                 continue;
             }
@@ -73,7 +150,16 @@ public class OpportunitySyncService(
                 SourceUrl = listing.ExterneUrl,
                 Source = OpportunitySource.Bundesagentur,
                 SourceRef = listing.Referenznummer,
-                OccupationField = OccupationFieldMapper.Map(listing.Hauptberuf),
+                // Dual-study listings come with no hauptberuf (seen live
+                // 2026-12-07), so fall back to the listing's own title
+                // (e.g. "Duales Studium Elektrotechnik (B.Eng.)"). Still
+                // only a keyword match on the listing's own words; a miss
+                // stays null for the admin to tag. Only when hauptberuf is
+                // missing: a trade deliberately left unmapped (Chemikant/in)
+                // must not pick up a field from words in its ad title.
+                OccupationField = string.IsNullOrWhiteSpace(listing.Hauptberuf)
+                    ? OccupationFieldMapper.Map(listing.StellenangebotsTitel)
+                    : OccupationFieldMapper.Map(listing.Hauptberuf),
                 // Per docs/engineering/studies/Matching-Algorithm-Study.md §2.2: Ausbildung has no
                 // fixed academic prerequisite beyond a basic school-leaving
                 // certificate. This is a well-sourced general default, not a
@@ -95,7 +181,6 @@ public class OpportunitySyncService(
             added++;
         }
 
-        await db.SaveChangesAsync(cancellationToken);
         return added;
     }
 
@@ -209,7 +294,11 @@ public class OpportunitySyncService(
     // the list just because of declaration order.
     private const int MaxFieldsPerRun = 3;
 
-    public async Task<UniversityGenerationResult> GenerateUniversityAsync(CancellationToken cancellationToken = default)
+    // onlyFields (added 2026-12-07): limit a run to some of the priority
+    // fields, so a paid run covers exactly the fields that were approved
+    // for it. Unknown keys are ignored; coverage and the per-run cap still apply.
+    public async Task<UniversityGenerationResult> GenerateUniversityAsync(
+        IReadOnlyCollection<string>? onlyFields = null, CancellationToken cancellationToken = default)
     {
         var approvedCounts = await db.Opportunities
             .Where(o => o.Path == OpportunityPath.University && o.Status == OpportunityStatus.Approved && o.OccupationField != null)
@@ -218,6 +307,7 @@ public class OpportunitySyncService(
             .ToDictionaryAsync(x => x.Field, x => x.Count, cancellationToken);
 
         var fieldsToResearch = PriorityUniversityFields
+            .Where(f => onlyFields is not { Count: > 0 } || onlyFields.Contains(f.Key, StringComparer.OrdinalIgnoreCase))
             .Where(f => approvedCounts.GetValueOrDefault(f.Key, 0) < CoverageThreshold)
             .Take(MaxFieldsPerRun)
             .ToList();

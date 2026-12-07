@@ -215,10 +215,13 @@ public static class OpportunitiesAdminEndpoints
         // Manually triggered — not a background job (see the class comment
         // on OpportunitySyncService). Synced rows land as Pending, same
         // review as the fake seed data; nothing here is auto-published.
+        // Since 2026-12-07 this searches field by field
+        // (OpportunitySyncService.PrioritySearchTerms) instead of taking the
+        // newest listings nationwide.
         group.MapPost("/sync-ausbildung", async (OpportunitySyncService syncService) =>
         {
-            var added = await syncService.SyncAusbildungAsync();
-            return Results.Ok(new { added });
+            var result = await syncService.SyncAusbildungAsync();
+            return Results.Ok(new { added = result.Added, addedPerTerm = result.AddedPerTerm });
         });
 
         // Flags *candidates* for archiving, never archives automatically —
@@ -248,9 +251,12 @@ public static class OpportunitiesAdminEndpoints
         // job, and everything lands Pending — see OpportunitySyncService.
         // GenerateUniversityAsync / UniversityResearchService for the
         // source-credibility design.
-        group.MapPost("/generate-university", async (OpportunitySyncService syncService) =>
+        // Optional ?fields=electrical-engineering,civil-engineering limits the
+        // run to those priority fields (added 2026-12-07).
+        group.MapPost("/generate-university", async (OpportunitySyncService syncService, string? fields) =>
         {
-            var result = await syncService.GenerateUniversityAsync();
+            var onlyFields = fields?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var result = await syncService.GenerateUniversityAsync(onlyFields);
             return Results.Ok(new
             {
                 added = result.Added,

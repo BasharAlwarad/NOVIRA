@@ -34,6 +34,15 @@ public static class RelatedOccupationFields
         ["office-administration", "industrial-clerk", "human-resources"],
         // Finance.
         ["accounting-finance", "banking", "insurance-finance", "tax-legal-administration"],
+        // Engineering degree ↔ the closest trades (founder decision
+        // 2026-12-07, MVP G1): many Egyptian engineering graduates take
+        // the Ausbildung route. Written as pairs, not one group, so the
+        // trades don't become related to each other through the degree
+        // (industrial mechanic ↔ mechatronics was not decided).
+        ["mechanical-engineering", "industrial-mechanic"],
+        ["mechanical-engineering", "mechatronics-technician"],
+        ["electrical-engineering", "electrician"],
+        ["electrical-engineering", "electronics-technician"],
     ];
 
     private static readonly Dictionary<string, HashSet<string>> Neighbours = BuildNeighbours();

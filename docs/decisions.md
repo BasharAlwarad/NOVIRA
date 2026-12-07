@@ -116,6 +116,9 @@ Compiled on 2026-12-07 from the existing docs (dated decisions only; spot-checke
 - 2026-12-06 — Proposed occupation tags approved; three listings left blank on purpose — `docs/engineering/build-log.md` "Occupation filter fix"
 - 2026-12-06 — Related-field matching through hand-made groups — `docs/engineering/studies/Matching-Algorithm-Study.md` §9
 - 2026-12-06 — Optional "fields you'd like to move into" (max 3), never overridden by verified documents — `docs/engineering/studies/Matching-Algorithm-Study.md` §10
+- 2026-12-07 — Ausbildung sync searches by job title for 25 priority terms (10 listings each) instead of the newest 25 nationwide — `docs/engineering/architecture/opportunities.md` "Per-field Ausbildung sync"
+- 2026-12-07 — Engineering degrees related to their closest trades (mechanical ↔ industrial mechanic, mechatronics; electrical ↔ electrician, electronics technician) — `docs/engineering/studies/Matching-Algorithm-Study.md` §9
+- 2026-12-07 — Paid University research run for electrical and civil engineering approved — `docs/engineering/architecture/opportunities.md` "Per-field Ausbildung sync"
 
 ## Technical
 

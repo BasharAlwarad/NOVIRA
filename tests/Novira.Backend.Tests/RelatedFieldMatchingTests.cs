@@ -99,6 +99,26 @@ public class RelatedFieldMatchingTests
         Assert.NotNull(ranked[0].RankingNote);
     }
 
+    // Engineering degree ↔ trades (founder decision 2026-12-07).
+    [Theory]
+    [InlineData("mechanical-engineering", "industrial-mechanic")]
+    [InlineData("mechanical-engineering", "mechatronics-technician")]
+    [InlineData("electrical-engineering", "electrician")]
+    [InlineData("electrical-engineering", "electronics-technician")]
+    public void An_engineering_degree_matches_its_closest_trades_both_ways(string degree, string trade)
+    {
+        Assert.Equal(trade, Assert.Single(MatchingService.Match(Profile(degree), [Listing(trade, "Ausbildung")])).RelatedOccupationField);
+        Assert.Single(MatchingService.Match(Profile(trade), [Listing(degree, "Duales Studium", OpportunityPath.University)]));
+    }
+
+    [Fact]
+    public void The_engineering_pairs_do_not_link_the_trades_to_each_other()
+    {
+        Assert.False(RelatedOccupationFields.AreRelated("industrial-mechanic", "mechatronics-technician"));
+        Assert.False(RelatedOccupationFields.AreRelated("electrician", "mechanical-engineering"));
+        Assert.False(RelatedOccupationFields.AreRelated("mechanical-engineering", "electrical-engineering"));
+    }
+
     [Fact]
     public void Every_field_in_the_groups_exists_in_the_frontend_taxonomy()
     {

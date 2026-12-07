@@ -204,6 +204,7 @@ Decided 2026-08-12, ahead of adding any second data source or second origin coun
 - culinary-arts / restaurant-food-service
 - office-administration / industrial-clerk / human-resources
 - accounting-finance / banking / insurance-finance / tax-legal-administration
+- **Added 2026-12-07 (founder decision, MVP G1), as pairs:** mechanical-engineering ↔ industrial-mechanic, mechanical-engineering ↔ mechatronics-technician, electrical-engineering ↔ electrician, electrical-engineering ↔ electronics-technician. Many Egyptian engineering graduates take the Ausbildung route. Pairs, not one group, so the trades don't become related to each other through the degree. The master's rule below still applies.
 
 **Rules.**
 - A related match is listed **after every exact-field match**, whatever its score (`MatchingService` sort, kept by `MatchPreferenceRanker`), so the Free tier's one visible match per path and the result-page teaser come from the exact field when one exists.

@@ -42,11 +42,22 @@ public static class OccupationFieldMapper
         ("Fachkraft - Küche", "culinary-arts"),
         ("Verwaltungsfachangestellte", "office-administration"),
         ("Versicherungen und Finanzanlagen", "insurance-finance"),
+        // Fixed 2026-12-07 from live titles (G1 targeted sync): the API
+        // writes "Kraftfahrzeugmechatroniker/in - …", never "Kfz-", so every
+        // car mechatronics listing fell through to generic mechatronics.
         ("Kfz-Mechatroniker", "automotive-mechatronics"),
+        ("Kraftfahrzeugmechatroniker", "automotive-mechatronics"),
         ("Land- und Baumaschinen", "agricultural-machinery-mechanic"),
+        // "Mechatroniker/in - Kältetechnik" is the refrigeration trade (the
+        // successor of Kälteanlagenbauer/in), not generic mechatronics.
+        ("Kältetechnik", "hvac-refrigeration"),
         ("Mechatroniker", "mechatronics-technician"),
         // (IT-Systemelektroniker contains "Elektroniker" — same reasoning.)
         ("IT-Systemelektroniker", "it-support-networking"),
+        // "Elektroniker/in - Energie- und Gebäudetechnik" is today's name for
+        // the electrician's training ("Elektriker" is no longer a training
+        // title), so it belongs to electrician, not electronics-technician.
+        ("Energie- und Gebäudetechnik", "electrician"),
         ("Elektroniker", "electronics-technician"),
         ("Elektriker", "electrician"),
         ("Anlagenmechaniker", "plumbing-heating"),
@@ -92,6 +103,9 @@ public static class OccupationFieldMapper
         ("Köchin", "culinary-arts"),
         ("Restaurantfachmann", "restaurant-food-service"),
         ("Restaurantfachfrau", "restaurant-food-service"),
+        // The 2022 name of the same training: "Fachmann/-frau - Restaurants
+        // und Veranstaltungsgastronomie".
+        ("Restaurants und Veranstaltungsgastronomie", "restaurant-food-service"),
         ("Veranstaltungskaufmann", "event-management"),
         ("Tourismuskaufmann", "tourism-travel"),
         ("Hauswirtschaft", "housekeeping-management"),
@@ -130,6 +144,8 @@ public static class OccupationFieldMapper
         ("Krankenpfleger", "nursing"),
         ("Krankenschwester", "nursing"),
         ("Altenpfleger", "elderly-care"),
+        // "Altenpflegehelfer/in" doesn't contain "Altenpfleger" ("-pflege-helfer").
+        ("Altenpflegehelfer", "elderly-care"),
         ("Kinderkrankenpfleger", "pediatric-nursing"),
         ("Hebamme", "midwifery"),
         ("Physiotherapeut", "physiotherapy"),
@@ -170,6 +186,8 @@ public static class OccupationFieldMapper
         ("Marketingkommunikation", "marketing-digital-communications"),
         ("Verkäufer", "retail-sales"),
         ("Kaufmann im Einzelhandel", "retail-sales"),
+        // The API writes "Kaufmann/-frau - Einzelhandel" (seen live 2026-12-07).
+        ("Einzelhandel", "retail-sales"),
         // --- Agriculture, Nature & Environment ---
         ("Landwirt", "farming-crop-production"),
         ("Tierwirt", "animal-husbandry"),
@@ -196,6 +214,10 @@ public static class OccupationFieldMapper
         // before the bare "Fachinformatiker" fallback.)
         ("Fachinformatiker für Anwendungsentwicklung", "software-development"),
         ("Fachinformatiker für Systemintegration", "it-support-networking"),
+        // The API writes "Fachinformatiker/in - Anwendungsentwicklung", which
+        // the "für" forms above never match (seen live 2026-12-07).
+        ("Anwendungsentwicklung", "software-development"),
+        ("Daten- und Prozessanalyse", "data-cybersecurity"),
         ("Softwareentwickler", "software-development"),
         ("Fachinformatiker", "it-support-networking"),
         ("IT-Sicherheit", "data-cybersecurity"),

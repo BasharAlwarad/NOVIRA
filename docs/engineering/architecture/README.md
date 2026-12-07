@@ -61,6 +61,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 ## [Opportunities data](opportunities.md)
 
 - [Opportunity archiving — soft-retire stale listings, preserve user history (built and verified live 2026-10-11)](opportunities.md#opportunity-archiving--soft-retire-stale-listings-preserve-user-history-built-and-verified-live-2026-10-11)
+- [Per-field Ausbildung sync (built 2026-12-07, MVP G1)](opportunities.md#per-field-ausbildung-sync-built-2026-12-07-mvp-g1)
 
 ## [UI/UX hardening pass (October 2026)](ui-hardening-2026-10.md)
 
