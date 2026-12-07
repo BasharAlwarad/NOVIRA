@@ -56,6 +56,8 @@ This is triggered by the product's basic mechanics (an Egyptian user's email/doc
 
 **The actual signed agreement now has a first draft, built and verified live (2026-10-23)** — the document this section's "the founder's real legal name/identity only in the actual signed Tier 3 agreement" line refers to. Ran through `novira-legal-check` before being written; now real code (`backend/Resources/Tier3AgreementTemplate.cs`), full text and reasoning in `Architecture.md`'s "Tier 3 agreement + payment" section. It carries forward, not resolves, this section's open item above (governing law/cross-border consumer protection) and §4's §296a risk below — both marked `[OPEN]` in the template rather than guessed at. The endpoint that sends it deliberately refuses to run until the founder's real legal name and business status are configured (never a hardcoded placeholder) — still outstanding as of this writing, see `Architecture.md`'s "Manual prerequisites" note.
 
+**MVP scope, 2026-12-07 (founder-approved, `MVP-Launch-Plan.md` M1):** for the MVP launch, Gold is shown as "Request a call" only, with no payment, until a lawyer has answered §3/§4 and the Egypt licensing question below. This narrows the 2026-09-26 "proceed before the company exists" decision for the launch; it doesn't reverse the reasoning above.
+
 ---
 
 ## 4. Tier 3's fee structure — a second, distinct legal question (found 2026-10-12, decided 2026-10-12)
@@ -85,6 +87,11 @@ Sources: [§ 296 SGB III — dejure.org](https://dejure.org/gesetze/SGB_III/296.
 - **Two concrete wording traps identified, both need to be built into the contract text, not left implicit**: (1) the paid scope must say "communication *with you*," never generically "case communication" — the latter risks reading as including employer-facing communication, which is squarely the mediation act meant to stay free; (2) "document support" must stop at the candidate's own materials (organizing, translating, formatting) — actually assembling and submitting them to the employer is the mediation act itself.
 - **Recommended name: "Monthly Document & Profile Support Fee."** Deliberately avoids any word suggesting placement, application, or matching. The free mediation function should be stated explicitly in the agreement ("we submit your application and handle employer communication under your signed authorization, at no additional cost") — checked and confirmed this does NOT create new risk (the agreement already has to specifically describe what's being authorized regardless, since it IS the Vollmacht; stating no fee attaches to that function is the thing that helps the legal position, not something that draws unwanted attention to it).
 - **Still a genuine gray area, not a resolved question** — same discipline as everything else in this file. Whether this actually holds up depends on facts that don't exist yet (how substantial the non-mediation service really is in practice, whether the pricing/packaging reads as a real separate service or a sham split). Worth a real lawyer's eyes on this specific structure before relying on it at volume. Full design and pricing: `Monetization-Strategy.md` §4.2e.
+
+**Open question found 2026-12-07 (`Competitor-Study.md`), tracked, not actioned:**
+- Egypt's Labour Law 14/2025 and Ministerial Decree 272/2025 license private **and electronic (online)** recruitment agencies and "all intermediaries" that place Egyptians in jobs abroad, covering fees, reporting and inspections.
+- Whether NOVIRA falls under this (it matches Egyptians to German opportunities, and Gold helps them submit applications) is a question for an Egyptian lawyer.
+- Nobody has checked the Arabic decree text for a cap on what a candidate may be charged.
 
 ---
 

@@ -1,0 +1,351 @@
+# MVP and production plan (2026-12-07)
+
+**Status: approved by the founder on 2026-12-07** — the whole plan, including every recommendation in §1.2 (14-day trial, Gold as "Request a call" for the MVP, free basic CV, Silver guarantee after a legal check, interview guide, Silver at €20, 14-day refund, card first). This file is the reference for what to build next and in what order.
+
+Every open item, in two parts, each ordered by what has to come first:
+- **Part 1, MVP:** what the product itself must have before real users see it. Almost all of it can be built and tested locally, now.
+- **Part 2, Production:** what it takes to put that product live safely, legally and measurably, and then grow it.
+
+Sources: `CLAUDE.md` (blockers and known issues), `App-Review.md`, `Legal.md`, `Competitor-Study.md`, `Monetization-Strategy.md`.
+
+**Who:** F = founder, M = me (Claude), L = lawyer, T = tax adviser. Days are rough working days for my part.
+
+---
+
+# Part 1 — MVP
+
+## 1.1 Goal and scope
+
+**Goal:** a stranger from Egypt can understand what NOVIRA is, take the assessment, sign in, see enough useful matches, trust us, and pay. The code behind it is safe to change, because it has real tests.
+
+**Scope decision M1 (approved 2026-12-07):** the MVP sells **Free, Bronze and Silver**.
+- Gold stays visible as "Request a call", with no payment, until the lawyer has answered the Gold questions (Part 2, §2.3).
+- Gold carries nearly all the legal risk and is the hardest tier to serve at scale.
+- This changes the 2026-10-12 decision to proceed with Gold before the company exists, for the MVP only.
+
+## 1.2 Founder decisions — approved 2026-12-07
+
+All recommendations below were approved as written.
+
+| # | Decision | Approved |
+|---|---|---|
+| M1 | Gold paid at launch, or "Request a call" only? | Request a call only |
+| B3 | 14-day full Bronze trial for every new account; saved or applied matches stay visible afterwards | Yes |
+| D-A | Basic CV free; tailored CV per application stays Silver | Yes |
+| D-B | Silver guarantee on our own work (e.g. "first tailored CV within 3 working days or the month is free") | Yes, after a legal check |
+| D-C | Interview preparation as a written guide first | Yes |
+| D-E | Silver price | Keep €20 for the MVP, review with real data |
+| P6 | Refund policy for Bronze/Silver | Full refund within 14 days of a payment, on request, no reasons needed. Final wording via the lawyer |
+| P1 | Payment from Egypt: card only, or add Egyptian methods (Fawry, InstaPay, wallets)? | Card first; decide after asking real users (§1.8) and the live card test (Part 2) |
+| B5 | Gold on the Ausbildung path: build the planned "Monthly Document & Profile Support Fee"? | Not in the MVP (follows from M1) |
+
+## 1.3 Order of MVP work
+
+```
+1.2 Decisions ─┬─> 1.4 Product (listings first)
+               │
+1.5 Testing ───┼─> runs alongside 1.4; every new feature arrives with its tests
+               │
+1.6 SEO ───────┘   content pages after the product copy is settled
+                     │
+                     └─> 1.7 Arabic (last: translates final pages only)
+```
+
+- **Listings (G1)** depend on nothing; start now. Empty results make every other improvement worthless.
+- **The testing foundation** (component and end-to-end setup, a separate test database) comes early, so later features are built with tests, not retrofitted.
+- **SEO content pages and Arabic** come last in the MVP: both depend on final wording, and Arabic doubles every later copy change.
+
+## 1.4 Product build
+
+| Order | Item | Days | Depends on |
+|---|---|---|---|
+| 1 | **G1 More listings**: sync more Ausbildung fields Egyptians choose; make sure the 4 test personas with 0 Ausbildung matches (Hana, Mohamed, Omar, Salma) get results; extend the university set. F reviews and approves in the admin page | 2 + F review | — |
+| 2 | **B3 14-day trial** (saved/applied matches stay visible afterwards) | 1 | M1, B3 |
+| 3 | **B2 Reword Bronze** as "matched and checked against your profile", never "access to listings" | 0.2 | B3 |
+| 4 | **M1 Gold as "Request a call"** | 0.3 | M1 |
+| 5 | **D-A Free basic CV** built from the intake form | 1 | D-A |
+| 6 | **G2 Language path** on matches and the result page (level asked vs yours, typical time, where to learn in Egypt) | 1 | — |
+| 7 | **G3 Recognition step** for regulated jobs (nursing first) | 0.5 | — |
+| 8 | **G4 "Free official help" page + scam checklist** (EGC, Make it in Germany, ProRecognition, DAAD; how to check a recruiter's licence in Egypt) | 0.5 | — |
+| 9 | **B1 About page + "where our listings come from"** (App-Review B1) | 0.6 | F's About content |
+| 10 | **D-C Interview guide** | 0.5 | D-C |
+| 11 | **D-B Silver guarantee** (if decided) | 0.3 | D-B, legal check |
+| 12 | **P2 EGP next to EUR**, **G7 "card declined?" help** (App-Review A7), **G9 passed start dates flagged**, **G8 profile page tidy** (App-Review C1) | 1.5 | — |
+| 13 | **P7 Running-cost and break-even sheet** | 0.3 | — |
+
+## 1.5 Testing (unit, component, integration, end-to-end)
+
+**Today:**
+- 95 backend unit tests (xUnit) and 25 frontend unit tests (Vitest), run in CI on every push.
+- No component tests, no API integration tests, no end-to-end suite.
+- Verification is done by hand with throwaway Playwright scripts against the **real** database.
+
+**The rule from now on:** every new feature in §1.4 ships with its tests.
+
+| Order | Item | Days | Notes |
+|---|---|---|---|
+| 1 | **Separate test database** | 0.5 | A local Postgres in Docker for tests; never the real Azure database. Prerequisite for everything below |
+| 2 | **Component tests** | 0.5 setup + 1.5 | jsdom + React Testing Library in Vitest (per Next's Vitest guide), run in CI. Covers the assessment wizard steps, sign-in code form, match status actions, upgrade options (which tiers show for which user), price display incl. carry-up, collapsible sections, multi-select dropdown |
+| 3 | **More unit tests where money or matching is decided** | 1 | Backend: `MatchingService` hard filters and scoring, related fields, `MatchPreferenceRanker`, eligibility, reminders and insights rules, trial expiry. Frontend: `lib/` helpers (match status, tier pricing, analytics URL cleaning) |
+| 4 | **Backend API integration tests** | 1.5 | ASP.NET `WebApplicationFactory` against the test database. Sign-in (link + code, attempt limit), tier gates (CV request, intake submit, AI summary), payment recording via the webhook (signed test events), account deletion + billing archive, admin key checks |
+| 5 | **End-to-end suite** | 1.5 setup + 2 | A committed Playwright suite (not throwaway scripts) against the backend + frontend + test database, in CI. Journeys: assessment → result → sign-in by code → matches; Free locked cards and trial; Stripe test-mode checkout via the webhook path; document upload with the AI check stubbed; Silver CV request; admin approves a listing → it appears for a matching user; account deletion. Phone (375 px) and desktop viewports |
+| 6 | **Accessibility checks in the end-to-end suite** | 0.3 | axe-core on every public and signed-in page (it was a one-off manual scan; now automatic) |
+| 7 | **Test data cleanup** | 0.3 | Restore the 10 seeded personas to their described state in the test database seed; stop testing on the real database once the test setup exists |
+
+AI calls in tests are always stubbed (no paid calls in CI). One manual paid check per AI feature stays part of verification when that feature changes.
+
+## 1.6 SEO
+
+**Today:**
+- per-page titles, `robots.txt`, a 6-page sitemap, a share image;
+- private pages marked `noindex`;
+- the homepage is server-rendered.
+
+Gaps:
+- No real content for people searching ("Ausbildung in Germany for Egyptians", "nursing Ausbildung requirements").
+- No structured data.
+- `/plans/tier-2` and other public pages render on the client.
+- No Arabic pages for Arabic searches.
+
+| Order | Item | Days | Notes |
+|---|---|---|---|
+| 1 | **Keyword research** (English + Egyptian Arabic) for the target searches | 0.5 | Decides which pages to write |
+| 2 | **Server-render every public page** (plans pages, signin shell, guides) so the content is in the HTML | 0.5 | |
+| 3 | **Guide pages**: "Ausbildung in Germany for Egyptians", "Studying in Germany from Egypt", "German level you need", "Recognition of Egyptian qualifications", "How to spot a fake Germany job offer" | 2 | Reuses §1.4 items 6–8; informational only (legal check) |
+| 4 | **Field pages**: one page per popular field ("Nursing Ausbildung in Germany"), with requirements and the live number of real matching listings | 1.5 | Built from our own data; counts only, like the public counts endpoint |
+| 5 | **Structured data**: Organization, FAQPage (plans FAQ, guides), BreadcrumbList | 0.3 | No JobPosting markup: the listings belong to the Bundesagentur |
+| 6 | **Sitemap includes every guide and field page; canonical URLs; internal links** from the homepage, result page and footer | 0.3 | |
+| 7 | **Page speed**: Core Web Vitals check (Lighthouse) on phone, fix the worst issues (images, map script loaded only when needed) | 0.5 | |
+| 8 | **hreflang** English/Arabic once §1.7 exists | 0.2 | |
+
+## 1.7 Arabic (G5)
+
+Arabic for the pages a new visitor sees:
+- homepage, assessment, result, sign-in, matches, plans;
+- guide and field pages;
+- legal pages (once their text exists).
+
+Right-to-left layout is checked in the end-to-end suite. F checks the wording. About 3–4 days, depending on how many guide pages exist by then.
+
+## 1.8 Founder tasks during the MVP (the build depends on these)
+
+1. ~~Make the §1.2 decisions~~ — done 2026-12-07.
+2. Review and approve new listings as I sync them.
+3. Send the About-page content: name, short bio, photo, contact email.
+4. Ask 5–10 Egyptians in the target group how they'd pay online (international card? Fawry? InstaPay?).
+5. Check the Arabic wording.
+
+## 1.9 The MVP is done when
+
+- All §1.4 items decided "yes" are built, and every test layer in §1.5 runs green in CI.
+- All 10 test personas get at least some matches, or have a clear reason shown why not.
+- The guide and field pages exist in English and Arabic.
+- A full journey works end-to-end against the test setup: assessment → sign-in → trial → payment (Stripe test mode) → CV request.
+
+---
+
+# Part 2 — Production
+
+## 2.1 Order of production work
+
+```
+2.2 Setup & registration (F) ─┬─> 2.3 Legal & money (L, T, Stripe live)
+                              │            │
+                              └────────────┴─> 2.4 Launch hardening (M)
+                                                   │
+                                                   └─> 2.5 SEO go-live ─> 2.6 Soft launch ─> 2.7 Marketing
+```
+
+- **The domain** blocks: sign-in emails to real users, hosting, the legal pages (they need the address), Search Console.
+- **The Gewerbeanmeldung** blocks: Stripe live mode with real business details, the Impressum, the tax adviser.
+- **The hosting choice** blocks: the rate-limit fixes, the EU database move, production settings, a staging copy.
+- **Analytics and monitoring accounts** must exist before the soft launch, otherwise it can't be measured.
+
+## 2.2 Setup and registration (founder, can start during Part 1)
+
+| # | Task | Rough cost | Unblocks |
+|---|---|---|---|
+| H1 | Buy the domain (S1) | €10–20/yr | Almost everything below |
+| H2 | Gewerbeanmeldung, sole trader, Hannover (L11) | €20–60 | Stripe live, Impressum, tax adviser |
+| H3 | Choose hosting; upgrade the Azure trial to pay-as-you-go so the database can be in the EU (S3) | ~€15–40/month | Production setup |
+| H4 | Verify the domain in Resend (S2) | free tier | Sign-in emails to real users |
+| H5 | Sentry (EU) and Plausible accounts (S5) | €0 + ~€9/month | Monitoring, measurement |
+| H6 | Check the Anthropic credit; set a monthly spending limit (P8) | usage | AI features keep working |
+
+## 2.3 Legal and money (founder with professionals)
+
+| # | Task | Rough cost | Needs first |
+|---|---|---|---|
+| H7 | One German lawyer consultation: terms of service (L1), privacy notice naming Plausible, Sentry, activity-based suggestions, retention periods and international transfer (L2), document-upload consent (L3), refund and withdrawal wording (P6), trial and guarantee wording (L10), guide-page wording | ~€800–1,500 | §1.2 decisions, domain, Gewerbe |
+| H8 | Tax adviser: §19 small-business exemption, VAT for non-EU customers, 8-year record keeping, Stripe invoice numbering (P5) | ~€150–300 | Gewerbe |
+| H9 | Stripe live mode: business name and address, live Payment Links with the `novira_tier`/`novira_kind` metadata, invoice footer, webhook endpoint and its secret, product names (P3/P4) | — | Gewerbe, domain, hosting |
+| H10 | Pay €5 for Bronze with a real Egyptian card (yourself or someone in Egypt), then refund it (P1) | €5 | Stripe live |
+| H11 | If the card test fails or users ask for it: choose an Egyptian payment provider. **Research first:** does it need an Egyptian entity? | — | H10, §1.8 answers |
+
+**Only if Gold is paid at launch (M1 = no):**
+- professional liability insurance, ~€135–330/yr (L5);
+- an Egyptian lawyer on Decree 272/2025 (L7);
+- the §296a Ausbildung fee question (L6);
+- a lawyer review of the Gold agreement and the name/business-status settings (L8);
+- an immigration-lawyer referral partner (L9).
+
+## 2.4 Launch hardening (me, after the domain and hosting exist)
+
+| Item | Days |
+|---|---|
+| **Staging copy** of the app (Stripe test mode, test database) that mirrors production; the end-to-end suite runs against it before every release | 0.5 |
+| T1/T2 rate limits keyed to the real visitor address (X-Forwarded-For bypass; shared backend sign-in bucket) | 0.5 |
+| T3 production mode, CORS for the real domain, security headers (CSP, HSTS, frame options) | 0.5 |
+| T5 move the database from West US to the EU (with F) | 0.5 |
+| Database backups: confirm Azure's automatic backup retention and do one real restore test | 0.3 |
+| L2/L4/L3 build the privacy notice, terms, Impressum and upload-consent step from the lawyer's text | 1 |
+| G6 email for action-needed messages (expiry, payment problem, CV delivered, weekly digest) with unsubscribe (App-Review A3) | 1.2 |
+| T6 Sentry source maps; switch on Sentry and Plausible | 0.3 |
+| Uptime monitoring with an alert to F (frontend, backend, database health) | 0.2 |
+| T4 F sets a real admin key (replacing "123") | F |
+| Production smoke test: sign-in email to a non-founder address (H12), a real payment (H10), a document upload, the webhook received | 0.5 |
+
+## 2.5 SEO go-live
+
+| Item | Who |
+|---|---|
+| Google Search Console and Bing Webmaster Tools: verify the domain, submit the sitemap | F (accounts), M (verification tags) |
+| Set `NEXT_PUBLIC_SITE_URL` to the real domain so the sitemap, canonical URLs and share images point to it | M |
+| Check indexing after 1–2 weeks; fix pages Google doesn't index | M |
+| A Google Business-style profile is **not** needed (no physical office) | — |
+
+## 2.6 Soft launch
+
+- 10–30 real people you reach directly. Watch the funnel in Plausible (assessment started → completed → signed in → trial → paid) and errors in Sentry; fix what breaks.
+- Exit criterion: strangers can sign in, see matches and pay without your help.
+
+## 2.7 Marketing (founder)
+
+Facebook groups and Arabic short videos, as written in `Plan.md` §9. Start only after the soft launch works.
+
+## 2.8 Founder tasks just before production (checklist)
+
+In order:
+- H1 domain
+- H2 Gewerbeanmeldung
+- H3 hosting + Azure upgrade
+- H4 Resend
+- H5 Sentry/Plausible
+- H6 Anthropic limit
+- H7 lawyer
+- H8 tax adviser
+- H9 Stripe live
+- H10 Egyptian card test
+- H11 local payment provider (only if needed)
+- H12 a friend signs in with a real email and confirms the code arrives
+- T4 real admin key
+- Search Console accounts (§2.5)
+
+## 2.9 After launch (not now)
+
+- Gold with payment, after the lawyer (L5–L9, B5).
+- Egyptian payment methods (unless needed at H11).
+- WhatsApp notifications and a phone app (G10).
+- University motivation letters (D-D) and blocked-account partners (Expatrio/Fintiba).
+- Employer-paid income (B6).
+- The UG company.
+
+**Smaller known issues:**
+- missing test-document files;
+- AI cost per CV request not stored;
+- 401 flicker after sign-in;
+- slow admin pages (2–5 s);
+- proxy-route duplication;
+- no per-admin audit trail.
+
+---
+
+## Biggest risks
+
+1. **No visitors.** A perfect product earns nothing without §2.7. SEO (§1.6, §2.5) is the slow, free half of the answer.
+2. **Empty results.** Common fields with 0 matches lose users right after the assessment (G1).
+3. **Payment fails from Egypt.** H10 must happen before marketing.
+4. **Sign-in emails don't arrive.** H1 + H4 + H12.
+5. **Changes break things unnoticed.** Today a lot is verified by hand against the real database. §1.5 fixes that before real users arrive.
+
+## Full item list (reference)
+
+**Business:**
+- B1 No visitors / marketing not started
+- B2 Bronze sold as access to free listings
+- B3 Free trial
+- B4 Silver vs GoAusbildung (D-A–D-E)
+- B5 Gold Ausbildung fee redesign
+- B6 Employer income
+- B7 Analytics off
+
+**Payments:**
+- P1 Card only, untested from Egypt
+- P2 No EGP display
+- P3 Stripe live mode
+- P4 Stripe seller details
+- P5 Tax questions
+- P6 Refund policy
+- P7 Cost/break-even
+- P8 Anthropic credit
+
+**Legal:**
+- L1 Terms
+- L2 Privacy notice
+- L3 Upload consent
+- L4 Impressum
+- L5 Gold insurance
+- L6 §296a
+- L7 Egypt Decree 272/2025
+- L8 Gold agreement
+- L9 Immigration-lawyer referral
+- L10 Trial/guarantee wording
+- L11 Gewerbe now, UG later
+
+**Setup:**
+- S1 Domain
+- S2 Resend
+- S3 Hosting + EU database
+- S4 About content
+- S5 Sentry/Plausible
+
+**Technical:**
+- T1 X-Forwarded-For bypass
+- T2 Shared sign-in bucket
+- T3 Production mode/CORS/headers
+- T4 Admin key
+- T5 Database region
+- T6 Source maps
+- Staging, backups, uptime (§2.4)
+
+**Product:**
+- G1 Listings
+- G2 Language path
+- G3 Recognition
+- G4 Free help + scam checklist
+- G5 Arabic
+- G6 Email/WhatsApp
+- G7 Card-declined help
+- G8 Profile page
+- G9 Passed start dates
+- G10 Phone app
+
+**Testing (§1.5):**
+- test database
+- component tests
+- more unit tests
+- API integration tests
+- end-to-end suite
+- accessibility in CI
+- persona cleanup
+
+**SEO (§1.6, §2.5):**
+- keyword research
+- server-rendered public pages
+- guide pages
+- field pages
+- structured data
+- sitemap/canonical
+- page speed
+- hreflang
+- Search Console

@@ -296,6 +296,34 @@ Tier 3 itself stays deliberately outside `TierUpgradeOptions` — it isn't self-
 
 **Still needed before production**: the equivalent 7 links recreated in Stripe **Live Mode** — everything above (Tier1/2/3, all purchase types) was verified in Test Mode only (see `CLAUDE.md`'s pre-deployment blockers). The `Tier3Agreement:FounderFullName`/`BusinessStatus` secrets gap is also still open — a real user still can't reach any of this through the actual `/send-agreement` flow until that's set.
 
+### 4.2f Free trial instead of lower prices — approved 2026-12-07, not built yet
+
+The founder asked whether to lower prices, match competitors, or give more for free (a free week or a free first Bronze month). The evidence is in `Competitor-Study.md`; the decisions are tracked in `MVP-Launch-Plan.md` §1.2 (B3, D-A–D-E). **Founder approved all of it on 2026-12-07**, including the 14-day trial and the free basic CV. Prices stay €5 / €20 / €50.
+
+**Don't lower or "match" Bronze's price:**
+- What Bronze sells (seeing matching listings) is free in the Bundesagentur's own apps (Jobsuche, AzubiWelt), so there's no competitor price to match.
+- GoAusbildung's ≈€10/month includes CV tools, so it isn't the same product.
+- €5 already sits at the $5 freelance anchor Egyptians know (`reports/Egyptian pricing psychology behavior.md`).
+- Bronze's job is to be the first purchase, not the income.
+
+**Give more for free, as a "reverse trial":**
+- Every new account gets 14 days of full Bronze, with no card at signup.
+- **14 days, not a month:** Bronze is sold by the month, so a free month gives away the whole product and teaches "it's free for a month". 14 days still covers two weekly new-match messages and the tracker.
+- **After the trial,** matches the user saved, applied to or marked stay visible; only untouched ones lock. The prompt becomes "N new matches since your trial ended", not taking back what they worked on.
+- **Cost is close to zero:** Bronze makes no AI calls, the listings come free from the Bundesagentur, and matching is our rules engine.
+
+**Match competitors on AI tools, not on price:**
+- GoAusbildung and the CV tools (Teal, Huntr, Kickresume) give CV and cover-letter AI free or cheaply.
+- Proposal D-A: a basic CV is free, while tailoring per application with a human check stays Silver.
+
+**Measure, then decide the bigger step:**
+- If few trial users pay afterwards, the next option is all matching free for good, with Silver as the first paid tier. That brings more users and trust, but loses the cheap first purchase.
+- Not before real numbers exist; the analytics events are already built.
+
+**Bigger blockers than price, noted in the same discussion:**
+- No visitors yet.
+- Paying in euros by card from Egypt is untested (Fawry and InstaPay are the usual ways to pay there).
+
 ### 4.3 Traffic and conversion tracking
 
 The founder correctly flagged that these prices (and whether Ausbildung/University should ever diverge, whether Tier 1's €30 is right, etc.) will need revisiting based on real data as traffic grows — this needs two different things, not one tool:
