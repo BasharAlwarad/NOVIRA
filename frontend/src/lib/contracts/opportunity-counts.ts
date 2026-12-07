@@ -2,7 +2,7 @@ import type { ProfileSnapshot } from '@/lib/contracts/leads';
 
 export type OpportunityCountsRequest = ProfileSnapshot;
 
-// One real match shown before signup (App-Review.md A6) — title, city,
+// One real match shown before signup (docs/product/App-Review.md A6) — title, city,
 // path and fit label only. Mirrors OpportunityCountsEndpoints.cs.
 export interface MatchTeaser {
   title: string;

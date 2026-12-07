@@ -1,7 +1,7 @@
 namespace Novira.Backend.Models;
 
 // Starting scope for the document-verification pipeline (Level 2/3 of the
-// four-level user-data model — see Models/User.cs and Plan.md). Passport +
+// four-level user-data model — see Models/User.cs and docs/product/Plan.md). Passport +
 // education certificate first, since those are what the founder can
 // realistically test with his own fake documents; LanguageCertificate/Other
 // exist for when the pipeline is validated and the set widens.

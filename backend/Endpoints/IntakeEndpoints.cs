@@ -40,7 +40,7 @@ public record IntakePrefillResponse(
     string? FieldOfStudy,
     // Read live off the user's own Approved EducationCertificate document
     // (UserDocument.AiExtractedDataJson's IssuerOrInstitution), not a
-    // promoted User column — see Architecture.md's intake-form design note
+    // promoted User column — see docs/engineering/architecture/README.md's intake-form design note
     // for why this one field is deliberately not a new VerifiedInstitutionName.
     string? InstitutionName,
     LanguageLevel? GermanLevel,
@@ -73,7 +73,7 @@ public record SaveIntakeRequest(
     string? Certifications,
     string? Hobbies);
 
-// The Tier 2 CV-generation intake form's backend (Architecture.md's "Tier 2
+// The Tier 2 CV-generation intake form's backend (docs/engineering/architecture/README.md's "Tier 2
 // services" section, step 1). Session-authenticated like /documents and
 // /account. Filling the form in (GET/PUT below) stays deliberately NOT
 // tier-gated — same "free to contribute, paid to act on" shape as document
@@ -158,7 +158,7 @@ public static class IntakeEndpoints
 
         // A distinct explicit action, not just "the last save" — gives the
         // admin side a real, visible signal of "waiting on us" vs. "still
-        // being filled in," per Architecture.md's case-status reasoning.
+        // being filled in," per docs/engineering/architecture/README.md's case-status reasoning.
         // Tier2+-gated (2026-11-29, see this file's own top comment) — the
         // only one of the three /intake actions that is.
         group.MapPost("/submit", async (HttpContext httpContext, AppDbContext db, IHubContext<MessagesHub> hub) =>
@@ -192,7 +192,7 @@ public static class IntakeEndpoints
             }
             await db.SaveChangesAsync();
 
-            // Automated-Messages-Study.md G1 — acknowledge once per
+            // docs/engineering/studies/Automated-Messages-Study.md G1 — acknowledge once per
             // submission, not on every re-click while already Submitted.
             if (!wasAlreadySubmitted)
             {

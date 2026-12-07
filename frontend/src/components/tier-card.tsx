@@ -55,7 +55,7 @@ const VARIANT_CONFIG: Record<
 // their own first line to BRONZE_BULLETS_TAIL.
 // "Human review of your profile" dropped 2026-11-26 (full-app QA pass) —
 // /plans/tier-1 itself already dropped that claim (2026-11-12, see
-// Monetization-Strategy.md §4.2b), but this shared constant still fed
+// docs/product/Monetization-Strategy.md §4.2b), but this shared constant still fed
 // /#services and the compact upgrade card with the stale line.
 export const BRONZE_BULLETS_TAIL = ['Compare against real requirements'];
 // 'Interview preparation' and 'Priority match alerts' dropped 2026-12-02
@@ -117,7 +117,7 @@ export function TierCard({
   fixedWidth?: boolean;
 }) {
   const config = VARIANT_CONFIG[variant];
-  // Phones (2026-12-06, App-Review.md A5): the compact cards sit in a
+  // Phones (2026-12-06, docs/product/App-Review.md A5): the compact cards sit in a
   // sideways-scrolling row (tier-upgrade-options.tsx) instead of stacking
   // three tall cards, so each takes most of the width and snaps.
   const sizeClass = fixedWidth ? 'w-[78%] shrink-0 snap-start sm:w-40 sm:flex-none' : 'min-w-48 flex-1';

@@ -23,7 +23,7 @@ public record MatchActivityResponse(
     // opportunity's current status, not a frozen-at-mark-time value.
     bool IsArchived);
 
-// The user's own funnel (Match-Activity-Study.md §5, step 4). Funnel
+// The user's own funnel (docs/engineering/studies/Match-Activity-Study.md §5, step 4). Funnel
 // stages are cumulative — "reached at least": a match rejected after an
 // interview still counts under Interview, which the current status alone
 // can't tell, so it's read from the MatchEvent history. Saved/Hidden and
@@ -42,7 +42,7 @@ public record MatchFunnelResponse(
 
 public record SetMatchStatusRequest(MatchStatus Status, string? Reason, string? ReasonNote);
 
-// The match tracker (Match-Activity-Study.md §3/§4, step 1 of its build
+// The match tracker (docs/engineering/studies/Match-Activity-Study.md §3/§4, step 1 of its build
 // order). A user sets one self-reported status per match — Saved, Not
 // interested (+ optional reason), Applied, Interview, or a closed outcome
 // (+ optional rejection reason) — and every change is also appended to
@@ -210,7 +210,7 @@ public static class MatchActivityEndpoints
             return Results.Ok(ToResponse(activity, isArchived));
         });
 
-        // The user clicked "View official page" (Match-Activity-Study.md step
+        // The user clicked "View official page" (docs/engineering/studies/Match-Activity-Study.md step
         // 2). Fire-and-forget from the browser; 204 either way it lands.
         group.MapPost("/matches/{opportunityId:guid}/opened-source", async (
             Guid opportunityId, HttpContext httpContext, AppDbContext db) =>

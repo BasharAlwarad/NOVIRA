@@ -24,7 +24,7 @@ public record CvRequestResponse(
 
 public record CreateCvRequestRequest(Guid OpportunityId);
 
-// The Tier2+ "request a CV for this match" action (Architecture.md's "Tier 2
+// The Tier2+ "request a CV for this match" action (docs/engineering/architecture/README.md's "Tier 2
 // services" build order, step 3) — session-authenticated like /matches, but
 // server-side Tier2+-gated (not just hidden in the UI), same discipline the
 // Messages reply endpoint and the /matches blur itself already use.

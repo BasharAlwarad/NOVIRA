@@ -6,7 +6,7 @@ import type {
 } from '@/lib/contracts/match-activity';
 import type { OpportunityPath } from '@/lib/contracts/opportunities';
 
-// Labels and groupings for the match tracker (Match-Activity-Study.md §3/§6).
+// Labels and groupings for the match tracker (docs/engineering/studies/Match-Activity-Study.md §3/§6).
 // Everything a user sets here is self-reported — NOVIRA never sees the real
 // outcome, which happens between the user and the employer/university.
 

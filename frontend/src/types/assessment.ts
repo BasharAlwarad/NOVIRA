@@ -317,7 +317,7 @@ export interface AssessmentAnswers {
   highestEducation: EducationLevel | null;
   occupationField: OccupationField | null;
   // Optional, up to 3 fields the user would like to move into
-  // (Matching-Algorithm-Study.md §10). occupationField stays their background.
+  // (docs/engineering/studies/Matching-Algorithm-Study.md §10). occupationField stays their background.
   targetOccupationFields: OccupationField[];
   workExperience: WorkExperience | null;
   desiredPath: DesiredPath | null;

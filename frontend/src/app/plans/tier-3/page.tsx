@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 // The Tier 3 destination for the compact card's "Read more" button
-// (round 4 of the /matches tier-card redesign — see Architecture.md).
+// (round 4 of the /matches tier-card redesign — see docs/engineering/architecture/README.md).
 // Unlike Tier 1/2, the real CTA here isn't a static link — it's the
 // existing, full (non-compact) Tier3RequestCard, already stateful
 // (self-fetches the case, correctly shows request/signing/payment/status).

@@ -7,7 +7,7 @@ namespace Novira.Backend.Endpoints;
 
 public record MatchPreviewRequest(string Email);
 
-// The blur-then-unlock shape (Monetization-Strategy.md §4.1) — a Free-tier
+// The blur-then-unlock shape (docs/product/Monetization-Strategy.md §4.1) — a Free-tier
 // user gets one real match per path (University + Ausbildung — see the
 // Free-tier branch below for why this changed from a single overall top
 // match on 2026-11-01) plus a bare count of the rest. Deliberately never
@@ -78,7 +78,7 @@ public static class MatchingEndpoints
             return Results.Ok(matches);
         });
 
-        // The real signup payoff (Plan.md §4's "see real matches, still
+        // The real signup payoff (docs/product/Plan.md §4's "see real matches, still
         // free" boundary) — full match details (not just counts, unlike
         // /opportunity-counts) for the logged-in user's own profile only.
         // Session-authenticated, not admin-key-protected: this is for any
@@ -91,7 +91,7 @@ public static class MatchingEndpoints
 
             var approvedOpportunities = await approvedCache.GetAsync(db);
 
-            // Step 7 (Match-Activity-Study.md): the user's own "Not
+            // Step 7 (docs/engineering/studies/Match-Activity-Study.md): the user's own "Not
             // interested" reasons move similar matches lower — re-order
             // only, with a visible note; see MatchPreferenceRanker.
             var activity = await db.MatchActivities.Where(a => a.UserId == user.Id).ToListAsync();
@@ -110,7 +110,7 @@ public static class MatchingEndpoints
 
             var purchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
             var effectiveTier = EffectiveTierCalculator.Compute(purchases);
-            // Phase 5 (Monetization-Strategy.md §4.2e's in-app expiry
+            // Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app expiry
             // reminder) — /matches is where a Tier1/2 user actually spends
             // their time, unlike /account, so the expiry banner needs to be
             // computable here too, not just on /account (same data
@@ -174,7 +174,7 @@ public static class MatchingEndpoints
     // Opens the tab for the path the user said they want (University or
     // Ausbildung) — until 2026-12-04 /matches always opened on Ausbildung
     // and the desired path wasn't used anywhere in matching
-    // (Match-Activity-Study.md step 7's "Not my path" finding). Never lands
+    // (docs/engineering/studies/Match-Activity-Study.md step 7's "Not my path" finding). Never lands
     // on an empty tab: if the desired path has no matches, or the user picked
     // Employment/Unsure, it opens Ausbildung, or University when only that
     // has matches. Uses the full counts, so it's the same for Free users.
@@ -195,7 +195,7 @@ public static class MatchingEndpoints
     }
 
     // Records "first shown" for the matches actually returned (never the
-    // blurred ones) — Match-Activity-Study.md step 2. Best-effort: a failure
+    // blurred ones) — docs/engineering/studies/Match-Activity-Study.md step 2. Best-effort: a failure
     // here is logged and must never break the user's /matches page.
     private static async Task RecordShownAsync(
         AppDbContext db, Guid userId, List<MatchResult> returned, ILoggerFactory loggerFactory)

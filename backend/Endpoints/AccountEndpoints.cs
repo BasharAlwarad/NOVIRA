@@ -32,7 +32,7 @@ public record AccountResponse(
     StartTimeline? StartTimeline,
     RegionFlexibility? RegionFlexibility,
     DateTime? ProfileUpdatedAt,
-    // Fields the user would like to move into (Matching-Algorithm-Study.md §10).
+    // Fields the user would like to move into (docs/engineering/studies/Matching-Algorithm-Study.md §10).
     List<string>? TargetOccupationFields,
     // Level 3 — populated only once an admin Approves a document that
     // contained this data (see DocumentsAdminEndpoints.cs's
@@ -292,7 +292,7 @@ public static class AccountEndpoints
             user.DeletionReason = null;
             await db.SaveChangesAsync();
 
-            // Automated-Messages-Study.md A2 — only when a deletion was
+            // docs/engineering/studies/Automated-Messages-Study.md A2 — only when a deletion was
             // actually pending, so a repeated cancel never re-sends.
             if (wasScheduled)
             {

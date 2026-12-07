@@ -11,7 +11,7 @@ import {
   WorkExperience,
 } from '@/types/assessment';
 
-// The Tier 1 rules engine (Matching-Algorithm-Study.md). These pin the
+// The Tier 1 rules engine (docs/engineering/studies/Matching-Algorithm-Study.md). These pin the
 // outcome shapes, not exact scores, so weight tuning doesn't break them
 // unless it changes what a user is told.
 const weakProfile = {

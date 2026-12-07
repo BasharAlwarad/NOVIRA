@@ -6,7 +6,7 @@ namespace Novira.Backend.Services;
 // Shared by MagicLinkToken and Session — both are "generate a random bearer
 // secret, hand the raw value to the client, store only its hash" flows, so
 // the generation/hashing logic lives in one place rather than duplicated
-// per-endpoint. See Matching-Algorithm-Study.md / CLAUDE.md's auth section
+// per-endpoint. See docs/engineering/studies/Matching-Algorithm-Study.md / CLAUDE.md's auth section
 // for why: OWASP requires CSPRNG generation, hashed-at-rest storage, and
 // single-use/expiry enforcement for any token delivered via an email link.
 public static class TokenGenerator

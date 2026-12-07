@@ -51,7 +51,7 @@ export async function verifyMagicLink(payload: VerifyRequest): Promise<VerifyRes
 }
 
 // Signs in with the 6-digit code from the sign-in email (added 2026-12-06,
-// App-Review.md A4) — for when the email's link opens in a different
+// docs/product/App-Review.md A4) — for when the email's link opens in a different
 // browser than the one sign-in started in (in-app browsers). Throws with
 // the server's own message, which says what to do next.
 export async function verifySignInCode(email: string, code: string): Promise<VerifyResponse> {

@@ -10,7 +10,7 @@
 
 - `MatchActivity` holds one row per applied match (`UserId`, `OpportunityId`, `AppliedAt`). Un-marking a match **deletes** the row, so no history survives.
 - Nothing else a user does on `/matches` is stored: not which matches they opened, which they skipped, why they skipped them, or what happened after they applied.
-- When this was built (2026-10-02, `Architecture.md`, "Application tracker"), it was deliberately kept to one state. The research then found that trackers with too many stages get abandoned, and that NOVIRA can't see interview or offer outcomes. Both points still hold. This study doesn't overturn that decision. It argues for a few more states, each with a clear reason, and against a full Kanban board.
+- When this was built (2026-10-02, `docs/engineering/architecture/README.md`, "Application tracker"), it was deliberately kept to one state. The research then found that trackers with too many stages get abandoned, and that NOVIRA can't see interview or offer outcomes. Both points still hold. This study doesn't overturn that decision. It argues for a few more states, each with a clear reason, and against a full Kanban board.
 
 ## 2. What comparable products do
 
@@ -94,7 +94,7 @@ Today's design overwrites state (un-marking deletes the row). For the stated goa
 
 ## 5. Turning the history into advice
 
-This should be rule-based, matching how the Tier 1 verdict and matching already work (`Plan.md` §8): transparent, explainable, no LLM guessing. Each insight needs a **minimum sample** (e.g. at least 3 similar events) before it's shown, so one rejection never turns into a "pattern".
+This should be rule-based, matching how the Tier 1 verdict and matching already work (`docs/product/Plan.md` §8): transparent, explainable, no LLM guessing. Each insight needs a **minimum sample** (e.g. at least 3 similar events) before it's shown, so one rejection never turns into a "pattern".
 
 Example rules, each tied to something the user can actually do:
 
@@ -113,7 +113,7 @@ Example rules, each tied to something the user can actually do:
 **What the founder gets (aggregated):**
 - **Per opportunity:** dismiss rate and its top reason. A listing dismissed by many users for "pay too low" or "language too high" is a data-quality or matching-weight signal.
 - **Per provider:** response rate ("No response" vs. heard back). Over time this shows which employers actually answer applicants from abroad, which could become a real differentiator.
-- **Fit label vs. outcome:** do "Strong fit" matches actually get more interviews than "Possible fit" ones? This is direct evidence for the open weight-tuning questions in `Matching-Algorithm-Study.md` §6, which today have no real outcome data at all.
+- **Fit label vs. outcome:** do "Strong fit" matches actually get more interviews than "Possible fit" ones? This is direct evidence for the open weight-tuning questions in `docs/engineering/studies/Matching-Algorithm-Study.md` §6, which today have no real outcome data at all.
 - **For Tier 3 cases:** the same states, set by the founder rather than the user (the ApplyBoard model), so Gold users see one consistent history.
 
 ## 6. Filters on `/matches`
@@ -140,7 +140,7 @@ Today: All / New / I've applied / CV requested / No CV requested yet. Proposed: 
 - **Deletion and access.**
   - `MatchActivity` currently has a `Restrict` FK to `Opportunity`. New tables must be included in account deletion (`AccountDeletionHelper`) and in any future data export.
   - Snapshots of profile data inside events are personal data too.
-- **Retention.** Decided and built 2026-12-04 (`MatchHistoryRetentionService.cs`, hourly job): `MatchEvent` rows are kept in full for 24 months (`MatchHistory:RetentionMonths`), then minimised, not deleted — the profile snapshot, fit-factor details and free-text "Other" note are cleared; status change, reason key, fit label and date stay, so the user's own funnel and the fit-vs-outcome analytics don't silently change. Everything still goes with the account. `MatchActivity` and `MatchInteraction` are the user's live tracker and stay while the account exists — and accounts unused for 24 months are warned and then deleted (`InactiveAccountService.cs`, see `Legal.md` §2). The privacy notice should state this period before launch.
+- **Retention.** Decided and built 2026-12-04 (`MatchHistoryRetentionService.cs`, hourly job): `MatchEvent` rows are kept in full for 24 months (`MatchHistory:RetentionMonths`), then minimised, not deleted — the profile snapshot, fit-factor details and free-text "Other" note are cleared; status change, reason key, fit label and date stay, so the user's own funnel and the fit-vs-outcome analytics don't silently change. Everything still goes with the account. `MatchActivity` and `MatchInteraction` are the user's live tracker and stay while the account exists — and accounts unused for 24 months are warned and then deleted (`InactiveAccountService.cs`, see `docs/legal/Legal.md` §2). The privacy notice should state this period before launch.
 
 ## 8. Suggested build order
 
@@ -150,7 +150,7 @@ Today: All / New / I've applied / CV requested / No CV requested yet. Proposed: 
    - Ship the grouped filter with Hidden excluded by default.
    - Small, and every later step depends on it.
 2. **Passive events.** Outbound-link click and first-shown. ✅ Built 2026-12-04 (`MatchInteraction`, one row per user + match; blurred Free matches are never recorded).
-3. **Follow-up prompts** in the existing hourly job: "any news?" at 14 days, "no response?" at about 6 weeks, deadline reminder for saved matches. ✅ Built 2026-12-04, plus a "did you apply?" prompt from the step 2 click signal (Automated-Messages-Study.md I2–I5). Follow-ups come before the weekly digest in the one-nudge-a-week cap; the deadline reminder isn't capped.
+3. **Follow-up prompts** in the existing hourly job: "any news?" at 14 days, "no response?" at about 6 weeks, deadline reminder for saved matches. ✅ Built 2026-12-04, plus a "did you apply?" prompt from the step 2 click signal (docs/engineering/studies/Automated-Messages-Study.md I2–I5). Follow-ups come before the weekly digest in the one-nudge-a-week cap; the deadline reminder isn't capped.
 4. **Personal funnel view** for the user. ✅ Built 2026-12-04 on `/matches`: Shown → Applied → Interview → Offer (cumulative, from the event history), plus current Waiting/Saved/Rejected/No response/Withdrew/Hidden counts; shown once the user has marked anything.
 5. **Rule-based insights** (§5 table), each behind a minimum sample, worded as suggestions.
 6. **Founder analytics:** per-opportunity dismiss reasons, per-provider response rates, fit label vs. outcome. ✅ Built 2026-12-04 at `/admin/match-analytics` (`GET /admin/match-analytics`): totals, hide and rejection reasons, fit label at the moment of applying vs. outcome, per-provider response rate (heard back ÷ heard back + no response), and per-opportunity counts. Aggregate only, fixed reason keys only (free-text notes never read); rates on fewer than 5 applications are greyed and starred.

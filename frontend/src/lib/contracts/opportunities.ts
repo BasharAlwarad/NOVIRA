@@ -76,6 +76,6 @@ export interface Opportunity {
   archiveReason: string | null;
   staleCheckMissCount: number;
   // Duales Studium: a bachelor's + paid company training, stored under
-  // University (Matching-Algorithm-Study.md §11).
+  // University (docs/engineering/studies/Matching-Algorithm-Study.md §11).
   isDualStudy: boolean;
 }

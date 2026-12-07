@@ -3,22 +3,22 @@ using Novira.Backend.Models;
 namespace Novira.Backend.Resources;
 
 // The Tier 3 "full-service" signed agreement — the Vollmacht-equivalent
-// document Legal.md §3 identifies as the one thing in this feature that has
+// document docs/legal/Legal.md §3 identifies as the one thing in this feature that has
 // to be genuinely enforceable, not just UX. First drafted 2026-10-23, ran
 // through the novira-legal-check skill before being written, grounded
-// directly in Legal.md §3/§4 and Monetization-Strategy.md §4.2a rather than
-// invented fresh — see Architecture.md's "Tier 3 agreement + payment"
+// directly in docs/legal/Legal.md §3/§4 and docs/product/Monetization-Strategy.md §4.2a rather than
+// invented fresh — see docs/engineering/architecture/README.md's "Tier 3 agreement + payment"
 // section for the full reasoning behind every clause.
 //
 // THIS IS A FIRST-PASS DRAFT, NOT FINAL LEGAL TEXT — it must go to a real
-// lawyer before being relied on, same caveat every section of Legal.md
+// lawyer before being relied on, same caveat every section of docs/legal/Legal.md
 // already carries. Two things it deliberately leaves open rather than
 // guessing (marked [OPEN] below): the governing-law/cross-border-consumer-
-// protection clause (Legal.md §3 already calls this "genuinely uncertain"),
-// and the §296a SGB III Ausbildung-fee question (Legal.md §4, an already
+// protection clause (docs/legal/Legal.md §3 already calls this "genuinely uncertain"),
+// and the §296a SGB III Ausbildung-fee question (docs/legal/Legal.md §4, an already
 // knowingly accepted risk — this template doesn't try to re-litigate it).
 //
-// One important distinction from the rest of the app's copy: Legal.md
+// One important distinction from the rest of the app's copy: docs/legal/Legal.md
 // §1/§3's wording discipline ("help you apply," never "apply on your
 // behalf") governs marketing/UI copy, to stay clear of RDG-restricted
 // advice in casual language. This document is different — it IS the
@@ -26,10 +26,10 @@ namespace Novira.Backend.Resources;
 // specifically stating what's being authorized (see Section 2). Softening
 // this text the same way the UI copy is softened would defeat its purpose.
 //
-// PATH-SPLIT RESTRUCTURE (2026-12-01) — Monetization-Strategy.md §4.2e,
-// Legal.md §4's "second follow-up": Ausbildung no longer has a success fee
+// PATH-SPLIT RESTRUCTURE (2026-12-01) — docs/product/Monetization-Strategy.md §4.2e,
+// docs/legal/Legal.md §4's "second follow-up": Ausbildung no longer has a success fee
 // at all. Section 3 now branches by path — Ausbildung gets a "Monthly
-// Document & Profile Support Fee" (Legal.md §4's recommended name,
+// Document & Profile Support Fee" (docs/legal/Legal.md §4's recommended name,
 // deliberately avoiding any word suggesting placement/application/
 // matching) with an explicit statement that application submission and
 // employer communication are free, under the existing Section 2
@@ -80,7 +80,7 @@ public static class Tier3AgreementTemplate
         The Client agrees that typing their full legal name and clicking "I agree" constitutes their legally binding signature on this agreement, with the same effect as a handwritten signature, given both parties' explicit consent to transact electronically.
 
         10. Governing law
-        [OPEN — pending real legal review per Legal.md §3's open note on whether EU/German consumer-protection rules extend to a customer outside the EU. Do not finalize this section without that input.]
+        [OPEN — pending real legal review per docs/legal/Legal.md §3's open note on whether EU/German consumer-protection rules extend to a customer outside the EU. Do not finalize this section without that input.]
         """;
 
     // Local-dev-only stand-in (added 2026-12-03, founder's own ask) so the

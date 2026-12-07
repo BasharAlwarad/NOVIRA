@@ -21,7 +21,7 @@ import type { EffectiveTier } from '@/lib/contracts/account';
 // Round 6: this page used to render a static price/link (TIER2_PRICE_EUR,
 // getTier2PaymentLink() with no args) since it was a plain, session-unaware
 // public page. Tier2's new carry-up discount (€35 instead of €40, cut
-// 2026-11-12 — Monetization-Strategy.md §4.2c — for a
+// 2026-11-12 — docs/product/Monetization-Strategy.md §4.2c — for a
 // user who already paid Tier1) needs to know the viewer's effectiveTier, so
 // this block self-fetches the account the same way Tier3RequestCard
 // already does (tier3-request.tsx) rather than making the whole page a
@@ -61,7 +61,7 @@ function PriceAndUnlockButton({ variant = 'hero' }: { variant?: 'hero' | 'footer
       {/* Stated explicitly as its own line (found live 2026-11-09, tier-
         journey study) — a bare lower number next to a full-price line is
         exactly the kind of thing that reads as "did I get overcharged?"
-        without this sentence. Pattern: Monetization-Strategy.md §4.2b's
+        without this sentence. Pattern: docs/product/Monetization-Strategy.md §4.2b's
         carry-up-credit research. */}
       {hasDiscount && (
         <p className={`mt-1 text-xs ${mutedTextClass}`}>
@@ -88,7 +88,7 @@ function PriceAndUnlockButton({ variant = 'hero' }: { variant?: 'hero' | 'footer
 }
 
 // The Tier 2 destination for the compact card's "Read more" button
-// (round 4 of the /matches tier-card redesign — see Architecture.md).
+// (round 4 of the /matches tier-card redesign — see docs/engineering/architecture/README.md).
 export default function Tier2PlanPage() {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">

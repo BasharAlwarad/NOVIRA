@@ -139,7 +139,7 @@ export function AssessmentWizard({
     }, 0);
   }, [assessment.answers]);
 
-  // Funnel analytics (App-Review.md E4): which step people reach. Only
+  // Funnel analytics (docs/product/App-Review.md E4): which step people reach. Only
   // the real funnel, not /assessment/edit (signed-in profile edits).
   const isFunnel = redirectTo === '/assessment/result';
   useEffect(() => {

@@ -1,0 +1,72 @@
+# Architecture
+
+Design and build history of every NOVIRA feature, one file per feature area. Split out of `CLAUDE.md` on 2026-09-26, and split by feature on 2026-12-07 (section text unchanged). Read only the section you need.
+
+Older docs and code comments say "`docs/engineering/architecture/README.md`'s '<section>' section": find that section name below.
+
+Since 2026-12-07, new build records go into the matching file here (dated section), not into `CLAUDE.md`.
+
+## [Assessment, matching and the matches page](assessment-and-matching.md)
+
+- [Assessment wizard (the core frontend feature)](assessment-and-matching.md#assessment-wizard-the-core-frontend-feature)
+- [Matching algorithm](assessment-and-matching.md#matching-algorithm)
+- [Germany matches map (built 2026-09-29)](assessment-and-matching.md#germany-matches-map-built-2026-09-29)
+
+## [Email capture, sign-up and sign-in](auth-and-signup.md)
+
+- [Email capture & result email](auth-and-signup.md#email-capture--result-email)
+- [Account signup (magic-link auth, built 2026-08-12)](auth-and-signup.md#account-signup-magic-link-auth-built-2026-08-12)
+- [Sign-up UX — decided, and the reframe built (2026-08-28)](auth-and-signup.md#sign-up-ux--decided-and-the-reframe-built-2026-08-28)
+
+## [Payments and paid tiers (Bronze, Silver)](payments-and-tiers.md)
+
+- [Paid application-help offer — v1 (built 2026-09-12)](payments-and-tiers.md#paid-application-help-offer--v1-built-2026-09-12)
+- [Paid tiers — real Stripe payments, blur/unlock, Tier 2 upsell (built 2026-09-29/30)](payments-and-tiers.md#paid-tiers--real-stripe-payments-blurunlock-tier-2-upsell-built-2026-09-2930)
+- [Tier upgrade discoverability — skip-tier paths, all four pages (built and verified live 2026-10-17)](payments-and-tiers.md#tier-upgrade-discoverability--skip-tier-paths-all-four-pages-built-and-verified-live-2026-10-17)
+- [`/matches` tier-offer cards — compact row, not a stack (built and verified live 2026-10-24)](payments-and-tiers.md#matches-tier-offer-cards--compact-row-not-a-stack-built-and-verified-live-2026-10-24)
+
+## [Tier 3 / Gold (full service)](tier3-gold.md)
+
+- [Tier 3 — request + case-tracking pipeline, step 1-2 of the build order (built and verified live 2026-10-12)](tier3-gold.md#tier-3--request--case-tracking-pipeline-step-1-2-of-the-build-order-built-and-verified-live-2026-10-12)
+- [Tier 3 agreement + payment — step 3 of the build order (designed and built 2026-10-23, verified live)](tier3-gold.md#tier-3-agreement--payment--step-3-of-the-build-order-designed-and-built-2026-10-23-verified-live)
+- [Tier 3 success fee — step 5 of the build order (designed and built 2026-10-23, verified live)](tier3-gold.md#tier-3-success-fee--step-5-of-the-build-order-designed-and-built-2026-10-23-verified-live)
+- [Tier 3 — setting a target opportunity from the admin UI (step 4, built and verified live 2026-10-23)](tier3-gold.md#tier-3--setting-a-target-opportunity-from-the-admin-ui-step-4-built-and-verified-live-2026-10-23)
+
+## [Documents, verification and profile](documents-and-profile.md)
+
+- [Self-service profile editing (built 2026-08-30)](documents-and-profile.md#self-service-profile-editing-built-2026-08-30)
+- [Self-service document correction (built 2026-08-30)](documents-and-profile.md#self-service-document-correction-built-2026-08-30)
+- [Document verification pipeline (built 2026-08-15, verified end-to-end)](documents-and-profile.md#document-verification-pipeline-built-2026-08-15-verified-end-to-end)
+- [Verified profile data (Level 3, built 2026-08-16)](documents-and-profile.md#verified-profile-data-level-3-built-2026-08-16)
+- [Admin data consistency & name resolution (built 2026-08-16)](documents-and-profile.md#admin-data-consistency--name-resolution-built-2026-08-16)
+
+## [Messaging](messaging.md)
+
+- [Two-way live messaging (Tier2+, built 2026-09-30)](messaging.md#two-way-live-messaging-tier2-built-2026-09-30)
+- [Admin reply notifications (built 2026-09-30)](messaging.md#admin-reply-notifications-built-2026-09-30)
+- [In-app messaging (built 2026-08-27)](messaging.md#in-app-messaging-built-2026-08-27)
+- [Message polling, not WebSockets (built 2026-08-27)](messaging.md#message-polling-not-websockets-built-2026-08-27)
+
+## [Tier 2 services: CV generator, case tracking, meetings](cv-services.md)
+
+- [Tier 2 services — CV generator, case tracking, meeting booking (planned 2026-09-30; steps 1, 3 & 4 — intake form, per-match CV requests, admin review queue — built and verified live 2026-09-30/10-01; step 5 — AI generation backend + admin UI, built and verified live end-to-end 2026-10-01; PDF rendering + real file-attachment delivery built and verified live 2026-10-02)](cv-services.md#tier-2-services--cv-generator-case-tracking-meeting-booking-planned-2026-09-30-steps-1-3--4--intake-form-per-match-cv-requests-admin-review-queue--built-and-verified-live-2026-09-3010-01-step-5--ai-generation-backend--admin-ui-built-and-verified-live-end-to-end-2026-10-01-pdf-rendering--real-file-attachment-delivery-built-and-verified-live-2026-10-02)
+
+## [Admin tools](admin.md)
+
+- [Admin navigation & review UX (built 2026-08-27)](admin.md#admin-navigation--review-ux-built-2026-08-27)
+- [Admin users filtering (built and verified live 2026-10-11)](admin.md#admin-users-filtering-built-and-verified-live-2026-10-11)
+- [Admin CV requests filtering (built and verified live 2026-10-11)](admin.md#admin-cv-requests-filtering-built-and-verified-live-2026-10-11)
+- [Admin user detail tabs (built and verified live 2026-10-11)](admin.md#admin-user-detail-tabs-built-and-verified-live-2026-10-11)
+
+## [Opportunities data](opportunities.md)
+
+- [Opportunity archiving — soft-retire stale listings, preserve user history (built and verified live 2026-10-11)](opportunities.md#opportunity-archiving--soft-retire-stale-listings-preserve-user-history-built-and-verified-live-2026-10-11)
+
+## [UI/UX hardening pass (October 2026)](ui-hardening-2026-10.md)
+
+- [UI/UX hardening pass — research, 12-point plan, and build record (started 2026-10-04)](ui-hardening-2026-10.md#uiux-hardening-pass--research-12-point-plan-and-build-record-started-2026-10-04)
+
+## [Frontend and backend conventions](conventions.md)
+
+- [Frontend conventions](conventions.md#frontend-conventions)
+- [Backend conventions](conventions.md#backend-conventions)

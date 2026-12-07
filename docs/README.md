@@ -1,0 +1,59 @@
+# NOVIRA documentation
+
+Every project document, by area, with when to read it. Read on demand; nothing here is loaded automatically (only the root `CLAUDE.md` is).
+
+**Conventions**
+- Paths in docs and code comments are written from the repo root, e.g. `docs/legal/Legal.md`.
+- Every study starts with the same header: **Date**, **Status**, **Question**, then **Summary**, and ends with **Sources** (official sources first, a URL per claim, anything unverified marked *unconfirmed*).
+- Every founder decision gets one dated line in [decisions.md](decisions.md), linking to the reasoning.
+- New build records go into the matching file under `engineering/architecture/`, not into `CLAUDE.md`.
+- Older docs and code comments sometimes say "`CLAUDE.md`'s '<section>'". That section is in [engineering/build-log.md](engineering/build-log.md) (the full CLAUDE.md as of 2026-12-07) or, for feature design, in the [architecture index](engineering/architecture/README.md).
+
+## Decisions
+
+| Doc | Read when |
+|---|---|
+| [decisions.md](decisions.md) | "What did we decide, and when?" One line per decision, newest last, with links |
+
+## Product and business — `product/`
+
+| Doc | Read when |
+|---|---|
+| [MVP-Launch-Plan.md](product/MVP-Launch-Plan.md) | Picking the next piece of work. The approved plan (2026-12-07): Part 1 MVP, Part 2 Production, founder tasks |
+| [Plan.md](product/Plan.md) | Business and product reasoning: the funnel, why a rules engine and not an LLM, English-first, roadmap, risks |
+| [Monetization-Strategy.md](product/Monetization-Strategy.md) | Prices, tiers, trial, carry-up credits (§4 is the source of truth for pricing) |
+| [App-Review.md](product/App-Review.md) | The whole-app best-practices review (2026-12-06) and its phases |
+
+## Research — `research/`
+
+| Doc | Read when |
+|---|---|
+| [Competitor-Study.md](research/Competitor-Study.md) | Tiers, pricing or positioning compared with competitors in and around Egypt |
+| [Funding-and-Support-Study.md](research/Funding-and-Support-Study.md) | Grants and startup support for NOVIRA; public programmes for users and employers |
+| [reports/](research/reports/) | Longer research reports: Egypt–Germany agency pricing, Egyptian pricing psychology, the employer-funded Ausbildung model |
+| [notes/](research/notes/) | Raw research notes behind those reports (sources per sub-question) |
+
+## Legal — `legal/`
+
+| Doc | Read when |
+|---|---|
+| [Legal.md](legal/Legal.md) | Anything touching legal scope: RDG, GDPR, Egypt PDPL, consent, the Gold/apply-on-behalf decision, open questions for lawyers |
+| `Legal-Outreach-Notes.md` | Status of lawyer outreach. Private: kept out of git (`.gitignore`) |
+
+## Engineering — `engineering/`
+
+| Doc | Read when |
+|---|---|
+| [architecture/README.md](engineering/architecture/README.md) | Design and build history of a feature: index of 11 feature files (auth, payments, Gold, documents, messaging, CV services, admin, …) |
+| [architecture/conventions.md](engineering/architecture/conventions.md) | Frontend/backend conventions, database hosting, secrets, package pinning |
+| [build-log.md](engineering/build-log.md) | A dated build record, an old QA finding, or the old "Pre-deployment blockers" / "Known issues" / "Deferred" sections |
+| [Testing.md](engineering/Testing.md) | The 10 seeded test personas and test fixtures |
+| [studies/Matching-Algorithm-Study.md](engineering/studies/Matching-Algorithm-Study.md) | Changing the verdict, eligibility check, `MatchingService`, related or target fields |
+| [studies/Match-Activity-Study.md](engineering/studies/Match-Activity-Study.md) | Match statuses, the `/matches` filters, behaviour analysis and its GDPR limits |
+| [studies/Automated-Messages-Study.md](engineering/studies/Automated-Messages-Study.md) | Adding or changing any automatic message to users |
+
+## Process — `process/`
+
+| Doc | Read when |
+|---|---|
+| [Working-Process-Review.md](process/Working-Process-Review.md) | How we work with Claude Code: CLAUDE.md, docs structure, research agents, skills, hooks (approved 2026-12-07) |

@@ -129,7 +129,7 @@ public record AdminUserDetailResponse(
     StartTimeline? StartTimeline,
     RegionFlexibility? RegionFlexibility,
     DateTime? ProfileUpdatedAt,
-    // Fields the user would like to move into (Matching-Algorithm-Study.md §10).
+    // Fields the user would like to move into (docs/engineering/studies/Matching-Algorithm-Study.md §10).
     List<string>? TargetOccupationFields,
     // Level 3 — populated only when an admin Approves a document (see
     // ApplyVerifiedDataFromDocument below). Same field set as User.cs.

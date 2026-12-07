@@ -17,7 +17,7 @@ interface SearchableSelectProps {
   label?: string;
 }
 
-// Accessibility (App-Review.md D1, 2026-12-06): built on the WAI-ARIA
+// Accessibility (docs/product/App-Review.md D1, 2026-12-06): built on the WAI-ARIA
 // combobox pattern — the search box is the combobox, options are direct
 // children of the listbox (no buttons inside list items, which is what
 // broke it before: axe flagged 110 options without a valid parent), arrow

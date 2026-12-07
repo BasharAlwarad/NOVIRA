@@ -5,7 +5,7 @@ namespace Novira.Backend.Services;
 // and origin-country-requirements.ts. Opportunity.Location is a freeform
 // string (e.g. "Heilbronn, Neckar", "Borken, Westfalen") with no state
 // field of its own — built to feed the /matches state-breakdown feature
-// (Monetization-Strategy.md-adjacent teaser, agreed 2026-09-29: a ranked
+// (docs/product/Monetization-Strategy.md-adjacent teaser, agreed 2026-09-29: a ranked
 // "state: count" list, not a literal SVG map, after research found the
 // closest same-market competitor, ausbildung.de, doesn't use a geographic
 // map for this either).

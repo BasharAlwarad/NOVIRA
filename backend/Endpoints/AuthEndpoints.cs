@@ -35,7 +35,7 @@ namespace Novira.Backend.Endpoints;
 public record RequestLinkRequest(string Email, ProfileSnapshot? Profile);
 public record RequestLinkResponse(bool EmailSent);
 // Either Token (the link) or Email + Code (the 6-digit code typed on the
-// page where sign-in started — added 2026-12-06, App-Review.md A4).
+// page where sign-in started — added 2026-12-06, docs/product/App-Review.md A4).
 public record VerifyRequest(string? Token, string? Email = null, string? Code = null);
 // HasProfile (added 2026-08-28, for the standalone /signin entry point) is
 // `user.ProfileUpdatedAt is not null` — the same marker /leads and
@@ -52,11 +52,11 @@ public record MeResponse(
     string Email, bool HasProfile, string EffectiveTier, DateTime? DeletionScheduledFor);
 
 /// <summary>
-/// The account-signup boundary from Plan.md §4 — free, email-only,
+/// The account-signup boundary from docs/product/Plan.md §4 — free, email-only,
 /// magic-link auth. No password anywhere (avoids storing/hashing a whole
 /// second class of secret) and no full ASP.NET Core Identity (would pull in
 /// its own UserManager/SignInManager/migrations for a User model that
-/// already has a real custom shape — see Matching-Algorithm-Study.md §8-
+/// already has a real custom shape — see docs/engineering/studies/Matching-Algorithm-Study.md §8-
 /// adjacent reasoning in CLAUDE.md's auth section). Two DB-backed token
 /// kinds, both hashed at rest per OWASP's Forgot Password Cheat Sheet
 /// (never store the raw bearer secret): MagicLinkToken (15 min, single-use,

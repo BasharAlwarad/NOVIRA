@@ -30,7 +30,7 @@
 
 ## 2. Free public help for users and their employers
 
-These programmes don't pay NOVIRA. They reduce what a training place costs the employer or the user, which is the closest analogue to the Jobcenter example. NOVIRA should **inform** users about them, with a clear "who applies" line, and never apply on a user's behalf (see `Legal.md` §3).
+These programmes don't pay NOVIRA. They reduce what a training place costs the employer or the user, which is the closest analogue to the Jobcenter example. NOVIRA should **inform** users about them, with a clear "who applies" line, and never apply on a user's behalf (see `docs/legal/Legal.md` §3).
 
 | Programme | Who runs it | What it does | Who applies | Notes |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ These programmes don't pay NOVIRA. They reduce what a training place costs the e
 
 **What this means for NOVIRA:**
 - Our pitch to employers can be: "Candidates come pre-checked, and public programmes cover part of their German and tutoring."
-- That's the core argument for the employer-paid model planned after the MVP (`Competitor-Study.md`, D-D).
+- That's the core argument for the employer-paid model planned after the MVP (`docs/research/Competitor-Study.md`, D-D).
 
 ## 3. Larger programmes for later
 
@@ -59,9 +59,9 @@ These programmes don't pay NOVIRA. They reduce what a training place costs the e
 
 ## 4. Recommendations
 
-1. **Founder:** book free consultations with hannoverimpuls and NBank. Ask about the Gründungsstipendium Niedersachsen: the amount, whether you can keep your job, when to apply, and whether the open legal questions (`Legal.md` §4: Ausbildung placement fees under §296a SGB III; Egypt's Decree 272/2025 licensing) affect eligibility.
+1. **Founder:** book free consultations with hannoverimpuls and NBank. Ask about the Gründungsstipendium Niedersachsen: the amount, whether you can keep your job, when to apply, and whether the open legal questions (`docs/legal/Legal.md` §4: Ausbildung placement fees under §296a SGB III; Egypt's Decree 272/2025 licensing) affect eligibility.
 2. **Founder:** if you pay for business advice, apply for the BAFA consulting grant **before** the consulting starts.
-3. **Product:** add the user-side programmes from §2 to the Funding finder (`MVP-Launch-Plan.md`, G16), each with "who applies" and "from abroad / only after arrival". This is roughly half a day on top of the Funding finder.
+3. **Product:** add the user-side programmes from §2 to the Funding finder (`docs/product/MVP-Launch-Plan.md`, G16), each with "who applies" and "from abroad / only after arrival". This is roughly half a day on top of the Funding finder.
 4. **Later:** revisit §3 once there is a registered company, revenue, or employer partners. Join an EU call as a partner if a consortium asks.
 
 ## 5. Cautions
@@ -71,7 +71,7 @@ These programmes don't pay NOVIRA. They reduce what a training place costs the e
   - EU de-minimis limits on how much public aid a small company may receive;
   - often a rule that the work or consulting must not start before approval.
 - Amounts and deadlines change often. Every figure here is as found on 2026-12-07; re-check it on the official page before acting.
-- NOVIRA informs users about programmes; it never applies for public money on a user's behalf (`Legal.md` §3).
+- NOVIRA informs users about programmes; it never applies for public money on a user's behalf (`docs/legal/Legal.md` §3).
 
 ## 6. Not yet researched
 

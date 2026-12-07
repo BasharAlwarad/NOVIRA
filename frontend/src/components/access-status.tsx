@@ -9,7 +9,7 @@ import {
 import type { EffectiveTier } from '@/lib/contracts/account';
 
 // The monthly-access restructure's in-app expiry reminder
-// (Monetization-Strategy.md §4.2e — "a banner shown on page load when
+// (docs/product/Monetization-Strategy.md §4.2e — "a banner shown on page load when
 // access is near/past expiry, not a proactive push"). Phase 1 built the
 // core banner for Bronze and Phase 2 extended it to Silver, but neither
 // actually gated it on "near" — it rendered for the entire active period,

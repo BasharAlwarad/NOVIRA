@@ -20,7 +20,7 @@ function formatFullDateTime(dateString: string): string {
 // Step 2 — the last deliberate checkpoint. Deliberately requires typing the
 // account's own email, not just a click: a single click isn't enough
 // friction for something irreversible, and this also can't be satisfied by
-// a script that only has the link (see Architecture.md's research on this).
+// a script that only has the link (see docs/engineering/architecture/README.md's research on this).
 // Public page — the token in the URL is the authentication, same shape as
 // /auth/verify.
 function ConfirmDeleteContent() {

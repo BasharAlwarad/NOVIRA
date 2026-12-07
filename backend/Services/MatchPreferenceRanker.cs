@@ -2,7 +2,7 @@ using Novira.Backend.Models;
 
 namespace Novira.Backend.Services;
 
-// Step 7 of Match-Activity-Study.md §8, first version: the user's own
+// Step 7 of docs/engineering/studies/Match-Activity-Study.md §8, first version: the user's own
 // "Not interested" reasons re-order their /matches list. Personal only —
 // learning across users (e.g. a listing most people hide) waits for real
 // volume; today the founder sees those signals on /admin/match-analytics.
@@ -131,7 +131,7 @@ public static class MatchPreferenceRanker
         return matches
             .Select((match, index) => (Match: match, Index: index, Note: NoteFor(match)))
             // Own field, then fields to move into, then related fields stay
-            // in that order (Matching-Algorithm-Study.md §9/§10).
+            // in that order (docs/engineering/studies/Matching-Algorithm-Study.md §9/§10).
             .OrderBy(x => x.Match.RelatedOccupationField is not null ? 2 : x.Match.TargetOccupationField is not null ? 1 : 0)
             .ThenBy(x => Level(x.Match.FitLabel) + (x.Note is null ? 0 : 1))
             .ThenBy(x => x.Note is null ? 0 : 1)

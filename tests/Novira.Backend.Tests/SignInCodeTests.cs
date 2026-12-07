@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Novira.Backend.Tests;
 
-// The 6-digit sign-in code (App-Review.md A4, added 2026-12-06).
+// The 6-digit sign-in code (docs/product/App-Review.md A4, added 2026-12-06).
 public class SignInCodeTests
 {
     [Fact]

@@ -57,7 +57,7 @@ type PageState =
     };
 
 // Five differently-shaped placeholder cards, mixed rather than repeated
-// identically — see Monetization-Strategy.md §4.1's blur-then-unlock design:
+// identically — see docs/product/Monetization-Strategy.md §4.1's blur-then-unlock design:
 // the backend only ever sends a bare count for anything beyond the one free
 // match, never real data, so these have nothing to render but their own
 // shape (varied bar widths/heights, varied factor-line counts).
@@ -140,7 +140,7 @@ function BlurredMatchCard({ variant }: { variant: number }) {
 // The Free tier's contextual unlock line (2026-12-06, upsell study): sits
 // exactly where the locked matches start — the point where Bronze's value
 // is obvious — instead of relying on a block shown on every visit. Since
-// App-Review.md A5 (same day) only a few locked cards are drawn
+// docs/product/App-Review.md A5 (same day) only a few locked cards are drawn
 // (LOCKED_CARDS_SHOWN); this line says how many more there are.
 const LOCKED_CARDS_SHOWN = 3;
 
@@ -219,7 +219,7 @@ function isNewMatch(match: MatchResult): boolean {
 
 // A single select, not filter chips — the founder's own preference: these
 // are mutually exclusive views, which a select models more honestly than
-// combinable chips. Widened 2026-12-04 (Match-Activity-Study.md §6) into
+// combinable chips. Widened 2026-12-04 (docs/engineering/studies/Match-Activity-Study.md §6) into
 // groups with counts. The default, "All open", leaves out matches the user
 // hid (Not interested) and closed outcomes — both stay one choice away.
 type StatusFilter =
@@ -559,7 +559,7 @@ function buildMatchDetails(match: MatchResult): string[] {
 }
 
 // The paid "Get help applying" offer (built 2026-09-12) — see
-// Monetization-Strategy.md §4/§4.4. Deliberately collapsed behind a plain-
+// docs/product/Monetization-Strategy.md §4/§4.4. Deliberately collapsed behind a plain-
 // text toggle rather than a modal (no modal component exists elsewhere in
 // this codebase; an inline expand/collapse matches the existing pattern
 // used for e.g. the document-correction banner on /account). Free match
@@ -567,7 +567,7 @@ function buildMatchDetails(match: MatchResult): string[] {
 // is for hands-on help with a specific application, not access to the
 // match itself. The "apply directly, this is optional" line right in the
 // expanded copy is deliberate, not boilerplate: hiding that a free path
-// exists would be exactly the kind of dark pattern Plan.md §5's
+// exists would be exactly the kind of dark pattern docs/product/Plan.md §5's
 // "radical transparency" positioning exists to rule out.
 function ApplicationHelpOffer({ match }: { match: MatchResult }) {
   const [expanded, setExpanded] = useState(false);
@@ -635,7 +635,7 @@ const CV_REQUEST_STATUS_LABELS: Record<CvRequestStatus, string> = {
   Delivered: 'CV delivered — check your messages',
 };
 
-// Tier2+'s per-match "request a CV" action (Architecture.md's "Tier 2
+// Tier2+'s per-match "request a CV" action (docs/engineering/architecture/README.md's "Tier 2
 // services" build order, step 3) — tied to this specific opportunity, not a
 // generic request, since a tailored CV needs the match's own requirements.
 // Server-side Tier2+-gated (POST /cv-requests), not just hidden here — this
@@ -843,7 +843,7 @@ function MatchCard({
 const MATCHES_PER_BATCH = 8;
 
 // Under the default "All open" view: says how many matches the user hid or
-// closed, with a one-tap way back to them (Match-Activity-Study.md §9,
+// closed, with a one-tap way back to them (docs/engineering/studies/Match-Activity-Study.md §9,
 // decision 2 — hidden matches never come back on their own, but they're
 // never out of reach either).
 function OutOfViewNote({
@@ -1273,7 +1273,7 @@ function MatchesPageContent() {
                 </p>
               ) : (
                 <>
-                  {/* Order changed 2026-12-06 (App-Review.md A5): the Free
+                  {/* Order changed 2026-12-06 (docs/product/App-Review.md A5): the Free
                     page on a phone was ~7,300px — map, three tall upgrade
                     cards and a nudge before the one real match, then a
                     locked card for every hidden match. Now: anything urgent,
@@ -1281,7 +1281,7 @@ function MatchesPageContent() {
                     and only then the upgrade options, the document nudge
                     and the map. */}
                   <div className="space-y-4">
-                    {/* Phase 5 (Monetization-Strategy.md §4.2e's in-app
+                    {/* Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app
                       expiry reminder) — the lapsed-tier branch only ever
                       applies while effectiveTier is Free, so this is the
                       one branch of /matches where it can actually render
@@ -1384,7 +1384,7 @@ function MatchesPageContent() {
               </div>
 
               <div className="mb-6 space-y-4">
-                {/* Phase 5 (Monetization-Strategy.md §4.2e's in-app expiry
+                {/* Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app expiry
                   reminder) — a Tier1/2 user mostly lives here, not on
                   /account, so the near/past-expiry banner needs to render
                   here too; renders nothing for Free/Tier3 or when not near
@@ -1396,7 +1396,7 @@ function MatchesPageContent() {
                   lapsedTierExpiresAt={state.lapsedTierExpiresAt}
                 />
                 {/* Outside the collapsible (fixed 2026-11-09, found by the
-                  tier-journey study — Monetization-Strategy.md §4.2b): a
+                  tier-journey study — docs/product/Monetization-Strategy.md §4.2b): a
                   user's own active Tier 3 case status (e.g. "we'll reach
                   out to schedule a conversation") was getting buried behind
                   this same collapsed accordion, confirmed live with a real

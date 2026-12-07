@@ -1,4 +1,4 @@
-// Cookie-free product analytics via Plausible (App-Review.md E4, decided
+// Cookie-free product analytics via Plausible (docs/product/App-Review.md E4, decided
 // 2026-12-06). Off unless NEXT_PUBLIC_PLAUSIBLE_DOMAIN is set. Events
 // carry no personal data — never an email, name, id or free text, only
 // fixed values like a step number or a tier name.

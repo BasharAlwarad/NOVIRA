@@ -46,7 +46,7 @@ public record CvDraftResponse(
 public record ReviseCvRequest(string Feedback);
 public record SetReferenceExampleRequest(bool IsReferenceExample);
 
-// The founder-facing queue for Tier2+ CV requests (Architecture.md's "Tier 2
+// The founder-facing queue for Tier2+ CV requests (docs/engineering/architecture/README.md's "Tier 2
 // services" build order, step 4 — review before delivery) plus the AI
 // generation/revision pipeline (step 5, built 2026-10-01). Admin-key
 // protected, same AdminAuthFilter as every other internal tool. The

@@ -24,7 +24,7 @@ public class MagicLinkToken
     public string? PendingProfileJson { get; set; }
 
     // The 6-digit code sent in the same email (added 2026-12-06,
-    // App-Review.md A4): typed on the page where sign-in started, so it
+    // docs/product/App-Review.md A4): typed on the page where sign-in started, so it
     // works when the link opens in a different browser (in-app browsers of
     // Instagram, Facebook, Gmail). Same token, so using the link or the
     // code uses up both. Stored as SignInCode.Hash(Id, code). A million

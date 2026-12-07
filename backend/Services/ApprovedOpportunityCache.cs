@@ -5,7 +5,7 @@ using Novira.Backend.Models;
 namespace Novira.Backend.Services;
 
 // The live (Approved) opportunities, kept in memory for a short while
-// (App-Review.md C4, 2026-12-06). /matches, /match-insights and the public
+// (docs/product/App-Review.md C4, 2026-12-06). /matches, /match-insights and the public
 // /opportunity-counts each loaded the whole list on every request — one of
 // the ~6 database round trips that made /matches take ~1.1 s from a
 // machine far from the database. The list only changes when an admin

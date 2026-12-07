@@ -149,7 +149,7 @@ public class Opportunity
     // A dual-study programme (Duales Studium): a bachelor's degree combined
     // with paid company training. Stored under University, since it's a
     // degree that needs a school certificate giving university access
-    // (Matching-Algorithm-Study.md §11, added 2026-12-06). Set by the
+    // (docs/engineering/studies/Matching-Algorithm-Study.md §11, added 2026-12-06). Set by the
     // Bundesagentur sync and the listing check from the API's
     // ausbildungsart.
     public bool IsDualStudy { get; set; }

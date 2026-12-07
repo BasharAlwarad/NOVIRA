@@ -77,7 +77,7 @@ public static class DocumentsEndpoints
 
             // Deliberately open to every signed-in user, Free tier included
             // (a brief Tier1+ gate added 2026-11-12 was reverted the same
-            // day — see Monetization-Strategy.md §4.2c). More documents
+            // day — see docs/product/Monetization-Strategy.md §4.2c). More documents
             // means better-verified profiles and better matching for
             // everyone, which is the actual product, not a premium extra;
             // gating the data-input step itself would work against the

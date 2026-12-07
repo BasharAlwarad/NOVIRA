@@ -76,7 +76,7 @@ function ReasonBars({ title, reasons }: { title: string; reasons: AdminReasonCou
   );
 }
 
-// Founder analytics over every user's match tracker (Match-Activity-Study.md
+// Founder analytics over every user's match tracker (docs/engineering/studies/Match-Activity-Study.md
 // step 6). Aggregate only — a single user's activity lives on their own
 // admin profile page. Everything is self-reported by users.
 export default function AdminMatchAnalyticsPage() {

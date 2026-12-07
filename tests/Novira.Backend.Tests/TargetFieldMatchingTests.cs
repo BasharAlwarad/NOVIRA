@@ -3,7 +3,7 @@ using Novira.Backend.Services;
 
 namespace Novira.Backend.Tests;
 
-// "Fields you'd like to move into" (Matching-Algorithm-Study.md §10, 2026-12-06).
+// "Fields you'd like to move into" (docs/engineering/studies/Matching-Algorithm-Study.md §10, 2026-12-06).
 public class TargetFieldMatchingTests
 {
     private static User Profile(string background, params string[] targets) => new()

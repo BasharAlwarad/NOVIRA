@@ -243,7 +243,7 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
               disabled={generating}
               title={
                 path === 'University'
-                  ? 'Searches daad.de, study-in-germany.de, and hochschulkompass.de only — see Matching-Algorithm-Study.md §8 for the source-credibility design.'
+                  ? 'Searches daad.de, study-in-germany.de, and hochschulkompass.de only — see docs/engineering/studies/Matching-Algorithm-Study.md §8 for the source-credibility design.'
                   : undefined
               }
               className="rounded-full bg-emerald-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"

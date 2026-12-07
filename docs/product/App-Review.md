@@ -36,7 +36,7 @@ Each item says what is wrong today, what others do, and what to change. Ranked b
 ### A6. The result page shows only numbers before signup
 **Today:** "27 Ausbildung positions / 0 University programs", then the signup box.
 **What others do:** ApplyBoard shows real program recommendations as part of onboarding; seeing one real, specific result is a stronger reason to sign up than a count.
-**Change (your call — it relaxes the staged reveal in `Plan.md`):** show the title and city of one real match (the same one a Free account would get), with the rest as a count.
+**Change (your call — it relaxes the staged reveal in `docs/product/Plan.md`):** show the title and city of one real match (the same one a Free account would get), with the rest as a count.
 
 ### A7. Paying from Egypt may fail at the card
 **Today:** Stripe card payments only. Egyptian banks restrict foreign-currency online spending — e.g. HSBC Egypt debit cards have international transactions stopped unless linked to a foreign-currency account, newer credit cards have no international limit for two months, and limits vary by bank and change often.
@@ -105,7 +105,7 @@ Nothing runs on push. **Change:** a GitHub Actions workflow running lint, type-c
 Errors only show up in a console window nobody is watching. **Change:** Sentry (has an EU region) on frontend and backend — you find out about a broken payment before the user tells you.
 
 ### E4. No product analytics
-There's no way to see where people drop out of the 14-step assessment, how many reach signup, or how many sign-ups pay — the core numbers `Plan.md` is built on. **Change:** a privacy-friendly, cookie-free, EU-hosted tool (e.g. Plausible or Umami) with a handful of funnel events; cookie-free means no consent banner is needed for it.
+There's no way to see where people drop out of the 14-step assessment, how many reach signup, or how many sign-ups pay — the core numbers `docs/product/Plan.md` is built on. **Change:** a privacy-friendly, cookie-free, EU-hosted tool (e.g. Plausible or Umami) with a handful of funnel events; cookie-free means no consent banner is needed for it.
 
 ### E5. Very large files
 `matches/page.tsx` (~1,500 lines), `admin/users/profiles/[id]/page.tsx` (~1,300), `editable-profile-section.tsx` (~1,260). Not urgent, but each change there is slower and riskier; split them when next touched heavily.

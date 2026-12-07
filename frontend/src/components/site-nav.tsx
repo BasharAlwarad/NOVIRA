@@ -221,7 +221,7 @@ export function SiteNav() {
             />
           ) : !pathname.startsWith('/assessment') ? (
             // Hidden on the assessment itself — a button to start what
-            // you're already doing (App-Review.md C4, 2026-12-06).
+            // you're already doing (docs/product/App-Review.md C4, 2026-12-06).
             <Link
               href="/assessment"
               className="btn btn-sm rounded-full border-0 bg-emerald-400 text-slate-950 hover:bg-emerald-300"
@@ -375,7 +375,7 @@ function FloatingContactButton({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  // Proper dialog behaviour (App-Review.md D5, 2026-12-06): focus moves
+  // Proper dialog behaviour (docs/product/App-Review.md D5, 2026-12-06): focus moves
   // into the drawer when it opens, Tab stays inside it, Escape closes it,
   // and focus returns to the button afterwards — what screen-reader and
   // keyboard users expect from a modal.

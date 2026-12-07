@@ -12,8 +12,8 @@ import {
 
 /**
  * Tier 1 verdict algorithm — a deterministic rules engine, not AI.
- * See Matching-Algorithm-Study.md for the research this is based on and
- * Plan.md §3/§8 for the wording-discipline rules this must respect:
+ * See docs/engineering/studies/Matching-Algorithm-Study.md for the research this is based on and
+ * docs/product/Plan.md §3/§8 for the wording-discipline rules this must respect:
  * the numeric scores below are internal only and must never be shown to
  * the user — only the qualitative `VerdictOutcome` (and the plain-language
  * improvement advice derived from it) they produce.
@@ -112,7 +112,7 @@ function germanLevelPoints(level: LanguageLevel | null): number {
 }
 
 // Ausbildung cares less about A2 (research: "possible but tough") and more
-// about clearing B1, so it uses its own scale per Matching-Algorithm-Study.md §5.2.
+// about clearing B1, so it uses its own scale per docs/engineering/studies/Matching-Algorithm-Study.md §5.2.
 function germanLevelPointsForAusbildung(level: LanguageLevel | null): number {
   switch (level) {
     case LanguageLevel.A2:
@@ -370,7 +370,7 @@ function scoreEmployment(answers: AssessmentAnswers): PathScore {
       label: 'Work experience',
       // Both languages contribute independently here — deliberately not
       // weighting English higher for IT/engineering fields yet, a
-      // reasonable MVP simplification to revisit (Matching-Algorithm-Study.md §6).
+      // reasonable MVP simplification to revisit (docs/engineering/studies/Matching-Algorithm-Study.md §6).
       points:
         answers.workExperience === WorkExperience.MoreThanFiveYears
           ? 4

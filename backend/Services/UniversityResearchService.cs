@@ -6,7 +6,7 @@ using Anthropic.Models.Messages;
 namespace Novira.Backend.Services;
 
 // AI-assisted University opportunity sourcing — the "Generate University"
-// pipeline Matching-Algorithm-Study.md §8 flagged as needing its own
+// pipeline docs/engineering/studies/Matching-Algorithm-Study.md §8 flagged as needing its own
 // source-credibility design before it's built (unlike Ausbildung, which
 // syncs from a real government API). Built 2026-08-29.
 //
@@ -27,7 +27,7 @@ public class UniversityResearchService
     private readonly ILogger<UniversityResearchService> _logger;
 
     // Germany's own official program directories — see
-    // Matching-Algorithm-Study.md §8's acquisition-strategy note ("official
+    // docs/engineering/studies/Matching-Algorithm-Study.md §8's acquisition-strategy note ("official
     // university/DAAD/Hochschulkompass pages as trusted, third-party
     // aggregators/agencies never used as a sole source"). Constraining the
     // web_search tool itself to these domains means search RESULTS can only

@@ -1,6 +1,6 @@
 import type { EffectiveTier } from '@/lib/contracts/account';
 
-// Config for the Tier 1/2 purchases — see Monetization-Strategy.md §4.1.
+// Config for the Tier 1/2 purchases — see docs/product/Monetization-Strategy.md §4.1.
 // Same "founder pastes the real Stripe Payment Link into .env.local,
 // feature silently disabled if unset" pattern as application-help.ts's
 // PAYMENT_LINK_BASE. Each Payment Link's own "after payment" redirect is
@@ -27,7 +27,7 @@ const TIER2_PAYMENT_LINK_FROM_TIER1 = process.env.NEXT_PUBLIC_TIER2_PAYMENT_LINK
 // mismatch here is a copy bug, not a billing bug, but still worth keeping
 // honest. See TierPricing.cs for why this isn't shared code across the
 // frontend/backend boundary.
-// Cut 2026-11-12 (Monetization-Strategy.md §4.2c), then moved to monthly
+// Cut 2026-11-12 (docs/product/Monetization-Strategy.md §4.2c), then moved to monthly
 // billing 2026-11-30 (§4.2e) — Tier2's price dropped again (€40 one-time →
 // €20/month) as part of that restructure; Tier1 is unchanged from the
 // earlier cut, just now a monthly charge instead of a one-time one. Must
@@ -39,11 +39,11 @@ const TIER2_PAYMENT_LINK_FROM_TIER1 = process.env.NEXT_PUBLIC_TIER2_PAYMENT_LINK
 export const TIER1_PRICE_EUR = 5;
 export const TIER2_PRICE_EUR = 20;
 
-// Monthly-access restructure, 2026-12-01 (Monetization-Strategy.md §4.2e):
+// Monthly-access restructure, 2026-12-01 (docs/product/Monetization-Strategy.md §4.2e):
 // Gold's old one-time €500 upfront fee became a recurring monthly
 // "Document & Profile Support Fee," and the success fee moved from €1,000
 // to €2,000 and is now University-only — Ausbildung has none at all (see
-// Legal.md §4's "second follow-up" for why). Shown as two separate figures
+// docs/legal/Legal.md §4's "second follow-up" for why). Shown as two separate figures
 // on University, not one combined total, since they're genuinely two
 // separate kinds of payment (a recurring monthly fee, then a one-time
 // success fee only if the application succeeds).
@@ -121,7 +121,7 @@ export function isTier2PurchaseEnabled(): boolean {
 // needs this itself to decide whether to say the discount is actually
 // being applied, not just silently show a lower number with no
 // explanation. Same reasoning as the carry-up-credit research in
-// Monetization-Strategy.md §4.2b: state the credit explicitly, don't
+// docs/product/Monetization-Strategy.md §4.2b: state the credit explicitly, don't
 // leave it implicit in a bare final price.
 export function tier2HasCarryUpDiscount(effectiveTier: EffectiveTier): boolean {
   return effectiveTier === 'Tier1' && TIER2_PAYMENT_LINK_FROM_TIER1.length > 0;

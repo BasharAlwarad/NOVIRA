@@ -1,6 +1,6 @@
 namespace Novira.Backend.Models;
 
-// What a user has decided about one of their matches (Match-Activity-Study.md
+// What a user has decided about one of their matches (docs/engineering/studies/Match-Activity-Study.md
 // §3). Started 2026-10-02 as a bare "I applied" marker; widened 2026-12-04
 // to a small set of self-reported states, kept deliberately short — the
 // research behind both rounds found that trackers with many stages get
@@ -44,7 +44,7 @@ public class MatchActivity
     // A fixed key from MatchStatusReasons (only for NotInterested/Rejected),
     // plus a short free-text note only when that key is "Other". Free text is
     // kept short and is never fed into automated advice — it can contain
-    // sensitive things (Match-Activity-Study.md §7).
+    // sensitive things (docs/engineering/studies/Match-Activity-Study.md §7).
     public string? Reason { get; set; }
     public string? ReasonNote { get; set; }
 
@@ -66,7 +66,7 @@ public class MatchActivity
     public required OpportunityPath OpportunityPath { get; set; }
 }
 
-// Append-only history of every status change (Match-Activity-Study.md §4).
+// Append-only history of every status change (docs/engineering/studies/Match-Activity-Study.md §4).
 // Never updated or deleted except by account deletion (cascade). Each row
 // carries a snapshot of why the match was shown at that moment — the fit
 // label, its factors, and the profile values matching used — because
@@ -97,7 +97,7 @@ public class MatchEvent
 // The fixed reason lists offered for NotInterested and Rejected. Keys are
 // stored; labels live in the frontend. Each NotInterested key maps to a
 // profile field or matching factor, which is what makes it usable for
-// advice later (Match-Activity-Study.md §5).
+// advice later (docs/engineering/studies/Match-Activity-Study.md §5).
 public static class MatchStatusReasons
 {
     public const string Other = "Other";

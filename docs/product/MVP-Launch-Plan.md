@@ -6,7 +6,7 @@ Every open item, in two parts, each ordered by what has to come first:
 - **Part 1, MVP:** what the product itself must have before real users see it. Almost all of it can be built and tested locally, now.
 - **Part 2, Production:** what it takes to put that product live safely, legally and measurably, and then grow it.
 
-Sources: `CLAUDE.md` (blockers and known issues), `App-Review.md`, `Legal.md`, `Competitor-Study.md`, `Monetization-Strategy.md`.
+Sources: `CLAUDE.md` (blockers and known issues), `docs/product/App-Review.md`, `docs/legal/Legal.md`, `docs/research/Competitor-Study.md`, `docs/product/Monetization-Strategy.md`.
 
 **Who:** F = founder, M = me (Claude), L = lawyer, T = tax adviser. Days are rough working days for my part.
 
@@ -70,7 +70,7 @@ All recommendations below were approved as written.
 | 9 | **G4 "Free official help" page + scam checklist** (EGC, Make it in Germany, ProRecognition, DAAD; how to check a recruiter's licence in Egypt) | 0.5 | — |
 | 10 | **G13 "Is this offer real?" check** — the user pastes or uploads a job/training offer or an agency message and gets a red-flag checklist (upfront fee, no verifiable employer, agency not on Egypt's licensed list, promised visa or "guaranteed" job, pressure to pay fast). Free for everyone; Silver users can also ask for a human look via Messages. Never names a company as a fraud (defamation risk): it reports which warning signs the offer shows and points to official checks. Legal check first | 1.5 | G4, legal check |
 | 11 | **G12 "My plan to Germany" with costs** — a personal timeline worked back from the user's target start date: reach the needed German level (G2), recognition (G3), documents, translations and Egypt MFA certification, applications, visa appointment, blocked account (students). Visa steps are general and link to the official embassy pages, no individual advice. Plus a cost calculator: language courses and exams, translations, recognition fee, visa (€75), blocked account (€11,904/yr, students), flight, first month, set against Ausbildung pay (G11). Free: the plan and the cost total; Bronze: the full step detail with dates and reminders | 3 | G2, G3, G11 |
-| 12 | **G16 Funding finder** — a curated list of 25–40 funding options from official sources only (DAAD scholarship database incl. EPOS and the joint DAAD–Egypt programmes, Deutschlandstipendium, the state-funded foundations that accept non-EU students, big universities' own scholarships, THAMM Plus for Egyptian Ausbildung candidates, employer-paid language/travel support). Each entry: amount, who can apply, level, field, German level, deadline, official link; checked twice a year. Matched to the profile (Egypt, path, level, field, German level, work experience), deadline reminders via the existing reminder job, shown in "My plan" next to the cost total, and as public SEO pages ("Scholarships for Egyptians in Germany"). Wording: "you may be able to apply — check the official criteria", never "you qualify"/"you will get it". Honest limits shown: no DAAD bachelor's scholarship for Egyptians; BAB only as "ask the Bundesagentur". List and pages free; profile matching and reminders free in the MVP too. **Also include the public programmes that lower training costs** (`Funding-and-Support-Study.md` §2): BAMF German courses for trainees, AsA flex, THAMM Plus, the recognition grant, BAB. Each gets "who applies" (user or employer) and "from abroad / only after arrival" | 3.5 | G12, legal check |
+| 12 | **G16 Funding finder** — a curated list of 25–40 funding options from official sources only (DAAD scholarship database incl. EPOS and the joint DAAD–Egypt programmes, Deutschlandstipendium, the state-funded foundations that accept non-EU students, big universities' own scholarships, THAMM Plus for Egyptian Ausbildung candidates, employer-paid language/travel support). Each entry: amount, who can apply, level, field, German level, deadline, official link; checked twice a year. Matched to the profile (Egypt, path, level, field, German level, work experience), deadline reminders via the existing reminder job, shown in "My plan" next to the cost total, and as public SEO pages ("Scholarships for Egyptians in Germany"). Wording: "you may be able to apply — check the official criteria", never "you qualify"/"you will get it". Honest limits shown: no DAAD bachelor's scholarship for Egyptians; BAB only as "ask the Bundesagentur". List and pages free; profile matching and reminders free in the MVP too. **Also include the public programmes that lower training costs** (`docs/research/Funding-and-Support-Study.md` §2): BAMF German courses for trainees, AsA flex, THAMM Plus, the recognition grant, BAB. Each gets "who applies" (user or employer) and "from abroad / only after arrival" | 3.5 | G12, legal check |
 | 13 | **G14 Share with family** — a read-only summary (Arabic and English) of the result, chosen path, plan, costs and Career outlook, as a link and PDF, for the parents who often decide or pay. Shows no documents or contact data; the user can revoke the link | 1 | G11, G12 |
 | 14 | **B1 About page + "where our listings come from"** (App-Review B1) | 0.6 | F's About content |
 | 15 | **D-C Interview guide** | 0.5 | D-C |
@@ -140,7 +140,7 @@ Right-to-left layout is checked in the end-to-end suite. F checks the wording. A
 3. Send the About-page content: name, short bio, photo, contact email.
 4. Ask 5–10 Egyptians in the target group how they'd pay online (international card? Fawry? InstaPay?).
 5. Check the Arabic wording.
-6. Book free startup consultations with hannoverimpuls and NBank (`Funding-and-Support-Study.md` §4). Ask about the Gründungsstipendium Niedersachsen: amount, whether you can keep your job, when to apply, and whether the open legal questions affect eligibility. If you pay for business advice, apply for the BAFA consulting grant **before** the consulting starts.
+6. Book free startup consultations with hannoverimpuls and NBank (`docs/research/Funding-and-Support-Study.md` §4). Ask about the Gründungsstipendium Niedersachsen: amount, whether you can keep your job, when to apply, and whether the open legal questions affect eligibility. If you pay for business advice, apply for the BAFA consulting grant **before** the consulting starts.
 
 ## 1.9 The MVP is done when
 
@@ -228,7 +228,7 @@ Right-to-left layout is checked in the end-to-end suite. F checks the wording. A
 
 ## 2.7 Marketing (founder)
 
-Facebook groups and Arabic short videos, as written in `Plan.md` §9. Start only after the soft launch works.
+Facebook groups and Arabic short videos, as written in `docs/product/Plan.md` §9. Start only after the soft launch works.
 
 ## 2.8 Founder tasks just before production (checklist)
 
@@ -256,7 +256,7 @@ In order:
 - University motivation letters (D-D) and blocked-account partners (Expatrio/Fintiba).
 - Employer-paid income (B6).
 - The UG company.
-- Larger funding programmes (`Funding-and-Support-Study.md` §3): develoPPP Ventures (needs a company registered in Egypt), the EU Migration Partnership Facility (join a consortium as a partner), and employer-side programmes as part of the employer pitch (B6).
+- Larger funding programmes (`docs/research/Funding-and-Support-Study.md` §3): develoPPP Ventures (needs a company registered in Egypt), the EU Migration Partnership Facility (join a consortium as a partner), and employer-side programmes as part of the employer pitch (B6).
 
 **Smaller known issues:**
 - missing test-document files;

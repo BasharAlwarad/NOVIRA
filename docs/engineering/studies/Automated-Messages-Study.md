@@ -61,7 +61,7 @@ Sources at the bottom. These are mostly vendor blogs (email/messaging tool compa
 1. **One job, one link.** A message either confirms, informs, or asks — not all three. One clear link to the one page that matters.
 2. **Three answers, always:** what changed · what it means for you · what to do next (or "nothing to do").
 3. **Dates are exact** ("until 2 Jan 2027"), never "in a month".
-4. **Never promise outcomes.** "Help you apply / prepare", never "we'll get you in" (`Legal.md` §1 wording discipline; run `novira-legal-check` on final copy).
+4. **Never promise outcomes.** "Help you apply / prepare", never "we'll get you in" (`docs/legal/Legal.md` §1 wording discipline; run `novira-legal-check` on final copy).
 5. **Never say "reply here" to Free or Bronze** — they can't.
 6. **Once per event.** Each message must be safe against double-firing (a refreshed Stripe redirect, an admin clicking twice) — same discipline as the welcome message's `WelcomedAt` and the approval message's "only on a change to Approved".
 7. **Transactional always sends; nudges are capped** at most one per user per week, and never in the same week as a payment.
@@ -150,7 +150,7 @@ Legend — **Status:** ✅ exists · ✏️ exists, improve the text · 🆕 new
 | H1 | Consultation Scheduled | — | **Not sent — decided 2026-12-03:** scheduling stays in chat. | ❌ won't build |
 | H2 | Active Search | We're now searching for you | "We've started actively looking for {target, or 'the right opportunity'} for you. We'll message you here as soon as there's something concrete." | 🆕 event |
 | H3 | Application Submitted | Your application has been submitted | "We've submitted your application to {provider} for {title}, under your signed authorization. The decision is theirs; we'll tell you as soon as we hear anything." | 🆕 event |
-| H4 | Secured — Ausbildung | Congratulations — your place is secured! | "Your Ausbildung place at {provider} is confirmed. There's no success fee for Ausbildung. Here's what usually comes next: …" (no visa advice — refer to a licensed lawyer, `Legal.md`) | 🆕 event |
+| H4 | Secured — Ausbildung | Congratulations — your place is secured! | "Your Ausbildung place at {provider} is confirmed. There's no success fee for Ausbildung. Here's what usually comes next: …" (no visa advice — refer to a licensed lawyer, `docs/legal/Legal.md`) | 🆕 event |
 | H5 | Secured — University | Your opportunity is secured — one last step | ✅ (success fee request) |
 | H6 | Complete | Your Tier 3 case is complete | ✅ |
 | H7 | Refunded | Your refund has been processed | "We've refunded {amount}. It can take 5–10 days to appear." | 🆕 event |
@@ -160,7 +160,7 @@ Legend — **Status:** ✅ exists · ✏️ exists, improve the text · 🆕 new
 | ID | When | Who | Subject | Status / needs |
 |---|---|---|---|---|
 | I1 | New approved opportunities match the user's profile | All tiers (Free: count only, details locked) | N new matches for you this week | 🆕 daily/weekly job · weekly digest, never per-listing. This is also the honest way to rebuild the "priority match alerts" Silver claim that was dropped on 2026-12-02 (Silver could get it immediately, everyone else weekly) — only re-add it to marketing once it's built. |
-| I2 | A match the user marked Applied is still Applied 14 days later | All tiers | Any news from {provider}? | ✅ built 2026-12-04 (Match-Activity-Study.md step 3) · hourly job, capped nudge, up to 3 matches per message, once per match per Applied mark. |
+| I2 | A match the user marked Applied is still Applied 14 days later | All tiers | Any news from {provider}? | ✅ built 2026-12-04 (docs/engineering/studies/Match-Activity-Study.md step 3) · hourly job, capped nudge, up to 3 matches per message, once per match per Applied mark. |
 | I3 | Still Applied 6 weeks later (up to 90 days) | All tiers | Still no answer from {provider}? | ✅ built 2026-12-04 · capped nudge. Suggests marking "No response"; never sets it for the user. |
 | I4 | User opened a match's official page 3–14 days ago and set no status | All tiers | Did you apply to {title}? | ✅ built 2026-12-04 · capped nudge, once per match ever. Uses the step 2 click signal. |
 | I5 | A Saved match's application deadline is within 7 days | All tiers | Deadline coming up: {title} | ✅ built 2026-12-04 · **not capped** (the user saved it themselves; a week's delay would make it useless), once per match per deadline. |

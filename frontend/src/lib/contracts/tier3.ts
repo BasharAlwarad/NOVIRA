@@ -16,13 +16,13 @@ export type Tier3CaseStatus =
 // opportunity) — see the backend model's own comment for why.
 //
 // monthlyAmountEur (renamed from upfrontAmountEur, 2026-12-01 monthly-access
-// restructure — Monetization-Strategy.md §4.2e): the carry-up-adjusted
+// restructure — docs/product/Monetization-Strategy.md §4.2e): the carry-up-adjusted
 // amount for the FIRST monthly payment only, frozen at send-agreement time.
 // Renewals charge the full rate — see tier-pricing.ts's
 // TIER3_FULL_MONTHLY_EUR. path is null until the agreement is sent (frozen
 // from the user's DesiredPath at that moment) — University carries a
 // success fee, Ausbildung does not.
-// isPaymentOverdue (Phase 4, Monetization-Strategy.md §4.2e's "Gold
+// isPaymentOverdue (Phase 4, docs/product/Monetization-Strategy.md §4.2e's "Gold
 // mid-case handling"): true only once the case is genuinely underway
 // (AgreementSigned/ActiveSearch/ApplicationSubmitted/Secured — never while
 // still Requested/ConsultationScheduled, since no payment has happened yet,

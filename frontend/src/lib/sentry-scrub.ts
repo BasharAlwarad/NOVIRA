@@ -1,6 +1,6 @@
 import type { BrowserOptions, ErrorEvent } from '@sentry/nextjs';
 
-// Error monitoring (App-Review.md E3) must never carry a sign-in token or
+// Error monitoring (docs/product/App-Review.md E3) must never carry a sign-in token or
 // session out of the app: magic links put the token in the URL
 // (/auth/verify?token=…), and the session is a cookie. Sentry v11
 // collects user info, cookies, headers, query strings, request bodies and

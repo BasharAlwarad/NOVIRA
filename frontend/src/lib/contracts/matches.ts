@@ -36,7 +36,7 @@ export interface MatchResult {
   // MatchPreferenceRanker). Null otherwise.
   rankingNote?: string | null;
   // Set when this listing is in a field related to the user's, not the
-  // same one (Matching-Algorithm-Study.md §9) — the listing's own field
+  // same one (docs/engineering/studies/Matching-Algorithm-Study.md §9) — the listing's own field
   // key. Null = exact field match.
   relatedOccupationField?: string | null;
   // Set when this listing is in one of the fields the user would like to
@@ -71,7 +71,7 @@ export interface PathCount {
 // gets the full list with blurredCount always 0.
 export interface MatchesResponse {
   effectiveTier: EffectiveTier;
-  // Phase 5 (Monetization-Strategy.md §4.2e's in-app expiry reminder) —
+  // Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app expiry reminder) —
   // added so AccessStatus (components/access-status.tsx) can render on
   // /matches, not just /account. See Account.lapsedTier's own comment for
   // why tierExpiresAt alone isn't enough.

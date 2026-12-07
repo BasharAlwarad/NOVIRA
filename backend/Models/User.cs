@@ -96,7 +96,7 @@ public class User
     public EducationLevel? HighestEducation { get; set; }
     public string? OccupationField { get; set; }
     // Fields the user would like to move into, up to 3 (optional) —
-    // Matching-Algorithm-Study.md §10, added 2026-12-06. OccupationField
+    // docs/engineering/studies/Matching-Algorithm-Study.md §10, added 2026-12-06. OccupationField
     // above is their background (a fact, which an approved document can
     // override); these are a wish, so no document ever overrides them.
     // Used only for matching Ausbildung and bachelor's programmes.

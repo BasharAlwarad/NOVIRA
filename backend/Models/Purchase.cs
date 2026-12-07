@@ -1,6 +1,6 @@
 namespace Novira.Backend.Models;
 
-// The three paid tiers — see Monetization-Strategy.md §4.1 for the current
+// The three paid tiers — see docs/product/Monetization-Strategy.md §4.1 for the current
 // scope/price of each (deliberately not restated here or anywhere in code
 // comments, since it's been revised five times already; this enum only
 // needs to distinguish which tier a purchase was for, not what it costs).
@@ -34,7 +34,7 @@ public enum PurchaseStatus
 // Verified* profile fields (DocumentsAdminEndpoints.cs's
 // RecomputeVerifiedData) — avoids a stored flag ever drifting out of sync
 // with what was actually paid, and doubles as the real conversion-tracking
-// data Monetization-Strategy.md §4.3 asked for, with no separate analytics
+// data docs/product/Monetization-Strategy.md §4.3 asked for, with no separate analytics
 // table needed.
 public class Purchase
 {
@@ -54,7 +54,7 @@ public class Purchase
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? RefundedAt { get; set; }
 
-    // The monthly-access restructure (Monetization-Strategy.md §4.2e,
+    // The monthly-access restructure (docs/product/Monetization-Strategy.md §4.2e,
     // 2026-11-30) — a purchase now grants access for one month, not
     // forever. Nullable, not required, deliberately: every purchase made
     // before this field existed has no sensible value to backfill, and
@@ -70,7 +70,7 @@ public class Purchase
     // "a paid purchase happened, someone should check this user's profile
     // answers for mistakes" that was previously just an unwritten intention
     // with no mechanism behind it at all (flagged as an open build item in
-    // Monetization-Strategy.md since 2026-09-27). Deliberately per-purchase,
+    // docs/product/Monetization-Strategy.md since 2026-09-27). Deliberately per-purchase,
     // not a single "last reviewed" timestamp on User — a user can buy into
     // multiple tiers over time, and each new purchase is its own reason to
     // look again, not something one past review should silently cover

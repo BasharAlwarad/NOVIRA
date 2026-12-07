@@ -2,7 +2,7 @@ using Sentry;
 
 namespace Novira.Backend.Services;
 
-// Backend error monitoring (App-Review.md E3, 2026-12-06). Off unless
+// Backend error monitoring (docs/product/App-Review.md E3, 2026-12-06). Off unless
 // Sentry:Dsn is configured (use the EU, de.sentry.io, project's DSN).
 // Errors only — no performance tracing. Never sends who the user is or
 // anything that works as a credential: SendDefaultPii is off (no user,

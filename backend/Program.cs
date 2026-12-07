@@ -16,12 +16,12 @@ using QuestPDF.Infrastructure;
 // Community license — free at NOVIRA's current revenue scale (QuestPDF's
 // license is gated on the using organization's annual gross revenue, not
 // seats/usage). Worth revisiting only if that ever changes — see
-// Architecture.md's "Tier 2 services" PDF-rendering section.
+// docs/engineering/architecture/README.md's "Tier 2 services" PDF-rendering section.
 QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Error monitoring — off unless Sentry:Dsn is set (App-Review.md E3).
+// Error monitoring — off unless Sentry:Dsn is set (docs/product/App-Review.md E3).
 builder.AddNoviraSentry();
 
 builder.Services.AddCors(options =>
@@ -481,7 +481,7 @@ static string BuildResultEmailHtml(SaveResultRequest request, IConfiguration con
         sb.Append("</td></tr>");
     }
 
-    // Requirements-based eligibility check — see Matching-Algorithm-Study.md §7
+    // Requirements-based eligibility check — see docs/engineering/studies/Matching-Algorithm-Study.md §7
     var eligibilityChecks = request.EligibilityChecks ?? [];
     if (eligibilityChecks.Count > 0)
     {
@@ -602,7 +602,7 @@ public record ProfileSnapshot(
     FinancialSituation? FinancialSituation,
     StartTimeline? StartTimeline,
     RegionFlexibility? RegionFlexibility,
-    // Optional, up to 3 (Matching-Algorithm-Study.md §10). Last and
+    // Optional, up to 3 (docs/engineering/studies/Matching-Algorithm-Study.md §10). Last and
     // defaulted so callers that don't send it still bind.
     List<string>? TargetOccupationFields = null);
 

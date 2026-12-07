@@ -52,7 +52,7 @@ export async function clearMatchStatus(opportunityId: string): Promise<void> {
   }
 }
 
-// "View official page" was clicked (Match-Activity-Study.md step 2).
+// "View official page" was clicked (docs/engineering/studies/Match-Activity-Study.md step 2).
 // Fire-and-forget: `keepalive` lets the request finish even if the page is
 // navigating away, and a failure is silently ignored — it's a signal, never
 // something that should get in the user's way.

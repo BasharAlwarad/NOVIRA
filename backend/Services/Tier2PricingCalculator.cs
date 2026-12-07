@@ -12,7 +12,7 @@ namespace Novira.Backend.Services;
 // Tier2 stays self-checkout with no agreement step, so the expected amount
 // is just recomputed at verify-session time.
 //
-// Monthly-access restructure (Monetization-Strategy.md §4.2e, 2026-11-30)
+// Monthly-access restructure (docs/product/Monetization-Strategy.md §4.2e, 2026-11-30)
 // — the carry-up is a ONE-TIME credit at the moment of this charge, not an
 // ongoing discount tied to keeping Tier1 separately renewed forever: this
 // function just checks, every time it's called, whether an active
@@ -30,7 +30,7 @@ namespace Novira.Backend.Services;
 // history separately.
 public static class Tier2PricingCalculator
 {
-    // Cut 2026-11-12 (Monetization-Strategy.md §4.2c), then moved to a
+    // Cut 2026-11-12 (docs/product/Monetization-Strategy.md §4.2c), then moved to a
     // monthly price 2026-11-30 (§4.2e) — Tier1's own price (€5) is
     // unchanged from Phase 1, only Tier2's full price dropped (€40 → €20)
     // as part of the move to monthly billing.

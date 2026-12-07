@@ -18,7 +18,7 @@ type LoadState =
 /**
  * Real matching-opportunity counts, computed server-side against the live
  * (admin-approved) opportunities database via MatchingService — replaces
- * the old PlaceholderOpportunityCounts mock. Since 2026-12-06 (App-Review.md
+ * the old PlaceholderOpportunityCounts mock. Since 2026-12-06 (docs/product/App-Review.md
  * A6, founder's decision D2) it also shows ONE real match — title, city
  * and fit — as a concrete reason to sign up; everything else about it
  * (and every other match) still waits for signup — see SignupPrompt.tsx,
@@ -124,7 +124,7 @@ const FIT_STYLES: Record<string, string> = {
   'Limited fit': 'bg-slate-100 text-slate-600',
 };
 
-// Related-field matches (Matching-Algorithm-Study.md §9) are counted in the
+// Related-field matches (docs/engineering/studies/Matching-Algorithm-Study.md §9) are counted in the
 // total but named separately, so the number never reads as inflated.
 function RelatedCountNote({ related }: { related?: number }) {
   if (!related) return null;

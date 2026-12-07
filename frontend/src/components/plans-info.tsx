@@ -6,11 +6,11 @@ import {
   TIER3_UNIVERSITY_SUCCESS_FEE_EUR,
 } from '@/lib/tier-pricing';
 
-// Shared plan comparison + FAQ (App-Review.md B2, 2026-12-06), on all
+// Shared plan comparison + FAQ (docs/product/App-Review.md B2, 2026-12-06), on all
 // three /plans pages and the homepage. Every row and answer describes
 // what the app really does today — check the code before adding a row
 // (two Silver bullets were once sold with nothing built behind them,
-// CLAUDE.md 2026-12-02). Wording follows Legal.md §1/§3: program fit,
+// CLAUDE.md 2026-12-02). Wording follows docs/legal/Legal.md §1/§3: program fit,
 // never visa eligibility; "help you complete and submit", never "on your
 // behalf"; no outcome promises.
 

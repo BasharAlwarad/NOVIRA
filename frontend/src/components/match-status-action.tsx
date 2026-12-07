@@ -25,7 +25,7 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-// The per-match tracker on /matches (Match-Activity-Study.md §3, step 1).
+// The per-match tracker on /matches (docs/engineering/studies/Match-Activity-Study.md §3, step 1).
 // Replaces the old single "Mark as applied" button with a short set of
 // self-reported states. Every action is one tap; a reason is always offered
 // for "Not interested" and "Rejected" but never required (study §9,

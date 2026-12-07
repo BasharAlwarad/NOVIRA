@@ -9,7 +9,7 @@ namespace Novira.Backend.Services;
 
 public record ReminderRunResult(int Sent, List<string> Details);
 
-// Time-based automated messages (Automated-Messages-Study.md Phase 2, built
+// Time-based automated messages (docs/engineering/studies/Automated-Messages-Study.md Phase 2, built
 // 2026-12-03): Bronze/Silver access ending (E1 7 days before, E2 last day,
 // E3 just ended) and Gold monthly fee overdue (D5). In-app only — the
 // founder's decision: email is kept for the few genuinely critical things.
@@ -38,7 +38,7 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
     public const string WeeklyNewMatches = "WeeklyNewMatches";   // I1
     private static readonly string[] NudgeKinds = [ProfileReminder, WinBack, WeeklyNewMatches];
 
-    // Match follow-ups (Match-Activity-Study.md §4, step 3). Recorded one
+    // Match follow-ups (docs/engineering/studies/Match-Activity-Study.md §4, step 3). Recorded one
     // SentReminder per match, with the opportunity id in the Kind (e.g.
     // "MatchAnyNews:<id>"), so each match gets each prompt once even though
     // one message can cover several matches. The first three are capped

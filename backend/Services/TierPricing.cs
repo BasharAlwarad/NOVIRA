@@ -7,7 +7,7 @@ namespace Novira.Backend.Services;
 // paid amount matches what we expect before ever trusting it (never trust
 // the client to say how much was paid). Deliberately doesn't restate *why*
 // these numbers were chosen — that reasoning lives in
-// Monetization-Strategy.md §4.1 and gets revised independently of this
+// docs/product/Monetization-Strategy.md §4.1 and gets revised independently of this
 // file; this is just the number this code needs in order to function.
 //
 // Neither the Tier2 nor the Tier3 entry below is actually read for that
@@ -17,10 +17,10 @@ namespace Novira.Backend.Services;
 // shows a stale number if something else ever reads it for display.
 public static class TierPricing
 {
-    // Tier1/Tier2 cut 2026-11-12 (Monetization-Strategy.md §4.2c) — early-
+    // Tier1/Tier2 cut 2026-11-12 (docs/product/Monetization-Strategy.md §4.2c) — early-
     // stage, deliberately low prices to build volume/trust toward the
     // higher tiers. All three moved to a monthly-access model 2026-11-30/
-    // 12-01 (Monetization-Strategy.md §4.2e) — Tier3's figure is now its
+    // 12-01 (docs/product/Monetization-Strategy.md §4.2e) — Tier3's figure is now its
     // full monthly Document & Profile Support Fee (Tier3PricingCalculator.
     // FullGoldMonthlyEur), not the old one-time €500 upfront amount; the
     // University-only €2,000 success fee is still collected separately

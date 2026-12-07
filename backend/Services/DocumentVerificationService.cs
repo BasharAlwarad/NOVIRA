@@ -9,7 +9,7 @@ namespace Novira.Backend.Services;
 // four-level user-data model — see Models/User.cs). This is the first real
 // LLM call anywhere in the live app: everything before this (the Tier 1
 // verdict, eligibility checks, opportunity matching) is a deterministic
-// rules engine by deliberate design — see Matching-Algorithm-Study.md §5.1
+// rules engine by deliberate design — see docs/engineering/studies/Matching-Algorithm-Study.md §5.1
 // and CLAUDE.md's "Matching algorithm" section for why. Document
 // verification is a genuinely different case: the input is an unstructured
 // scanned image/PDF, which no rule can read. It still stays inside the

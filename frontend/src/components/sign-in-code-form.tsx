@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { RateLimitedError, verifySignInCode } from '@/lib/api/auth';
 
 // "Enter the code instead" on the check-your-inbox screens (added
-// 2026-12-06, App-Review.md A4). The sign-in email has a link and a
+// 2026-12-06, docs/product/App-Review.md A4). The sign-in email has a link and a
 // 6-digit code; when the link opens in a different browser (Instagram,
 // Facebook or Gmail's in-app browser), typing the code here signs in this
 // browser — the one the person actually started in. Lands where the link

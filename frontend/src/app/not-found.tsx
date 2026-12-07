@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: 'Page not found',
 };
 
-// Branded 404 (App-Review.md C2, 2026-12-06) — replaces Next.js's bare
+// Branded 404 (docs/product/App-Review.md C2, 2026-12-06) — replaces Next.js's bare
 // default, which had no navigation and no way back.
 export default function NotFound() {
   return (

@@ -21,11 +21,11 @@ import { TIER1_PRICE_EUR, TIER2_PRICE_EUR, TIER3_FULL_MONTHLY_EUR } from '@/lib/
 // numbers). Checked against novira-legal-check before writing: the
 // eligibility-requirement breakdown in step 2 is scoped to university and
 // Ausbildung only (it doesn't cover employment — see
-// Matching-Algorithm-Study.md §7), so this copy is careful to attach that
+// docs/engineering/studies/Matching-Algorithm-Study.md §7), so this copy is careful to attach that
 // breakdown to those two paths specifically rather than implying it's the
 // same for all three; step 4 mirrors Tier 3's own established wording
 // ("help...complete and submit," under a signed agreement — never "on your
-// behalf," see tier3-request.tsx and Legal.md §3).
+// behalf," see tier3-request.tsx and docs/legal/Legal.md §3).
 const HOW_IT_WORKS_STEPS = [
   {
     title: 'Take the assessment',
@@ -53,7 +53,7 @@ const HOW_IT_WORKS_STEPS = [
 // the real tier funnel, and doubles as the "what do I get at each level"
 // explainer the nav's tier badge links to (/#services).
 //
-// Shown to every visitor since 2026-12-06 (App-Review.md A1, founder's
+// Shown to every visitor since 2026-12-06 (docs/product/App-Review.md A1, founder's
 // decision D1), reversing the 2026-11-01 redirect that sent anyone
 // without a profile straight to /assessment — first-time visitors landed
 // on a 14-question form with no idea what NOVIRA is. Server-rendered so

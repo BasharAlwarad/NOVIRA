@@ -1,7 +1,7 @@
 import type { OpportunityPath } from '@/lib/contracts/opportunities';
 
 // Mirrors backend/Models/MatchActivity.cs's MatchStatus. A small,
-// self-reported set (Match-Activity-Study.md §3): before applying, in
+// self-reported set (docs/engineering/studies/Match-Activity-Study.md §3): before applying, in
 // progress, and closed outcomes.
 export type MatchStatus =
   | 'Saved'
@@ -63,7 +63,7 @@ export interface SetMatchStatusRequest {
 }
 
 // Mirrors backend/Endpoints/MatchActivityEndpoints.cs's MatchFunnelResponse
-// (Match-Activity-Study.md step 4). shown/applied/interview/offer are
+// (docs/engineering/studies/Match-Activity-Study.md step 4). shown/applied/interview/offer are
 // cumulative funnel stages ("reached at least"); the rest are counts of the
 // current status. All self-reported.
 export interface MatchFunnel {
@@ -80,7 +80,7 @@ export interface MatchFunnel {
 }
 
 // Mirrors backend/Services/MatchInsightsService.cs — rule-based suggestions
-// from the user's own match history (Match-Activity-Study.md step 5). `id`
+// from the user's own match history (docs/engineering/studies/Match-Activity-Study.md step 5). `id`
 // changes when the count behind a tip changes, so a dismissed tip only
 // returns if there's more behind it.
 export interface MatchInsightLink {

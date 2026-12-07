@@ -8,7 +8,7 @@ import {
   createDefaultAssessmentState,
 } from '@/types/assessment';
 
-// "Fields you'd like to move into" (Matching-Algorithm-Study.md §10).
+// "Fields you'd like to move into" (docs/engineering/studies/Matching-Algorithm-Study.md §10).
 function stateWith(targets: OccupationField[]) {
   const state = createDefaultAssessmentState();
   state.answers = makeAnswers({ targetOccupationFields: targets });

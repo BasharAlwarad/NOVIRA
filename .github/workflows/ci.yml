@@ -1,5 +1,5 @@
 # Runs on every push and pull request: the checks that used to be run by
-# hand before each commit (App-Review.md E1/E2).
+# hand before each commit (docs/product/App-Review.md E1/E2).
 name: CI
 
 on:

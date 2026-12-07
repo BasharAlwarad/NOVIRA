@@ -4,7 +4,7 @@ Operating manual for Claude Code in this repo. Kept short on purpose (target < 2
 
 ## What NOVIRA is
 
-Helps people from the Middle East/North Africa (Egypt first) find a pathway to Germany: university, Ausbildung, or (later) employment. Users take a 14-step assessment, get a client-side rules-engine verdict, sign up (magic link + 6-digit code), and see real matched opportunities. Paid tiers: Bronze €5/month (all matches), Silver €20/month (CV & cover letter, messaging), Gold €50/month + University-only success fee (full service). Prices and tier logic: `Monetization-Strategy.md` §4.
+Helps people from the Middle East/North Africa (Egypt first) find a pathway to Germany: university, Ausbildung, or (later) employment. Users take a 14-step assessment, get a client-side rules-engine verdict, sign up (magic link + 6-digit code), and see real matched opportunities. Paid tiers: Bronze €5/month (all matches), Silver €20/month (CV & cover letter, messaging), Gold €50/month + University-only success fee (full service). Prices and tier logic: `docs/product/Monetization-Strategy.md` §4.
 
 - `frontend/` — Next.js 16 (App Router), React 19, TypeScript, Tailwind v4, DaisyUI. Owns all UI. The Tier 1 verdict (`src/lib/assessment-verdict.ts`) and eligibility check (`src/lib/eligibility-check.ts`) run in the browser, no backend.
 - `backend/` — ASP.NET Core (.NET 9) minimal API, EF Core + Npgsql, Postgres on Azure (West US for now). `Program.cs` is the composition root; code is in `Models/`, `Data/`, `Services/`, `Endpoints/`, `Hubs/`.
@@ -14,23 +14,20 @@ Helps people from the Middle East/North Africa (Egypt first) find a pathway to G
 
 ## Where things are (read on demand, never all at once)
 
+**Full index: `docs/README.md`** (every doc with "read when"). The ones needed most:
+
 | Doc | Read when |
 |---|---|
-| `MVP-Launch-Plan.md` | Picking the next piece of work. **The approved plan (2026-12-07): Part 1 MVP, then Part 2 Production** |
-| `Architecture.md` | You need the design or history of a specific feature — read only that section |
-| `docs/engineering/build-log.md` | You need a dated build record, an old QA finding, or a section an older doc/code comment calls "CLAUDE.md's …" (e.g. "Pre-deployment blockers", "Deferred", "Known issues from …"). It's the full pre-2026-12-07 CLAUDE.md |
-| `Plan.md` | Business/product reasoning: funnel, why rules engine not LLM, English-first, roadmap |
-| `Legal.md` | Anything touching legal scope, consent, data, apply-on-behalf (RDG, GDPR, Egypt PDPL) |
-| `Monetization-Strategy.md` | Pricing, tiers, trial, carry-up credits |
-| `Matching-Algorithm-Study.md` | Changing `assessment-verdict.ts`, `occupation-demand.ts`, `MatchingService.cs`, related/target fields |
-| `Match-Activity-Study.md` | `MatchActivity`, `/matches` filters, behaviour analysis |
-| `Automated-Messages-Study.md` | Adding/changing any automatic user message (wording lives in `backend/Services/MessageTemplates.cs`) |
-| `Testing.md` | Test personas (10 seeded), fixtures |
-| `App-Review.md` | Whole-app review and its phases |
-| `Competitor-Study.md` | Tiers, pricing, positioning vs. competitors |
-| `Funding-and-Support-Study.md` | Grants, startup support, public programmes for users/employers |
-| `Working-Process-Review.md` | How we work with Claude Code (this setup), approved 2026-12-07 |
-| `Legal-Outreach-Notes.md` | Status of lawyer outreach |
+| `docs/product/MVP-Launch-Plan.md` | Picking the next piece of work. **The approved plan (2026-12-07): Part 1 MVP, then Part 2 Production** |
+| `docs/decisions.md` | What was decided and when (one dated line per founder decision) |
+| `docs/engineering/architecture/README.md` | Design/history of a feature — index of feature files; read only the one you need |
+| `docs/legal/Legal.md` | Anything touching legal scope, consent, data, apply-on-behalf (RDG, GDPR, Egypt PDPL) |
+| `docs/product/Monetization-Strategy.md` | Pricing, tiers, trial, carry-up credits |
+| `docs/engineering/studies/` | Matching algorithm, match activity, automated messages (wording lives in `backend/Services/MessageTemplates.cs`) |
+
+**Old references:** docs and code comments often say "CLAUDE.md's '<section>'" (e.g. "Pre-deployment blockers", "Known issues from …", "Account signup"). Search that section name in `docs/engineering/build-log.md` (the full CLAUDE.md as of 2026-12-07) or the architecture index.
+
+**Where new things go:** a build record → the matching `docs/engineering/architecture/*.md` file; a decision → `docs/decisions.md`; a study → `docs/research/` or `docs/engineering/studies/` with the standard header (see `docs/README.md`). Not into this file.
 
 ## How we work (founder's standing rules)
 
@@ -38,9 +35,9 @@ Helps people from the Middle East/North Africa (Egypt first) find a pathway to G
 2. **Plan mode for bigger work** (approved 2026-12-07): changes across several layers, payments, legal/consent, data migrations. Write the plan (goal, out of scope, data changes, how it will be verified), get approval, then code.
 3. **Research agents** (approved 2026-12-07): for study-sized questions (several independent parts), use parallel research subagents writing findings with sources to files, then combine. Small factual questions: search directly. Official sources first; every claim with a URL; mark anything unconfirmed. Web answers end with a Sources list.
 4. **Verify for real** before saying "works/fixed/done": real HTTP calls and Playwright against running servers, never code reading alone. Use the `novira-verify` skill.
-5. **Breadth-first:** get each piece working end-to-end before polishing. Every shortcut or known gap gets tracked (in `MVP-Launch-Plan.md` or the relevant doc), never silently dropped.
+5. **Breadth-first:** get each piece working end-to-end before polishing. Every shortcut or known gap gets tracked (in `docs/product/MVP-Launch-Plan.md` or the relevant doc), never silently dropped.
 6. **Legal work is paused** (prototype): track legal items, don't push them. Still run `novira-legal-check` on user-facing wording, data collection, consent, pricing tied to outcomes, or acting for a user.
-7. **Keep docs in sync** with every change, and keep this file short: new history goes to `Architecture.md` or the build log, not here.
+7. **Keep docs in sync** with every change, and keep this file short: new history goes to `docs/engineering/architecture/README.md` or the build log, not here.
 8. **Opinion first:** give a recommendation, not a survey of options.
 
 ## Hard rules
@@ -73,13 +70,13 @@ Helps people from the Middle East/North Africa (Egypt first) find a pathway to G
 
 ## Current phase
 
-**Now:** `MVP-Launch-Plan.md` Part 1 (approved 2026-12-07). First, the process setup from `Working-Process-Review.md` §5 (this file was step 1); then G1 listings and the test database.
+**Now:** `docs/product/MVP-Launch-Plan.md` Part 1 (approved 2026-12-07). First, the process setup from `docs/process/Working-Process-Review.md` §5 (this file was step 1); then G1 listings and the test database.
 
 **Still deferred** (don't build unless asked): opening document upload to real users (waits for the legal review of consent wording); paid Gold at launch (MVP has "Request a call" only); company formation and lawyer work (founder, parallel).
 
 ## Do not deploy until (open blockers)
 
-Full context per item in the build log, "Pre-deployment blockers", and `MVP-Launch-Plan.md` §2.4.
+Full context per item in the build log, "Pre-deployment blockers", and `docs/product/MVP-Launch-Plan.md` §2.4.
 
 - Resend sending domain verified (most urgent: without it nobody but the founder can sign in).
 - Rate limits: trust `X-Forwarded-For` only from the real proxy; backend auth limits keyed per client, not one shared bucket.

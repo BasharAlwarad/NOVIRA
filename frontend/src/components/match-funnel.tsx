@@ -2,7 +2,7 @@
 
 import type { MatchFunnel } from '@/lib/contracts/match-activity';
 
-// The user's own progress (Match-Activity-Study.md §5, step 4) — Huntr's
+// The user's own progress (docs/engineering/studies/Match-Activity-Study.md §5, step 4) — Huntr's
 // core "personal funnel" view, simplified to the four stages NOVIRA's
 // statuses can express. Shown on /matches once the user has marked at least
 // one match, so a brand-new account isn't greeted by a row of zeros.

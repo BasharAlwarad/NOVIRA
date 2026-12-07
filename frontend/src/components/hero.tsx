@@ -1,10 +1,10 @@
 import Link from 'next/link';
 
-// Rewritten 2026-12-06 (App-Review.md A1): the homepage is now the first
+// Rewritten 2026-12-06 (docs/product/App-Review.md A1): the homepage is now the first
 // thing every visitor sees, so the hero says what NOVIRA is, what it
 // costs to start, and where the listings come from, with one main
 // button. Every claim here is something the app really does today
-// (no outcome promises — Legal.md §1; no invented numbers).
+// (no outcome promises — docs/legal/Legal.md §1; no invented numbers).
 const TRUST_POINTS = [
   'Free to start — no signup for the assessment',
   'Ausbildung places from the Federal Employment Agency',

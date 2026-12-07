@@ -1,7 +1,7 @@
 /**
  * Origin-country-specific procedural document requirements — kept
  * deliberately separate from result-display.ts's per-path checklists
- * (Matching-Algorithm-Study.md §8's data architecture rule). The per-path
+ * (docs/engineering/studies/Matching-Algorithm-Study.md §8's data architecture rule). The per-path
  * checklists in result-display.ts describe German-side demand (the same
  * requirement regardless of which country a user comes from); this file
  * describes the opposite axis — facts about the *applicant's home country's*
@@ -14,7 +14,7 @@
  * independently-swappable lookup, not part of the core questionnaire schema.
  *
  * Keyed by the `country` question's option values (types/assessment.ts).
- * Only Egypt is researched/populated so far — Plan.md §2's current market.
+ * Only Egypt is researched/populated so far — docs/product/Plan.md §2's current market.
  * Adding a country here should never require touching result-display.ts.
  */
 export const ORIGIN_COUNTRY_DOCUMENT_REQUIREMENTS: Record<string, ReadonlyArray<string>> = {

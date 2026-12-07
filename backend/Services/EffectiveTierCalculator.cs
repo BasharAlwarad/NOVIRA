@@ -5,7 +5,7 @@ namespace Novira.Backend.Services;
 // What a user can actually see/unlock right now — distinct from PurchaseTier
 // (what a single purchase was for), since a user's overall level is derived
 // from their whole purchase history, not one row. Free means the blur-then-
-// unlock default on /matches; Tier1/2/3 mirror Monetization-Strategy.md
+// unlock default on /matches; Tier1/2/3 mirror docs/product/Monetization-Strategy.md
 // §4.1's tiers.
 public enum EffectiveTier
 {
@@ -27,7 +27,7 @@ public static class EffectiveTierCalculator
     // expiry (NULL — a legacy, pre-monthly-model purchase, grandfathered
     // permanent per Purchase.ExpiresAt's own comment) or hasn't reached
     // its expiry yet. This one check is what makes the monthly-access
-    // restructure (Monetization-Strategy.md §4.2e) actually take effect —
+    // restructure (docs/product/Monetization-Strategy.md §4.2e) actually take effect —
     // every tier check below reads through it.
     private static bool GrantsAccess(Purchase p, PurchaseTier tier, DateTime now) =>
         p.Tier == tier && p.Status == PurchaseStatus.Paid && (p.ExpiresAt is null || p.ExpiresAt > now);
@@ -48,7 +48,7 @@ public static class EffectiveTierCalculator
         }
 
         // A refunded Tier 3 purchase grants Tier 1-level access, not zero —
-        // per Monetization-Strategy.md §4.1 item 5's "drops back to Tier 1,
+        // per docs/product/Monetization-Strategy.md §4.1 item 5's "drops back to Tier 1,
         // not the free blurred view" rule, since Tier 1 is the effective
         // floor once any payment has been made. Deliberately independent of
         // expiry — this is a permanent goodwill floor tied to Status ==
@@ -88,7 +88,7 @@ public static class EffectiveTierCalculator
         return activeExpiries.Count > 0 ? activeExpiries.Max() : null;
     }
 
-    // Phase 5 (Monetization-Strategy.md §4.2e's in-app expiry reminder) —
+    // Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app expiry reminder) —
     // a real gap found while building it: ComputeExpiresAt only ever
     // reports the CURRENT effective tier's own expiry, but the moment a
     // Tier1/2 purchase actually lapses, Compute() already drops the user

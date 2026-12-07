@@ -6,7 +6,7 @@ import { requestAccountDeletion } from '@/lib/api/account';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 
-// Step 1 of the account-deletion cooling-off flow (Architecture.md's
+// Step 1 of the account-deletion cooling-off flow (docs/engineering/architecture/README.md's
 // "UI/UX hardening pass" has the full 8-step design). Deliberately its own
 // page, not a modal — no modal component exists anywhere in this codebase,
 // and this is weighty enough to deserve one. Nothing here is destructive —

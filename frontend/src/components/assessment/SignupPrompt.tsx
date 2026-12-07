@@ -23,7 +23,7 @@ type SessionState = 'checking-session' | 'already-signed-in' | 'idle';
 type ActionStatus = 'idle' | 'submitting' | 'sent' | 'error' | 'rate-limited';
 
 /**
- * The free account-signup boundary (Plan.md §4) — "see the actual
+ * The free account-signup boundary (docs/product/Plan.md §4) — "see the actual
  * opportunities" from OpportunityCounts.tsx becomes a real, working CTA
  * here instead of a static sentence. Email-only magic link, no password
  * (see backend/Endpoints/AuthEndpoints.cs's doc comment for why). If the

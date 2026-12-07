@@ -1,7 +1,7 @@
 namespace Novira.Backend.Services;
 
 // Groups of occupation fields close enough that a listing in one is worth
-// showing to someone from another — Matching-Algorithm-Study.md §9
+// showing to someone from another — docs/engineering/studies/Matching-Algorithm-Study.md §9
 // (decided 2026-12-06). Hand-made and deliberately small: most of the 110
 // fields have no neighbours. Checked against the official German
 // classification of occupations (KldB 2010) and real training overlap, but

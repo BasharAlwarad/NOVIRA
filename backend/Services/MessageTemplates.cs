@@ -6,7 +6,7 @@ namespace Novira.Backend.Services;
 public record MessageText(string Subject, string Body);
 
 // Every automated in-app message's wording, in one place (2026-12-03 —
-// Automated-Messages-Study.md §4, Phase 1). Before this, each message's
+// docs/engineering/studies/Automated-Messages-Study.md §4, Phase 1). Before this, each message's
 // text was written inline at its own call site across 7 files; keeping
 // them here makes the copy reviewable and legal-checkable in one pass
 // (novira-legal-check: "help you apply", never promised outcomes, no
@@ -204,7 +204,7 @@ public static class MessageTemplates
             ? $"We've started actively looking for the right {PathPhrase(path)} for you. We'll message you here as soon as there's something concrete."
             : $"We've started actively working on {TargetPhrase(targetTitle, targetProvider)} for you. We'll message you here as soon as there's something concrete.");
 
-    // H3 — Legal.md §3: this is the one place the authorization IS the
+    // H3 — docs/legal/Legal.md §3: this is the one place the authorization IS the
     // point, so saying it was submitted under it is accurate, not the
     // marketing-copy "apply on your behalf" the wording rule guards against.
     public static MessageText Tier3ApplicationSubmitted(string? targetTitle, string? targetProvider) => new(
@@ -216,7 +216,7 @@ public static class MessageTemplates
 
     // H4 — Secured, any path other than University (University instead
     // gets the success-fee request, H5). No visa/residence advice
-    // (Legal.md) — refer out, same as every other tier.
+    // (docs/legal/Legal.md) — refer out, same as every other tier.
     public static MessageText Tier3SecuredNoFee(DesiredPath? path, string? targetTitle, string? targetProvider) => new(
         "Congratulations — your place is secured!",
         $"Great news: your {PathPhrase(path)}" +
@@ -330,7 +330,7 @@ public static class MessageTemplates
         $"We're continuing your case as normal. Your monthly fee (€{Tier3PricingCalculator.FullGoldMonthlyEur}) was due on {FormatDate(dueSince)} " +
         "and hasn't come through yet — you can pay it from the Plan tab on your account.");
 
-    // ---- Match follow-ups (Match-Activity-Study.md §4, step 3) ----
+    // ---- Match follow-ups (docs/engineering/studies/Match-Activity-Study.md §4, step 3) ----
     // Each names up to 3 of the user's own matches (titles they've already
     // seen, so nothing locked is revealed) and asks them to update the
     // status themselves — never sets one on their behalf, and never implies

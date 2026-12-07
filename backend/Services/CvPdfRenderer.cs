@@ -6,7 +6,7 @@ using QuestPDF.Infrastructure;
 namespace Novira.Backend.Services;
 
 // Deterministic PDF rendering for the AI-drafted CV/cover-letter content
-// (Architecture.md's "Tier 2 services" build order, the PDF-rendering piece
+// (docs/engineering/architecture/README.md's "Tier 2 services" build order, the PDF-rendering piece
 // of step 5). Deliberately a pure function over CvDraftContent/
 // CoverLetterDraftContent — Claude only ever drafts structured content
 // (CvGenerationService); this is the separate, deterministic template that
@@ -15,7 +15,7 @@ namespace Novira.Backend.Services;
 // (e.g. a future free-tier preview), since it takes no dependency on it.
 //
 // One shared template, not a picker — researched before building
-// (Architecture.md's "Tier 2 services" PDF section has the full findings):
+// (docs/engineering/architecture/README.md's "Tier 2 services" PDF section has the full findings):
 // German employers are calibrated to a standardized, DIN-5008-influenced
 // Lebenslauf format (tabular, reverse-chronological, dates in a left
 // column), and multiple independent sources describe deviating from it as

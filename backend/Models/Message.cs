@@ -14,7 +14,7 @@ public enum MessageSender
 // In-app messages between the NOVIRA team and a user. Originally one-way
 // (admin -> user only, the in-app replacement for document-decision
 // emails); two-way replies (Sender=User) were added 2026-09-30, gated to
-// Tier2+ (see MessagesEndpoints.cs's POST / and Monetization-Strategy.md
+// Tier2+ (see MessagesEndpoints.cs's POST / and docs/product/Monetization-Strategy.md
 // §4.1) — Free/Tier1 users keep the original one-way experience unchanged.
 public class Message
 {

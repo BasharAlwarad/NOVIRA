@@ -9,7 +9,7 @@ public record MatchInsightLink(string Label, string Href, bool External);
 public record MatchInsight(string Id, string Title, string Body, List<MatchInsightLink> Links);
 
 // Rule-based suggestions from a user's own match history
-// (Match-Activity-Study.md §5, step 5). No LLM, same as the Tier 1 verdict
+// (docs/engineering/studies/Match-Activity-Study.md §5, step 5). No LLM, same as the Tier 1 verdict
 // and matching: every sentence is traceable to the user's own marks or to
 // an opportunity's published requirements.
 //

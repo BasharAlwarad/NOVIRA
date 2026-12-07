@@ -9,7 +9,7 @@ export const PATH_NAMES: Record<EvaluablePath, string> = {
 };
 
 // Deliberately words, not numbers — this chart must never imply a precision
-// we don't claim (Plan.md §3 / Matching-Algorithm-Study.md guardrails).
+// we don't claim (docs/product/Plan.md §3 / docs/engineering/studies/Matching-Algorithm-Study.md guardrails).
 export const FIT_LABELS: Record<PathFit, string> = {
   strong: 'Strong fit',
   borderline: 'Possible fit',
@@ -26,16 +26,16 @@ export const FIT_WIDTH: Record<PathFit, number> = {
 
 /**
  * General, publicly-sourced information about typical document requirements
- * per path (see Matching-Algorithm-Study.md §2 for the underlying research) —
+ * per path (see docs/engineering/studies/Matching-Algorithm-Study.md §2 for the underlying research) —
  * deliberately NOT personalized guidance. Keeping this generic (not "here is
- * your checklist") is the wording-discipline line from Plan.md §3: informing
+ * your checklist") is the wording-discipline line from docs/product/Plan.md §3: informing
  * is fine, individualized legal/immigration advice is not.
  *
  * German-side demand only — the same requirement regardless of which country
  * the user comes from. Origin-country-specific procedure (certificate
  * legalization, etc.) deliberately lives in origin-country-requirements.ts
  * instead and gets merged in by getDocumentChecklistItems() below — see
- * Matching-Algorithm-Study.md §8 for why the two must stay separate.
+ * docs/engineering/studies/Matching-Algorithm-Study.md §8 for why the two must stay separate.
  */
 export const DOCUMENT_CHECKLISTS: Record<EvaluablePath, ReadonlyArray<string>> = {
   [DesiredPath.University]: [

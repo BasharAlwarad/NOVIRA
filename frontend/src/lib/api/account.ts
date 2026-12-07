@@ -22,7 +22,7 @@ export async function fetchMyAccount(): Promise<Account> {
 }
 
 // The account-deletion cooling-off flow (built 2026-10-04) — replaces the
-// old one-click immediate delete. See Architecture.md's "UI/UX hardening
+// old one-click immediate delete. See docs/engineering/architecture/README.md's "UI/UX hardening
 // pass" for the full 8-step agreed flow.
 export async function requestAccountDeletion(reason: string | null): Promise<{ emailSent: boolean }> {
   const response = await fetch('/api/account/delete-request', {

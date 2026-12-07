@@ -101,17 +101,17 @@ function AgreementSigningForm({
   );
 }
 
-// Tier 3's own "not self-checkout" entry point (Monetization-Strategy.md
+// Tier 3's own "not self-checkout" entry point (docs/product/Monetization-Strategy.md
 // §4.1 item 4) — unlike Tier1/2's instant Stripe Payment Link
 // (tier-upgrade-options.tsx), this just registers interest and starts a
 // real conversation; the agreement and upfront payment happen later, after
-// that conversation, not here (see Architecture.md's Tier 3 build-order
+// that conversation, not here (see docs/engineering/architecture/README.md's Tier 3 build-order
 // sequencing — this is step 1-2 of it). Self-fetches its own case state
 // (same pattern CvGenerationPanel already uses) rather than threading a new
 // prop through /account's and /matches' already-large page state.
 //
 // Deliberately NOT gated on effectiveTier by its callers anymore (found
-// 2026-10-17, Monetization-Strategy.md §4.2a: the original "only show to
+// 2026-10-17, docs/product/Monetization-Strategy.md §4.2a: the original "only show to
 // Tier2 users" gate would hide a user's own case status entirely once their
 // effectiveTier actually became Tier3) — this renders unconditionally on
 // every page it's placed on, and decides for itself whether to show the
@@ -121,7 +121,7 @@ function AgreementSigningForm({
 // "want full-service help?" pitch to someone already paying for it).
 //
 // Copy checked against novira-legal-check: "help you complete and submit
-// your application," never "we apply on your behalf" — Legal.md §1's
+// your application," never "we apply on your behalf" — docs/legal/Legal.md §1's
 // wording discipline applies to Tier 3's own copy specifically, even though
 // the underlying service does involve submitting under signed authorization
 // later on (the discipline is about what's said, not what's eventually
@@ -275,7 +275,7 @@ export function Tier3RequestCard({
           </p>
         )}
         {tier3Case.isPaymentOverdue && (
-          // Monetization-Strategy.md §4.2e's "Gold mid-case handling": the
+          // docs/product/Monetization-Strategy.md §4.2e's "Gold mid-case handling": the
           // case keeps moving either way — this is a notice, not a block.
           // Renewals always charge the full rate (no carry-up re-discount),
           // so this reuses the same "from Free" Payment Link every renewal
@@ -333,7 +333,7 @@ export function Tier3RequestCard({
     // itself stays the same green/size/position as the other two cards
     // ("buttons must be consistent" was explicit feedback). Unlike
     // Tier 1/2, this button still triggers the real request flow (no
-    // instant payment — see Architecture.md's Tier 3 sections for why),
+    // instant payment — see docs/engineering/architecture/README.md's Tier 3 sections for why),
     // just labeled with a visible starting price so it reads consistently
     // with "Unlock — €X" alongside it. Shares its visual shell with the
     // other compact cards via TierCard (tier-card.tsx).

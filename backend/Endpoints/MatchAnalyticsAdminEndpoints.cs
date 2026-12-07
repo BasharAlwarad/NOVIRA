@@ -67,11 +67,11 @@ public record AdminMatchAnalyticsResponse(
     List<AdminOpportunityMatchStats> Opportunities);
 
 // Founder analytics over every user's match activity — step 6 of
-// Match-Activity-Study.md §8 (§5's "What the founder gets"): why matches
+// docs/engineering/studies/Match-Activity-Study.md §8 (§5's "What the founder gets"): why matches
 // get hidden (overall and per opportunity), which providers answer
 // applicants, and whether "Strong fit" applications actually reach
 // interviews more often than "Possible fit" ones — the outcome data the
-// weight-tuning questions in Matching-Algorithm-Study.md §6 never had.
+// weight-tuning questions in docs/engineering/studies/Matching-Algorithm-Study.md §6 never had.
 //
 // Read-only and aggregate. Two deliberate limits (study §7, minimisation):
 // no per-user rows here (each user's own activity is already on their

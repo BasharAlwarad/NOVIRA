@@ -12,7 +12,7 @@ namespace Novira.Backend.Models;
 // Purged by BillingArchiveService once RetainUntil has passed (end of the
 // 8th calendar year after the record's year). Whether 8 years is the right
 // period for each record type, and whether Stripe's own records would
-// suffice, is still a question for the tax adviser (Legal.md §2).
+// suffice, is still a question for the tax adviser (docs/legal/Legal.md §2).
 public class ArchivedPurchase
 {
     public Guid Id { get; set; } = Guid.NewGuid();

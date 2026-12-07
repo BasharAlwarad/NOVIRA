@@ -116,7 +116,7 @@ function ProfileField({
   referenceNote?: string | null;
 }) {
   // Connects the visible label to the select for screen readers — axe
-  // flagged all 11 profile selects as unnamed (App-Review.md D2).
+  // flagged all 11 profile selects as unnamed (docs/product/App-Review.md D2).
   const fieldId = useId();
   return (
     <div>

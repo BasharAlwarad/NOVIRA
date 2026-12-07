@@ -19,7 +19,7 @@ interface FieldMultiPickerProps {
 }
 
 // Up to `max` fields as removable chips, plus an "Add a field" button that
-// opens the searchable list (Matching-Algorithm-Study.md §10). Closed by
+// opens the searchable list (docs/engineering/studies/Matching-Algorithm-Study.md §10). Closed by
 // default: the question is optional, and a second always-open 110-item
 // list on the same step would make it feel much longer than it is.
 export function FieldMultiPicker({

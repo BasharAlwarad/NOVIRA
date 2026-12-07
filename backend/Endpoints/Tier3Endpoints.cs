@@ -32,12 +32,12 @@ public record SignAgreementRequest(string FullName);
 public record VerifySuccessFeeSessionRequest(string SessionId);
 
 // The user-facing side of Tier 3 ("full service, including applying on the
-// user's behalf" — Monetization-Strategy.md §4.1 item 4). Deliberately not
+// user's behalf" — docs/product/Monetization-Strategy.md §4.1 item 4). Deliberately not
 // self-checkout: POST /tier3/request only ever creates a case in Requested
 // status and sends a real in-app confirmation message — there is no payment
 // here. The actual agreement, signature, and upfront payment happen later,
-// after the real conversation Monetization-Strategy.md §4.1 requires before
-// any money or signature changes hands — see Architecture.md for this
+// after the real conversation docs/product/Monetization-Strategy.md §4.1 requires before
+// any money or signature changes hands — see docs/engineering/architecture/README.md for this
 // build's own step sequencing.
 public static class Tier3Endpoints
 {
@@ -88,7 +88,7 @@ public static class Tier3Endpoints
         // Records the signature immediately — captured even if the user
         // never completes the payment that follows, since consent to the
         // agreement and payment are two separate, sequential actions (see
-        // Architecture.md's "Tier 3 agreement + payment" section for why).
+        // docs/engineering/architecture/README.md's "Tier 3 agreement + payment" section for why).
         // SignerIp comes from the connection, never trusted from the
         // request body. Does not change Tier3CaseStatus — that only moves
         // to AgreementSigned once payment is also verified
@@ -136,7 +136,7 @@ public static class Tier3Endpoints
         // actual Tier3 access comes from their monthly Purchase rows, not
         // this one-time milestone payment.
         //
-        // University-only (Monetization-Strategy.md §4.2e / Legal.md §4's
+        // University-only (docs/product/Monetization-Strategy.md §4.2e / docs/legal/Legal.md §4's
         // "second follow-up"): Ausbildung has no success fee at all under
         // the path-split restructure, so there is nothing for this endpoint
         // to verify on that path — rejected outright below rather than
@@ -167,7 +167,7 @@ public static class Tier3Endpoints
         });
     }
 
-    // Phase 4 (Monetization-Strategy.md §4.2e's "Gold mid-case handling") —
+    // Phase 4 (docs/product/Monetization-Strategy.md §4.2e's "Gold mid-case handling") —
     // IsPaymentOverdue needs to know whether an active Tier3 purchase
     // exists, which this record's own fields don't carry, so building the
     // response now needs a DB round-trip rather than being a pure mapper.

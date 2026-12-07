@@ -6,7 +6,7 @@ using Novira.Backend.Services;
 namespace Novira.Backend.Endpoints;
 
 // RelatedField: set when the teaser is in a related field, not the user's
-// own (Matching-Algorithm-Study.md §9) — only when that path has no
+// own (docs/engineering/studies/Matching-Algorithm-Study.md §9) — only when that path has no
 // exact-field match.
 // TargetField: set when the teaser is in a field the user would like to
 // move into (§10).
@@ -27,7 +27,7 @@ public record OpportunityCountsResponse(
 /// The public, count-only counterpart to /admin/match-preview — this is
 /// what the result page's real "matching opportunities" numbers call.
 /// Returns counts plus, since 2026-12-06, a teaser of ONE real match
-/// (App-Review.md A6, founder's decision D2 — relaxes Plan.md §4's
+/// (docs/product/App-Review.md A6, founder's decision D2 — relaxes docs/product/Plan.md §4's
 /// staged reveal): the top match in the path the result page leads with,
 /// the same listing a new Free account would see first. Title, city, path
 /// and fit label only — no provider, description or link, so the public

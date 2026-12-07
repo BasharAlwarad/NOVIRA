@@ -4,7 +4,7 @@ import { OccupationField } from '@/types/assessment';
  * Internal algorithm metadata only — not part of the questionnaire schema and
  * never shown to the user. Classifies each occupation against Germany's
  * official shortage-occupation signals (Engpassberufe, EU Blue Card shortage
- * list) as researched in Matching-Algorithm-Study.md §2.3.
+ * list) as researched in docs/engineering/studies/Matching-Algorithm-Study.md §2.3.
  *
  * This is a static, manually-curated snapshot for the MVP. It is deliberately
  * kept separate from `types/assessment.ts` so it can be swapped later for the

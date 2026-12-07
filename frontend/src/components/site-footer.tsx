@@ -1,11 +1,11 @@
 import Link from 'next/link';
 
-// Rewritten 2026-12-06 (App-Review.md B1): the old copy said NOVIRA helps
+// Rewritten 2026-12-06 (docs/product/App-Review.md B1): the old copy said NOVIRA helps
 // "people in Germany" (the users are in Egypt and the Middle East), promised
 // "specialists, experts" and "personalized advice" (one founder; and
-// "advice" is exactly the wording Legal.md §1 avoids), and ended with the
+// "advice" is exactly the wording docs/legal/Legal.md §1 avoids), and ended with the
 // tech stack. Everything here describes what the app actually does today.
-// A real contact email belongs here once one exists (App-Review.md D5).
+// A real contact email belongs here once one exists (docs/product/App-Review.md D5).
 export function SiteFooter() {
   return (
     <footer

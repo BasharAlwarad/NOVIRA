@@ -3,7 +3,7 @@ import { checkEligibility } from '@/lib/eligibility-check';
 import { makeAnswers } from '@/lib/test-answers';
 import { DesiredPath, EducationLevel, FinancialSituation, LanguageLevel } from '@/types/assessment';
 
-// Real German admission/visa requirements (Matching-Algorithm-Study.md
+// Real German admission/visa requirements (docs/engineering/studies/Matching-Algorithm-Study.md
 // §2.1/§2.2), classified met / addressable / fixed.
 const statusOf = (checks: ReturnType<typeof checkEligibility>, id: string) =>
   checks?.find((c) => c.id === id)?.status;

@@ -1,4 +1,4 @@
-// The free account-signup boundary (Plan.md §4) — email-only magic-link
+// The free account-signup boundary (docs/product/Plan.md §4) — email-only magic-link
 // auth, no password. The raw session token never appears in these
 // client-visible shapes; it lives only in the HttpOnly cookie the Next.js
 // Route Handler sets, never in a JSON response body a client script could
@@ -24,7 +24,7 @@ export interface RequestLinkResponse {
 }
 
 // Either the link's token, or the email plus the 6-digit code from the
-// same email (added 2026-12-06, App-Review.md A4).
+// same email (added 2026-12-06, docs/product/App-Review.md A4).
 export type VerifyRequest = { token: string } | { email: string; code: string };
 
 // hasProfile (added 2026-08-28) — whether a real Tier 1 profile snapshot

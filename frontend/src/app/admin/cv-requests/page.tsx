@@ -315,7 +315,7 @@ function parseFlagsParam(value: string | null): Set<AttentionFlag> {
 }
 
 // The founder-facing queue for Tier2+ "request a CV" clicks on /matches
-// (Architecture.md's "Tier 2 services" build order, step 4 — review before
+// (docs/engineering/architecture/README.md's "Tier 2 services" build order, step 4 — review before
 // delivery), plus the AI generation/revision UI (step 5, built 2026-10-01).
 // Status (Requested/InReview/Delivered) stays a pure tracking flag, not the
 // delivery itself — the actual CV/cover letter content still goes out

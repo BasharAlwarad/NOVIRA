@@ -1,7 +1,7 @@
 namespace Novira.Backend.Models;
 
 // Passive signals for one (user, opportunity) pair — step 2 of
-// Match-Activity-Study.md §8. Deliberately only two things, per the study's
+// docs/engineering/studies/Match-Activity-Study.md §8. Deliberately only two things, per the study's
 // §4 "log a few, deliberately" table:
 // - when the match first appeared in the user's /matches list (needed to
 //   tell "new matches I never acted on" apart from ones decided on, and for

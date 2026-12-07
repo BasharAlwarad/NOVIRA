@@ -36,11 +36,11 @@ public record MatchResult(
     // "Not interested" reasons moved this match lower — says why.
     string? RankingNote = null,
     // Set when this listing is in a field related to the user's, not the
-    // same one (Matching-Algorithm-Study.md §9): the listing's own field
+    // same one (docs/engineering/studies/Matching-Algorithm-Study.md §9): the listing's own field
     // key, so the card can say "Close to your field: …". Null = exact.
     string? RelatedOccupationField = null,
     // Set when this listing is in one of the fields the user would like to
-    // move into (Matching-Algorithm-Study.md §10): that field's key.
+    // move into (docs/engineering/studies/Matching-Algorithm-Study.md §10): that field's key.
     string? TargetOccupationField = null,
     // A dual-study programme (bachelor's + paid company training), §11.
     bool IsDualStudy = false);
@@ -57,14 +57,14 @@ public enum FieldMatch
 
 /// <summary>
 /// Rule-based matching against real, verified (Approved-only) Opportunity
-/// data — no LLM in this pass, per Plan.md §8 ("starts rule-based... LLM
+/// data — no LLM in this pass, per docs/product/Plan.md §8 ("starts rule-based... LLM
 /// only for fuzzy explanation/summarization" comes later, once this shape
 /// is proven). Every claim in the output factors is traceable to a real
 /// Opportunity field, never free-generated.
 ///
 /// Two kinds of gate, deliberately not conflated (same principle as the
 /// requirements-based eligibility check in eligibility-check.ts /
-/// Matching-Algorithm-Study.md §7):
+/// docs/engineering/studies/Matching-Algorithm-Study.md §7):
 /// - Hard filters exclude an opportunity entirely — reserved for things
 ///   that are either genuinely non-negotiable (wrong occupation field,
 ///   education below the minimum) or simply stale (an expired application
@@ -333,7 +333,7 @@ public static class MatchingService
         }
 
         // Overqualification adjustment (added 2026-09-11) — a real gap
-        // identified in Matching-Algorithm-Study.md §6's own research: a
+        // identified in docs/engineering/studies/Matching-Algorithm-Study.md §6's own research: a
         // synthetic senior-professional profile (Bachelor's+, 5+ years'
         // experience) scored "Strong fit" for Ausbildung in testing, when
         // in reality someone that experienced would rarely want to restart

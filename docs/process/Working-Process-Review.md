@@ -1,7 +1,7 @@
 # Working Process Review: how we work with Claude Code
 
 **Date:** 2026-12-07
-**Status:** All five decisions (§4) approved by the founder 2026-12-07. Step 1 (slim CLAUDE.md) done 2026-12-07; steps 2–5 next.
+**Status:** All five decisions (§4) approved by the founder 2026-12-07. Steps 1 (slim CLAUDE.md) and 2 (docs structure, index, decision log) done 2026-12-07; steps 3–5 next.
 
 **Question:** How should NOVIRA's work with Claude Code (research, planning, documentation, agents, skills) be set up for better results, based on the current official guidance?
 
@@ -18,8 +18,8 @@
   - This is why sessions fill up and get compacted quickly, and why rules buried in the middle are easy to miss.
 - **The documentation has grown without a structure.**
   - 15 markdown files sit at the root, with no folder or index.
-  - Build history is kept twice (`CLAUDE.md` and `Architecture.md`).
-  - Two files are very large: `Architecture.md` at 253 KB and `Monetization-Strategy.md` at 110 KB, the latter full of revision history.
+  - Build history is kept twice (`CLAUDE.md` and `docs/engineering/architecture/README.md`).
+  - Two files are very large: `docs/engineering/architecture/README.md` at 253 KB and `docs/product/Monetization-Strategy.md` at 110 KB, the latter full of revision history.
 - **Agents and skills are under-used, partly by design.**
   - My default instructions tell me not to start subagents unless you ask, because each one starts from zero and costs extra.
   - So I did most research directly in the main conversation. That's cheaper per question, but it fills my context with search results.
@@ -78,10 +78,10 @@ Keep about 150 lines:
 - the doc index (pointer to `docs/README.md`);
 - commands;
 - working rules: approval before action, verify for real, breadth-first with tracked gaps, legal paused, privacy, they/them, no commit of `account-events.ts`;
-- current phase (3–5 lines, pointing to `MVP-Launch-Plan.md`);
+- current phase (3–5 lines, pointing to `docs/product/MVP-Launch-Plan.md`);
 - open pre-deployment blockers (one line each, with links).
 
-Move every dated "built …" and "Known issues from …" section into `docs/engineering/build-log/` or into the matching `Architecture.md` section. Nothing gets deleted; it only stops loading every session. Expected effect: ~50,000 tokens → ~3,000 at the start of each session.
+Move every dated "built …" and "Known issues from …" section into `docs/engineering/build-log/` or into the matching `docs/engineering/architecture/README.md` section. Nothing gets deleted; it only stops loading every session. Expected effect: ~50,000 tokens → ~3,000 at the start of each session.
 
 ### 3.2 Organize the docs into folders with one index
 
@@ -92,15 +92,15 @@ docs/
   research/              Competitor-Study, Funding-and-Support-Study, future studies
   legal/                 Legal, Legal-Outreach-Notes
   engineering/
-    architecture/        Architecture.md split by feature (auth, payments, matching, documents, …)
+    architecture/        docs/engineering/architecture/README.md split by feature (auth, payments, matching, documents, …)
     build-log/           dated build records moved out of CLAUDE.md
     studies/             Matching-Algorithm-Study, Match-Activity-Study, Automated-Messages-Study
     testing.md
   decisions.md           one dated line per founder decision, with a link to the reasoning
 ```
 
-- **A decision log.** `decisions.md` gives one place to answer "what did we decide and when". Today that's spread over `CLAUDE.md`, `Monetization-Strategy.md` §4.2a–f and the studies.
-- **Current state first in each strategy doc.** `Monetization-Strategy.md` should open with today's pricing and move the revision history to an appendix.
+- **A decision log.** `decisions.md` gives one place to answer "what did we decide and when". Today that's spread over `CLAUDE.md`, `docs/product/Monetization-Strategy.md` §4.2a–f and the studies.
+- **Current state first in each strategy doc.** `docs/product/Monetization-Strategy.md` should open with today's pricing and move the revision history to an appendix.
 - **Every study keeps the same short header:** date, status, question, summary, sources. The last two studies already follow it.
 - **Moving files breaks links.** I'd do it in one change, updating every reference with search and replace and checking that none are left.
 
@@ -135,7 +135,7 @@ docs/
 | Add | Type | Purpose |
 |---|---|---|
 | `novira-research` | Skill | Study format, sources, where to save (§3.3) |
-| `/doc-sync` | Skill, only you trigger it | After a feature: update the build log, `Architecture.md` section, `docs/README.md`, `decisions.md`; keep `CLAUDE.md` short |
+| `/doc-sync` | Skill, only you trigger it | After a feature: update the build log, `docs/engineering/architecture/README.md` section, `docs/README.md`, `decisions.md`; keep `CLAUDE.md` short |
 | `researcher` | Subagent | Parallel web research into files |
 | `.claude/rules/frontend.md` | Path rule (`frontend/**`) | Next.js 16/Tailwind/DaisyUI conventions, Playwright verify notes |
 | `.claude/rules/backend.md` | Path rule (`backend/**`) | EF migrations, `[JsonPropertyName]` on AI output, enum ordering, endpoint/filter patterns |

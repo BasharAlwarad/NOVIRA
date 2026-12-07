@@ -403,9 +403,9 @@ function CaseCard({
 }
 
 // The founder-facing queue for Tier 3 ("full service, including applying on
-// the user's behalf" — Monetization-Strategy.md §4.1 item 4) requests.
+// the user's behalf" — docs/product/Monetization-Strategy.md §4.1 item 4) requests.
 // Covers status tracking, case notes, setting a target opportunity, the
-// signed agreement, and payment (see Architecture.md's Tier 3 build order).
+// signed agreement, and payment (see docs/engineering/architecture/README.md's Tier 3 build order).
 export default function AdminTier3CasesPage() {
   const { adminKey, clearAdminKey } = useAdminKey();
   const [cases, setCases] = useState<AdminTier3Case[] | null>(null);

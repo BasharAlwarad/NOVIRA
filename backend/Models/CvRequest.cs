@@ -7,7 +7,7 @@ public enum CvRequestStatus
     Delivered,
 }
 
-// Tier 2's per-match "request a CV" action (Architecture.md's "Tier 2
+// Tier 2's per-match "request a CV" action (docs/engineering/architecture/README.md's "Tier 2
 // services" build order, step 3) — tied to a specific Opportunity, not a
 // generic "make me a CV" request, since a tailored CV/cover letter needs the
 // target opportunity's own requirements on top of the base intake profile

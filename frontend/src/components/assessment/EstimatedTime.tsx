@@ -11,7 +11,7 @@ export function EstimatedTime({
   totalSteps,
   // One-tap questions take ~15 seconds each — 14 questions ≈ 4 minutes.
   // Was 1.5 ("20 min" on step 1), which overstated it about five times
-  // and contradicted the homepage (App-Review.md A2, 2026-12-06).
+  // and contradicted the homepage (docs/product/App-Review.md A2, 2026-12-06).
   minutesPerQuestion = 0.25,
 }: EstimatedTimeProps) {
   const remainingQuestions = Math.max(totalSteps - currentStep, 0);

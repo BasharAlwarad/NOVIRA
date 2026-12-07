@@ -59,7 +59,7 @@ public class OpportunitySyncService(
             }
 
             // Dual study (a bachelor's + company training) goes under
-            // University — Matching-Algorithm-Study.md §11.
+            // University — docs/engineering/studies/Matching-Algorithm-Study.md §11.
             var isDualStudy = listing.Ausbildungsart == DualStudy;
 
             db.Opportunities.Add(new Opportunity
@@ -74,7 +74,7 @@ public class OpportunitySyncService(
                 Source = OpportunitySource.Bundesagentur,
                 SourceRef = listing.Referenznummer,
                 OccupationField = OccupationFieldMapper.Map(listing.Hauptberuf),
-                // Per Matching-Algorithm-Study.md §2.2: Ausbildung has no
+                // Per docs/engineering/studies/Matching-Algorithm-Study.md §2.2: Ausbildung has no
                 // fixed academic prerequisite beyond a basic school-leaving
                 // certificate. This is a well-sourced general default, not a
                 // guess about this specific listing — the API's own
@@ -112,7 +112,7 @@ public class OpportunitySyncService(
     //   archive, never archived automatically.
     // - A timeout or server error changes nothing (counted as Errors).
     // - A live listing the API calls a dual study is moved to University
-    //   with IsDualStudy set (Matching-Algorithm-Study.md §11) — this is how
+    //   with IsDualStudy set (docs/engineering/studies/Matching-Algorithm-Study.md §11) — this is how
     //   rows synced before that existed get corrected.
     public async Task<ListingCheckResult> CheckStaleAusbildungAsync(
         CancellationToken cancellationToken = default)
@@ -166,7 +166,7 @@ public class OpportunitySyncService(
     // Priority occupation fields — originally the 4 CLAUDE.md's "Real
     // university data" entry says the hand-curated batch already targeted
     // (nursing, IT, engineering, finance), since those were already
-    // dominant in the real Ausbildung data (Matching-Algorithm-Study.md
+    // dominant in the real Ausbildung data (docs/engineering/studies/Matching-Algorithm-Study.md
     // §8's field-prioritization note). Widened 2026-08-30 after a real
     // account with occupationField "hotel-management" got 0 University
     // matches despite 15 Approved rows existing — none of them covered a

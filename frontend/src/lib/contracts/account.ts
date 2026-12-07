@@ -15,9 +15,9 @@ export interface Account extends ProfileSnapshot, VerifiedProfile {
   // When the current tier's access runs out — null means permanent (a
   // legacy pre-monthly-model purchase, the Tier3-refund floor, or Free
   // itself has nothing to expire). Added for the monthly-access restructure
-  // (Monetization-Strategy.md §4.2e).
+  // (docs/product/Monetization-Strategy.md §4.2e).
   tierExpiresAt: string | null;
-  // Phase 5 (Monetization-Strategy.md §4.2e's in-app expiry reminder) —
+  // Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app expiry reminder) —
   // populated only when effectiveTier is Free and a Tier1/2 purchase
   // lapsed recently (see EffectiveTierCalculator.ComputeLapsedTier's own
   // comment for why TierExpiresAt alone can't cover this: by the time

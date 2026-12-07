@@ -13,7 +13,7 @@ public record CvGenerationOutcome(
     decimal EstimatedCostUsd,
     string? Error);
 
-// The Tier 2 CV/cover-letter drafting pipeline (Architecture.md's "Tier 2
+// The Tier 2 CV/cover-letter drafting pipeline (docs/engineering/architecture/README.md's "Tier 2
 // services" step 5 — deliberately the last piece built, once real intake
 // and request data existed to build it against). Claude only ever drafts
 // structured content (CvDraftContent/CoverLetterDraftContent) — a separate,

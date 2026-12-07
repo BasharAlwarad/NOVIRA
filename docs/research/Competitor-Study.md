@@ -8,8 +8,8 @@ The founder asked for research on the competition, especially in Egypt:
 Each part is then compared with what NOVIRA has today.
 
 This study builds on earlier work and doesn't repeat it:
-- `Monetization-Strategy.md` §2 covers platform business models and employer-pays fees.
-- `reports/Egypt Germany agency pricing.md` covers scam-pattern prices and the absence of any published fair tariff in Egypt.
+- `docs/product/Monetization-Strategy.md` §2 covers platform business models and employer-pays fees.
+- `docs/research/reports/Egypt Germany agency pricing.md` covers scam-pattern prices and the absence of any published fair tariff in Egypt.
 
 Prices were read in early December 2026. Rupee prices are converted at about ₹100 = €1.
 
@@ -88,7 +88,7 @@ What the legitimate players promise, and what they don't:
   - GradGermany: refunds the first payment minus ≈₹5,000 if nothing was submitted yet.
 
   NOVIRA has no output guarantee at any tier.
-- **Payment tied to a milestone.** GradGermany takes the second half only after an admission, which is the same shape as Gold's University success fee. German law allows a candidate fee only after a signed employment contract (max €2,000, no advance payments, §296 SGB III), and bans any candidate fee for Ausbildung placement (§296a; see `Legal.md` §4).
+- **Payment tied to a milestone.** GradGermany takes the second half only after an admission, which is the same shape as Gold's University success fee. German law allows a candidate fee only after a signed employment contract (max €2,000, no advance payments, §296 SGB III), and bans any candidate fee for Ausbildung placement (§296a; see `docs/legal/Legal.md` §4).
 - **Contract terms worth not copying.** GradGermany's terms grant broad data sharing and a perpetual licence to user content, allow changing the terms at any time, and send disputes to Delhi courts. GoAusbildung says "All sales final". These are standard but trust-reducing for an audience that has been burned before.
 - **What scam agencies promise** (Egypt, 2026 prosecutions):
   - a ready "work contract" in Europe for an upfront fee;
@@ -128,25 +128,25 @@ Smallest first. None of these needs new data; legal-sensitive items are only tra
 **A. Build now (small, information only, no founder decision needed)**
 1. **A "Language path" on matches and the result page.** Show the user's level against each match's required level, a typical time to go from one level to the next, and where to learn in Egypt (Goethe-Institut, ÖSD/telc test centres). Wording stays factual: "this programme asks for B2", never "you will get in once you have B2". Makes concrete what weakness 2 is about.
 2. **A "Recognition" step for regulated occupations.** A short list of regulated fields (nursing first), a link to the official Anerkennung finder, and the free ProRecognition/EGC consultations. Shown on the match card and in the document checklist.
-3. **A "Free official help" section and a scam checklist** (homepage FAQ or its own page). Lists EGC, Make it in Germany, ProRecognition, DAAD Cairo and the BA apps, plus "how to check a recruiter's licence in Egypt" and "no legitimate German employer charges you for an Ausbildung contract". Builds the trust position `Plan.md` §9 relies on, and costs nothing.
+3. **A "Free official help" section and a scam checklist** (homepage FAQ or its own page). Lists EGC, Make it in Germany, ProRecognition, DAAD Cairo and the BA apps, plus "how to check a recruiter's licence in Egypt" and "no legitimate German employer charges you for an Ausbildung contract". Builds the trust position `docs/product/Plan.md` §9 relies on, and costs nothing.
 4. **Reword Bronze** to "matched and checked against your profile", never "access to listings" (weakness 1). Copy only.
 
-**B. Decisions for the founder — all approved as recommended on 2026-12-07** (D-D stays after the MVP; see `MVP-Launch-Plan.md` §1.2)
+**B. Decisions for the founder — all approved as recommended on 2026-12-07** (D-D stays after the MVP; see `docs/product/MVP-Launch-Plan.md` §1.2)
 - **D-A: A basic CV free, tailoring paid?** Keep Silver as "a CV and cover letter tailored to each application, checked by a person". Make a basic profile CV (built from the intake form, no AI per application) free, as GoAusbildung, Teal and Kickresume do. Recommended: yes. Free CV builders are now standard, and a free CV gets people into the intake form, which feeds better matching.
 - **D-B: An output guarantee for Silver?** For example: "your first tailored CV within 3 working days, or this month is free". It promises our work, not an outcome, which is the same line GoApply and MS in Germany draw. Recommended: yes, after a `novira-legal-check` pass.
 - **D-C: Interview preparation.** A short, generic interview guide for Ausbildung and university first, with a human practice call as a Silver extra later. Recommended: the guide only, for now.
-- **D-D: University extras.** A motivation-letter draft (same pipeline as the cover letter) for Silver, and Expatrio/Fintiba partner links in the University checklist (possible referral income, not yet confirmed in `Monetization-Strategy.md`). Recommended: the motivation letter first.
+- **D-D: University extras.** A motivation-letter draft (same pipeline as the cover letter) for Silver, and Expatrio/Fintiba partner links in the University checklist (possible referral income, not yet confirmed in `docs/product/Monetization-Strategy.md`). Recommended: the motivation letter first.
 - **D-E: Silver price compared with GoAusbildung.** Keep €20/month but lead with what they don't have (human review, verified documents), or add a cheaper 6-month option. Recommended: decide after D-A, since a free basic CV changes the comparison.
 
 **C. Track, don't act (legal paused)**
-- **Decree 272/2025 licenses *electronic* recruitment agencies in Egypt.** It needs a lawyer's view on whether NOVIRA (matching Egyptians to German opportunities, with paid tiers) falls under it. This is new since `Legal.md` was written; it's now listed in `Legal.md` §4.
-- The Gold monthly fee on the **Ausbildung** path against §296a SGB III. Already tracked in `Legal.md` §4. The research above (Make it in Germany's "no repayment/commitment clauses", employer-pays norms) is more evidence for the same open question.
+- **Decree 272/2025 licenses *electronic* recruitment agencies in Egypt.** It needs a lawyer's view on whether NOVIRA (matching Egyptians to German opportunities, with paid tiers) falls under it. This is new since `docs/legal/Legal.md` was written; it's now listed in `docs/legal/Legal.md` §4.
+- The Gold monthly fee on the **Ausbildung** path against §296a SGB III. Already tracked in `docs/legal/Legal.md` §4. The research above (Make it in Germany's "no repayment/commitment clauses", employer-pays norms) is more evidence for the same open question.
 
 **D. Already planned, now with more evidence:** Arabic before marketing, WhatsApp/notifications (App-Review D7), and employer-side income later (Triple Win, TalentSure and Berlitz all charge the employer, not the candidate).
 
 ## 7. Gaps in this research
 
-- **Egyptian private agencies almost never publish prices or contracts.** Their real terms live on Facebook and WhatsApp (same finding as `reports/Egypt Germany agency pricing.md`). The EGP 15,000–40,000 range comes from one unverified source.
+- **Egyptian private agencies almost never publish prices or contracts.** Their real terms live on Facebook and WhatsApp (same finding as `docs/research/reports/Egypt Germany agency pricing.md`). The EGP 15,000–40,000 range comes from one unverified source.
 - **Pages we couldn't read:**
   - GoAusbildung's money-back-guarantee page is gone (HTTP 410).
   - Its GoApply page didn't load.

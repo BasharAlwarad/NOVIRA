@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Novira.Backend.Services;
 
-// The 6-digit sign-in code (App-Review.md A4, added 2026-12-06) — see
+// The 6-digit sign-in code (docs/product/App-Review.md A4, added 2026-12-06) — see
 // MagicLinkToken.CodeHash for why it exists and what protects it.
 public static class SignInCode
 {

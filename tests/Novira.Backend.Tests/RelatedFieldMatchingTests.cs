@@ -4,7 +4,7 @@ using Novira.Backend.Services;
 
 namespace Novira.Backend.Tests;
 
-// Related-field matching (Matching-Algorithm-Study.md §9, 2026-12-06).
+// Related-field matching (docs/engineering/studies/Matching-Algorithm-Study.md §9, 2026-12-06).
 public class RelatedFieldMatchingTests
 {
     private static User Profile(string field) => new() { Email = "test@example.com", OccupationField = field };

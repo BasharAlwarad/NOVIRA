@@ -676,7 +676,7 @@ function IntakeSection({
 }
 
 // The match tracker's founder-facing side (built 2026-10-02 as "applied
-// matches", widened 2026-12-04 to every status — Match-Activity-Study.md).
+// matches", widened 2026-12-04 to every status — docs/engineering/studies/Match-Activity-Study.md).
 // Self-reported by the user, same "not yet verified" discipline as
 // everything else on this page — these are claims the user made, not proof.
 function MatchActivitySection({

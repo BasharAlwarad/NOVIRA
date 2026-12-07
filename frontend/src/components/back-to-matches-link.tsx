@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { getCurrentUser } from '@/lib/api/auth';
 
 // "← Back to matches" on the plans pages, only for signed-in users with
-// a profile (App-Review.md B2) — a visitor arriving from the homepage or
+// a profile (docs/product/App-Review.md B2) — a visitor arriving from the homepage or
 // a shared link has no matches to go back to.
 export function BackToMatchesLink() {
   const [show, setShow] = useState(false);

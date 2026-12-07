@@ -14,8 +14,8 @@ import type { EvaluablePath } from '@/lib/assessment-verdict';
  * question: "does this profile meet Germany's real, official requirements
  * for this path, and if not, what specifically is missing?"
  *
- * Design and sourcing: Matching-Algorithm-Study.md §2.1/§2.2 (research) and
- * §7 (this framework). Funnel context: Plan.md §4.
+ * Design and sourcing: docs/engineering/studies/Matching-Algorithm-Study.md §2.1/§2.2 (research) and
+ * §7 (this framework). Funnel context: docs/product/Plan.md §4.
  *
  * Every requirement is one of three states, never a flat pass/fail:
  * - 'met' — already satisfied.

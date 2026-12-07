@@ -16,7 +16,7 @@ function readDismissed(): string[] {
   }
 }
 
-// Suggestions from the user's own match history (Match-Activity-Study.md
+// Suggestions from the user's own match history (docs/engineering/studies/Match-Activity-Study.md
 // step 5). The wording comes from the backend (MatchInsightsService.cs),
 // where the rules and their legal-scope limits live. Each tip can be
 // dismissed; that's remembered in this browser only, and a tip comes back

@@ -5,7 +5,7 @@ namespace Novira.Backend.Services;
 
 public record MatchHistoryRetentionResult(DateTime Cutoff, int Minimised, bool DryRun);
 
-// Retention for the match history (Match-Activity-Study.md §7/§9 question
+// Retention for the match history (docs/engineering/studies/Match-Activity-Study.md §7/§9 question
 // 6, decided 2026-12-04). MatchEvent rows are kept in full for
 // MatchHistory:RetentionMonths (default 24 — two application cycles), then
 // minimised rather than deleted:

@@ -6,7 +6,7 @@ namespace Novira.Backend.Tests;
 
 // The amounts every Stripe payment is checked against. A wrong number here
 // means real payments get rejected (or the wrong amount accepted), so
-// these pin the prices in Monetization-Strategy.md §4.2e.
+// these pin the prices in docs/product/Monetization-Strategy.md §4.2e.
 public class PricingTests
 {
     [Fact]

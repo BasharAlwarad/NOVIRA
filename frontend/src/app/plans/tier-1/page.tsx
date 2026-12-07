@@ -32,7 +32,7 @@ function UnlockButton() {
 }
 
 // The Tier 1 destination for the compact card's "Read more" button
-// (round 4 of the /matches tier-card redesign — see Architecture.md).
+// (round 4 of the /matches tier-card redesign — see docs/engineering/architecture/README.md).
 // Deliberately a plain, publicly-viewable page (no sign-in required), same
 // as /#services — the real purchase still happens via the same static
 // Stripe Payment Link it always has, just linked to from here instead of

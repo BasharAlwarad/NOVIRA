@@ -32,7 +32,7 @@ public record UpdateTier3CaseRequest(Tier3CaseStatus? Status, string? AdminNotes
 // The founder-facing queue for Tier 3 requests — the admin counterpart to
 // Tier3Endpoints.cs. Covers status tracking, case notes, and — as of
 // 2026-10-23 — sending the signed agreement (step 3 of the build order, see
-// Architecture.md's "Tier 3 agreement + payment" section). Payment itself
+// docs/engineering/architecture/README.md's "Tier 3 agreement + payment" section). Payment itself
 // stays in PurchasesEndpoints.cs, same pattern Tier1/2 already use.
 public static class Tier3AdminEndpoints
 {
@@ -124,7 +124,7 @@ public static class Tier3AdminEndpoints
             tier3Case.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
 
-            // Automated case-progress messages (Automated-Messages-Study.md
+            // Automated case-progress messages (docs/engineering/studies/Automated-Messages-Study.md
             // H2/H3/H4/H7) — only on a real status change, so re-saving the
             // same status (or just editing notes) never re-sends. University
             // "Secured" is deliberately silent here: that path already has
