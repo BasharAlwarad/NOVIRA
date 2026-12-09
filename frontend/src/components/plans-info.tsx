@@ -24,7 +24,8 @@ const ROWS: { label: string; cells: [Cell, Cell, Cell, Cell] }[] = [
   { label: 'Matches for your profile, checked against their requirements', cells: ['1 per path', 'All', 'All', 'All'] },
   { label: 'Track your applications', cells: [true, true, true, true] },
   { label: 'Upload documents for verification', cells: [true, true, true, true] },
-  { label: 'CV and cover letter for each application', cells: [false, false, true, true] },
+  { label: 'Basic CV from your profile (PDF)', cells: [true, true, true, true] },
+  { label: 'CV and cover letter tailored to each application, checked by a person', cells: [false, false, true, true] },
   { label: 'Message our team directly', cells: [false, false, true, true] },
   { label: 'Help completing and submitting applications, under a signed agreement', cells: [false, false, false, true] },
 ];

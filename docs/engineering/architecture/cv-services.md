@@ -107,3 +107,38 @@ Not started as of this writing — this is a sequencing decision, not a shipped 
 - **Verified live end-to-end against the real Azure database** (isolated backend :5090 + isolated frontend :3001, the founder's own real test account — no throwaway account needed, since this is pure self-tracking with no fabricated data risk): `POST .../applied` twice in a row returned the identical `AppliedAt` both times (idempotent, no duplicate row); `GET /match-activity` correctly reflected it; `GET /admin/users/{id}` correctly joined in the real opportunity's title/provider; `DELETE .../applied` removed it, a second `DELETE` no-op'd cleanly (still `200`); `POST` against a random non-existent GUID correctly `404`'d; a request with no session token correctly `401`'d. In a real browser: clicking "I've applied to this" showed "✓ Applied on Oct 2, 2026" immediately, **survived a full page reload** (confirming it's reading from the database, not just local state), and "Undo" correctly reverted to the unmarked button — all confirmed via real Playwright interaction and `innerText()` checks, not just a status code. The admin page's "Applied matches" section independently confirmed showing the correct title/provider/timestamp. Test data cleaned up afterward (the one real mark/unmark cycle on the founder's own account, left exactly as found); all verification scripts/screenshots deleted; isolated instances stopped.
 
 **Not yet built**: nothing remaining from the original 11-step CV-generation flow. Meeting booking stays a manual "founder sends a time via chat," no scheduling-tool integration.
+
+## D-A — free basic CV from the profile form (2026-12-09)
+
+**Why:** decision D-A (`docs/product/MVP-Launch-Plan.md` §1.2, approved 2026-12-07; evidence in `docs/research/Competitor-Study.md`). A basic CV is free on every plan, as GoAusbildung, Teal and Kickresume offer. The CV and cover letter tailored to each application and checked by a person stay Silver.
+
+**What it does:**
+- **Backend:** `GET /intake/cv-pdf` works for any signed-in user, with no tier check and a per-user limit of 10 a minute (`CvDownloadRateLimitFilter`).
+  - `BasicCvBuilder` maps the saved profile straight onto `CvDraftContent`, and `CvPdfRenderer` draws it in the same German Lebenslauf layout the Silver CVs use. There's no AI and nothing is stored: the PDF is built fresh on every download.
+  - Dates are shown as typed; a start date with no end date reads "– today".
+  - Languages come from the assessment answers, with a verified level winning over a self-reported one.
+  - A driving licence is listed under skills. The photo appears if one was uploaded.
+  - A 400 `{ message }` comes back when the name is missing, or when there is neither an education nor an experience entry.
+  - Tests: `BasicCvBuilderTests.cs`.
+- **Name:** found during the build: nothing in the app set `User.FullName`, so the only name came from document verification, which isn't open to users yet. The Silver CV prompt had the same gap.
+  - The founder chose to add a "Full name (as in your passport)" field to Contact details.
+  - It is sent with the profile save (`SaveIntakeRequest.FullName`: `null` leaves the name unchanged, `""` clears it) and stored on `User.FullName`, so no migration was needed.
+  - A verified name still wins on the CV.
+- **Frontend:**
+  - `components/cv-download.tsx` sits under the profile form. It fetches the PDF instead of linking to it, so an error message shows on the page.
+  - The button is disabled while there are unsaved edits, with the note "Save your changes first".
+  - Proxy route: `app/api/intake/cv-pdf/route.ts`.
+  - Comparison row "Basic CV from your profile (PDF)" for every plan; the Silver row now reads "tailored to each application, checked by a person". The home page's "Get help applying" text says so as well.
+
+**Not included:** hobbies (the template has no section for them), template choice, a cover letter, a German translation, and a NOVIRA footer (the CV should look like the user's own).
+
+**Verified 2026-12-09** on the test DB (:5081/:3001) with a throwaway Free user, deleted afterwards:
+- API: empty profile → name message; name only → entries message; full profile → a 36 KB PDF. Its text, read back with pypdf, contained every field as entered.
+- Playwright at 375 and 1280 px:
+  - the name field is prefilled from the account;
+  - the button downloads `CV.pdf` (a real PDF);
+  - an unsaved edit disables it and shows the note;
+  - a name saved through the Save bar survives a reload;
+  - the comparison row and home text are present.
+
+**Legal check:** passed. The name is new personal data and stays in our own database. The privacy notice (L2, not written yet) must list it, which is noted in the MVP plan's H7.

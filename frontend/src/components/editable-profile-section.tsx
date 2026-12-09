@@ -22,6 +22,7 @@ import {
   type AssessmentQuestionDefinition,
   type AssessmentQuestionId,
 } from '@/types/assessment';
+import { CvDownload } from '@/components/cv-download';
 import { CollapsibleSection } from '@/components/collapsible-section';
 import { SearchableSelect } from '@/components/assessment/SearchableSelect';
 import type { SearchableSelectOption } from '@/components/assessment/SearchableSelect';
@@ -267,6 +268,7 @@ function formFromPrefill(prefill: IntakePrefill | null): SaveIntakeRequest {
   }
 
   return {
+    fullName: prefill?.fullName ?? null,
     phoneNumber: null,
     address: null,
     dateOfBirth: prefill?.dateOfBirth ?? null,
@@ -650,6 +652,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
         if (intake.profile) {
           const p = intake.profile;
           resolvedForm = {
+            fullName: account.fullName,
             phoneNumber: p.phoneNumber,
             address: p.address,
             dateOfBirth: p.dateOfBirth,
@@ -665,6 +668,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
           setHasPhoto(p.hasPhoto);
         } else {
           resolvedForm = formFromPrefill(intake.prefill);
+          if (account.fullName) resolvedForm.fullName = account.fullName;
         }
         setForm(resolvedForm);
         setCanGenerateSummary(intake.canGenerateSummary);
@@ -1026,6 +1030,14 @@ export function EditableProfileSection({ account }: { account: Account }) {
         <h2 className="text-sm font-semibold text-slate-900">Contact details</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input
+            value={form.fullName ?? ''}
+            onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+            placeholder="Full name (as in your passport)"
+            aria-label="Full name"
+            autoComplete="name"
+            className={`sm:col-span-2 ${inputClass}`}
+          />
+          <input
             value={form.phoneNumber ?? ''}
             onChange={(e) => setForm({ ...form, phoneNumber: e.target.value || null })}
             placeholder="Phone number"
@@ -1230,6 +1242,8 @@ export function EditableProfileSection({ account }: { account: Account }) {
           className={`mt-3 ${inputClass}`}
         />
       </CollapsibleSection>
+
+      <CvDownload hasUnsavedChanges={isDirty} />
 
       <section className="rounded-3xl border border-slate-200 bg-white p-5">
         {account.effectiveTier === 'Tier2' || account.effectiveTier === 'Tier3' ? (

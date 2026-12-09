@@ -85,6 +85,9 @@ export interface GenerateSummaryResponse {
 
 // Mirrors backend/Endpoints/IntakeEndpoints.cs's SaveIntakeRequest.
 export interface SaveIntakeRequest {
+  // Saved to the account's name (User.FullName), not the intake row. '' clears it;
+  // used on the free basic CV (D-A, 2026-12-09).
+  fullName: string | null;
   phoneNumber: string | null;
   address: string | null;
   dateOfBirth: string | null;

@@ -52,6 +52,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 
 ## [Tier 2 services: CV generator, case tracking, meetings](cv-services.md)
 
+- [D-A — free basic CV from the profile form (2026-12-09)](cv-services.md#d-a--free-basic-cv-from-the-profile-form-2026-12-09)
 - [Tier 2 services — CV generator, case tracking, meeting booking (planned 2026-09-30; steps 1, 3 & 4 — intake form, per-match CV requests, admin review queue — built and verified live 2026-09-30/10-01; step 5 — AI generation backend + admin UI, built and verified live end-to-end 2026-10-01; PDF rendering + real file-attachment delivery built and verified live 2026-10-02)](cv-services.md#tier-2-services--cv-generator-case-tracking-meeting-booking-planned-2026-09-30-steps-1-3--4--intake-form-per-match-cv-requests-admin-review-queue--built-and-verified-live-2026-09-3010-01-step-5--ai-generation-backend--admin-ui-built-and-verified-live-end-to-end-2026-10-01-pdf-rendering--real-file-attachment-delivery-built-and-verified-live-2026-10-02)
 
 ## [Admin tools](admin.md)

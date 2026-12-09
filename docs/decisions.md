@@ -59,6 +59,7 @@ Compiled on 2026-12-07 from the existing docs (dated decisions only; spot-checke
 
 ## Pricing and tiers
 
+- 2026-12-09 — D-A built: free basic CV PDF from the profile form, no AI, not stored; the profile form gets a "Full name" field saved to `User.FullName`; a verified name wins on the CV — `docs/engineering/architecture/cv-services.md` "D-A"
 - 2026-12-09 — M1 built: Gold payment steps are off behind one switch per app (`GOLD_PAYMENTS_ENABLED`, `Tier3:PaymentsEnabled`); the payment code stays — `docs/engineering/architecture/tier3-gold.md` "M1"
 - 2026-12-09 — B3 trial starts at first sign-in; `effectiveTier` in the API stays paid-only, the trial travels as `trialEndsAt` — `docs/engineering/architecture/payments-and-tiers.md` "B3"
 

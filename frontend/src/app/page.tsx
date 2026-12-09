@@ -51,7 +51,7 @@ const HOW_IT_WORKS_STEPS = [
   {
     title: 'Get help applying',
     description:
-      'Silver adds a CV and cover letter for each application, plus direct messaging with our team. Gold adds full support completing and submitting your application, under a signed agreement.',
+      'A basic CV from your profile is free on every plan. Silver adds a CV and cover letter tailored to each application, checked by a person, plus direct messaging with our team. Gold adds full support completing and submitting your application, under a signed agreement.',
   },
 ];
 

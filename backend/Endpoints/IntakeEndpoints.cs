@@ -71,7 +71,10 @@ public record SaveIntakeRequest(
     string? TechnicalSkills,
     bool DrivingLicence,
     string? Certifications,
-    string? Hobbies);
+    string? Hobbies,
+    // D-A (2026-12-09): the account name, saved to User.FullName (null = leave
+    // unchanged, "" = clear). Nowhere else in the app sets it.
+    string? FullName = null);
 
 // The Tier 2 CV-generation intake form's backend (docs/engineering/architecture/README.md's "Tier 2
 // services" section, step 1). Session-authenticated like /documents and
@@ -140,6 +143,10 @@ public static class IntakeEndpoints
             profile.DrivingLicence = request.DrivingLicence;
             profile.Certifications = string.IsNullOrWhiteSpace(request.Certifications) ? null : request.Certifications.Trim();
             profile.Hobbies = string.IsNullOrWhiteSpace(request.Hobbies) ? null : request.Hobbies.Trim();
+            if (request.FullName is not null)
+            {
+                user.FullName = string.IsNullOrWhiteSpace(request.FullName) ? null : request.FullName.Trim();
+            }
 
             // A Submitted profile that's edited again drops back to
             // InProgress — an edit after submitting means the case isn't
@@ -317,6 +324,37 @@ public static class IntakeEndpoints
             var sasUri = storage.GenerateReadSasUri(profile.PhotoBlobName);
             return Results.Ok(new { url = sasUri.AbsoluteUri });
         });
+
+        // D-A free basic CV (2026-12-09): any signed-in user, no tier check.
+        // Built fresh from the saved profile on every download (nothing
+        // stored), through the same template as the Silver CVs.
+        group.MapGet("/cv-pdf", async (HttpContext httpContext, AppDbContext db, AzureBlobStorageService storage) =>
+        {
+            var user = (User)httpContext.Items["CurrentUser"]!;
+            var profile = await db.IntakeProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
+
+            var (cv, problem) = BasicCvBuilder.Build(user, profile);
+            if (cv is null)
+            {
+                return Results.Json(new { message = problem }, statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            byte[]? photoBytes = null;
+            if (profile?.PhotoBlobName is not null)
+            {
+                try
+                {
+                    photoBytes = await storage.DownloadAsync(profile.PhotoBlobName);
+                }
+                catch (Exception)
+                {
+                    // A missing photo blob shouldn't block the CV (same as the admin PDF preview).
+                }
+            }
+
+            return Results.File(CvPdfRenderer.RenderCv(cv, photoBytes), "application/pdf", "CV.pdf");
+        })
+        .AddEndpointFilter<CvDownloadRateLimitFilter>();
 
         group.MapDelete("/photo", async (HttpContext httpContext, AppDbContext db, AzureBlobStorageService storage) =>
         {
@@ -512,6 +550,7 @@ public static class IntakeEndpoints
     {
         error = null;
 
+        if ((request.FullName?.Length ?? 0) > 200) { error = "Name is too long."; return false; }
         if ((request.PhoneNumber?.Length ?? 0) > 100) { error = "Phone number is too long."; return false; }
         if ((request.Address?.Length ?? 0) > 300) { error = "Address is too long."; return false; }
         if ((request.DateOfBirth?.Length ?? 0) > 50) { error = "Date of birth is too long."; return false; }
