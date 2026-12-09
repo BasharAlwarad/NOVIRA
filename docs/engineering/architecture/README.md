@@ -14,6 +14,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [G2 — language path on match cards and the result page (2026-12-09)](assessment-and-matching.md#g2--language-path-on-match-cards-and-the-result-page-2026-12-09)
 - [G3 — recognition note for regulated health fields (2026-12-09)](assessment-and-matching.md#g3--recognition-note-for-regulated-health-fields-2026-12-09)
 - [G4 — "Free official help" page and scam warning signs (2026-12-09)](assessment-and-matching.md#g4--free-official-help-page-and-scam-warning-signs-2026-12-09)
+- [G13 — "Is this offer real?" check (2026-12-09)](assessment-and-matching.md#g13--is-this-offer-real-check-2026-12-09)
 
 ## [Email capture, sign-up and sign-in](auth-and-signup.md)
 

@@ -65,6 +65,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/offer-check" className="hover:text-emerald-700 hover:underline">
+                Is this offer real?
+              </Link>
+            </li>
+            <li>
               <Link href="/signin" className="hover:text-emerald-700 hover:underline">
                 Sign in
               </Link>

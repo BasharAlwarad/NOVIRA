@@ -104,3 +104,26 @@ Placement fixed during verification: the first version sat inside the Free "has 
 
 **Legal check:** passed. Facts about the law and official warnings only, no individual assessment. Added to the lawyer list (H7): whether Bronze/Silver fees for matching users with Ausbildung listings count as Ausbildungsvermittlung under § 296a (Legal.md already covers this for Gold), and the "What NOVIRA is" lines.
 
+## G13 — "Is this offer real?" check (2026-12-09)
+
+**Why:** scams are the main risk for our users (G4). This lets someone check a specific offer against the official warning signs before paying anyone.
+
+**What it does:** public page `app/offer-check/page.tsx` (server, for SEO) with the client component `components/offer-check.tsx`. Logic in `lib/offer-check.ts`:
+- **8 questions** (yes / no / not sure), each tied to one official warning sign with its source: money before a contract (§ 296 SGB III), paying for an Ausbildung place or training (§ 296a), a guaranteed visa or job (deutschland.de), selling embassy appointments (Federal Foreign Office), private account / mobile money / crypto, time pressure, an employer you can't find yourself (German Embassy Mumbai), an Egyptian agency's licence not checked (Ministry of Labour). Two questions count as a sign on "no".
+- **Optional paste box:** word hints in English, Arabic and German ("The text mentions "رسوم": look closely at question 1"). Latin words match whole words only; Arabic as substrings (مقدما, not مقدم, which also matches مقدمة). Words are wrapped in `<bdi>` so Arabic quotes render correctly.
+- **Result:** the warning signs the answers show, or "No warning signs in your answers. That doesn't prove the offer is real…", plus a "find out" list for "not sure" answers, and a link to `/free-help`. Never a real/fake verdict, a score or a company name.
+- **Silver and Gold** (from `/api/auth/me`) also see "Ask NOVIRA to look at it" → `/account/messages`.
+- **Privacy:** answers and pasted text stay in React state; nothing is sent or stored.
+- **Links:** `/free-help` intro, footer, sitemap. **Tests:** `offer-check.test.ts`.
+- **Not included:** upload and an AI reading of the offer (both would send a third party's message out of the browser; they wait for the consent wording, L3); an online lookup of Egypt's licence register (none confirmed).
+
+**Verified 2026-12-09** against a production build on :3001. Playwright at 375 and 1280 px, anonymous plus Free and Silver (the `/api/auth/me` response faked in Playwright: no admin way to grant a tier on the test DB):
+- the button is disabled until something is answered;
+- an Arabic paste gives hints for questions 1, 3, 5 and 6;
+- 3 signs plus 1 "not sure" item are shown; the all-clear path shows the "doesn't prove" text;
+- the Silver button appears only for Silver;
+- no request carries the pasted text (the only POST is the nav's existing live-messaging token for a signed-in user);
+- no sideways scroll, no page errors; the `/free-help` and footer links work, and the page is in the sitemap.
+
+**Legal check:** passed. Signs are general rules ("German law doesn't allow…"), never "this offer is illegal"; no score; no data leaves the browser. **Rule for the Silver "look at it" replies:** answer in the same terms (which warning signs, which official checks). Never call a named company a fraud and never give a legal opinion on the contract.
+

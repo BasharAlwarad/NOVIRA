@@ -64,6 +64,13 @@ export default function FreeHelpPage() {
             Most of the steps on the way to Germany don&apos;t need a paid agent. Here is what the law says about
             fees, what official sources call warning signs, and where you can ask official services directly.
           </p>
+          <p className="mt-3 text-sm leading-6 text-slate-600">
+            Have a specific offer in front of you?{' '}
+            <Link href="/offer-check" className="font-semibold text-emerald-700 hover:underline">
+              Check it for warning signs
+            </Link>
+            .
+          </p>
         </header>
 
         <section className="rounded-2xl bg-white p-6 shadow-sm">
