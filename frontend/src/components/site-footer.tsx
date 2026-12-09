@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import { CONTACT_EMAIL } from '@/lib/about';
 
 // Rewritten 2026-12-06 (docs/product/App-Review.md B1): the old copy said NOVIRA helps
 // "people in Germany" (the users are in Egypt and the Middle East), promised
 // "specialists, experts" and "personalized advice" (one founder; and
 // "advice" is exactly the wording docs/legal/Legal.md §1 avoids), and ended with the
 // tech stack. Everything here describes what the app actually does today.
-// A real contact email belongs here once one exists (docs/product/App-Review.md D5).
+// The contact email (lib/about.ts) shows here once the founder sets it (docs/product/App-Review.md D5).
 export function SiteFooter() {
   return (
     <footer
@@ -74,6 +75,18 @@ export function SiteFooter() {
                 Scholarships and funding
               </Link>
             </li>
+            <li>
+              <Link href="/about" className="hover:text-emerald-700 hover:underline">
+                About NOVIRA
+              </Link>
+            </li>
+            {CONTACT_EMAIL && (
+              <li>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-emerald-700 hover:underline">
+                  {CONTACT_EMAIL}
+                </a>
+              </li>
+            )}
             <li>
               <Link href="/signin" className="hover:text-emerald-700 hover:underline">
                 Sign in

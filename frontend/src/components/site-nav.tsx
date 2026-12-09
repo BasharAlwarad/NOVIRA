@@ -14,6 +14,7 @@ import { EFFECTIVE_TIER_ICON_CONFIG } from '@/components/current-tier-badge';
 
 const navLinks = [
   { label: 'Services', href: '/#services' },
+  { label: 'About', href: '/about' },
   { label: 'Contact', href: '/#contact' },
 ];
 

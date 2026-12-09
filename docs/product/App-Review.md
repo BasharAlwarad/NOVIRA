@@ -184,7 +184,7 @@ Check with `novira-legal-check` (A6 and B2 touch outcome/pricing wording).
 
 | Item | What | Effort |
 |---|---|---|
-| B1 | About page (who, why, photo), "Where our listings come from" section on the homepage, contact email in the footer | 0.6 |
+| B1 | About page (who, why, photo), "Where our listings come from" section on the homepage, contact email in the footer. **Built 2026-12-09** (`/about`, home box, footer email slot); the who/why/photo/email wait for D5 in `frontend/src/lib/about.ts` | 0.6 |
 | C1 | Profile page: closed occupation picker, "Matching profile" / "CV details" groups | 0.4 |
 
 ### Phase 5 — Reach (≈2.5 days; needs D6 → Resend domain verified, D7)

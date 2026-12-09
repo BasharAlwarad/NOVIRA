@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import Link from 'next/link';
 import { Hero } from '@/components/hero';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
@@ -153,6 +154,18 @@ export default async function Home() {
                 </div>
               ))}
             </div>
+          </section>
+
+          <section className="mx-auto mt-12 w-full max-w-3xl rounded-3xl border border-slate-200 bg-white p-6" data-testid="home-listings-source">
+            <h2 className="text-xl font-semibold text-slate-950">Where our listings come from</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Ausbildung places come from the Federal Employment Agency&apos;s public job board (Bundesagentur für
+              Arbeit), and university programmes from the universities&apos; own pages. A person checks every listing
+              before you see it, and we never make up a company or a programme.{' '}
+              <Link href="/about" className="font-semibold text-emerald-700 underline underline-offset-2">
+                More about NOVIRA
+              </Link>
+            </p>
           </section>
 
           <div className="mx-auto mt-12 w-full max-w-3xl space-y-10">
