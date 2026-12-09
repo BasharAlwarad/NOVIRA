@@ -198,4 +198,12 @@ public class User
     // email went out; any later activity clears it.
     public DateTime? LastActiveAt { get; set; }
     public DateTime? InactivityWarnedAt { get; set; }
+
+    // B3 free trial (decided 2026-12-07, built 2026-12-09): 14 days of full
+    // Bronze from the first sign-in, only for someone who has never paid.
+    // Null = no trial (accounts from before the trial existed, or a first
+    // purchase came first). Never a Purchase row: the trial must not count
+    // as a payment for carry-up credits, upgrade options or revenue — see
+    // EffectiveTierCalculator.ComputeWithTrial.
+    public DateTime? TrialEndsAt { get; set; }
 }

@@ -37,7 +37,13 @@ public record MatchesResponse(
     List<PathCount> PathBreakdown,
     // Which path tab /matches opens on when the URL doesn't name one —
     // see DefaultSection.
-    string DefaultSection);
+    string DefaultSection,
+    // B3 free trial (2026-12-09). EffectiveTier above stays the PAID tier
+    // (pages use it for upgrade options and prices); the trial is told
+    // apart by TrialEndsAt. NewSinceTrialCount: locked matches the user
+    // has never been shown — only set once their trial has ended.
+    DateTime? TrialEndsAt = null,
+    int? NewSinceTrialCount = null);
 
 // A per-state count of the user's FULL match list (before any blur
 // truncation) — safe to send in full even to a Free-tier user, since it's
@@ -137,7 +143,11 @@ public static class MatchingEndpoints
                 .OrderByDescending(p => p.Count)
                 .ToList();
 
-            if (effectiveTier == EffectiveTier.Free)
+            // B3: during the free trial a Free user sees everything, like Bronze.
+            var canSeeAll = EffectiveTierCalculator.ComputeWithTrial(purchases, user.TrialEndsAt) != EffectiveTier.Free;
+            var trialEnded = user.TrialEndsAt is { } trialEnd && trialEnd <= DateTime.UtcNow;
+
+            if (!canSeeAll)
             {
                 // One real visible match per path (University + Ausbildung),
                 // not one overall — changed 2026-11-01. `matches` is already
@@ -153,22 +163,53 @@ public static class MatchingEndpoints
                 // had no effect at all (founder-reported live 2026-11-01).
                 // Two visible slots instead of one also means an edit is
                 // now about twice as likely to visibly change something.
-                var visible = matches
-                    .GroupBy(m => m.Path)
-                    .Select(g => g.First())
-                    .ToList();
+                var visible = FreeVisibleMatches(matches, activity);
                 var blurredCount = matches.Count - visible.Count;
+
+                // "N new matches since your trial ended": locked matches the
+                // user was never shown (MatchInteractions.FirstShownAt).
+                int? newSinceTrial = null;
+                if (trialEnded && blurredCount > 0)
+                {
+                    var visibleIds = visible.Select(m => m.OpportunityId).ToHashSet();
+                    var lockedIds = matches.Select(m => m.OpportunityId).Where(id => !visibleIds.Contains(id)).ToList();
+                    var seen = await db.MatchInteractions
+                        .Where(i => i.UserId == user.Id && lockedIds.Contains(i.OpportunityId))
+                        .CountAsync();
+                    newSinceTrial = lockedIds.Count - seen;
+                }
+
                 await RecordShownAsync(db, user.Id, visible, loggerFactory);
                 return Results.Ok(new MatchesResponse(
                     effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
-                    visible, blurredCount, stateBreakdown, pathBreakdown, DefaultSection(user.DesiredPath, pathBreakdown)));
+                    visible, blurredCount, stateBreakdown, pathBreakdown, DefaultSection(user.DesiredPath, pathBreakdown),
+                    user.TrialEndsAt, newSinceTrial));
             }
 
             await RecordShownAsync(db, user.Id, matches, loggerFactory);
             return Results.Ok(new MatchesResponse(
                 effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
-                matches, 0, stateBreakdown, pathBreakdown, DefaultSection(user.DesiredPath, pathBreakdown)));
+                matches, 0, stateBreakdown, pathBreakdown, DefaultSection(user.DesiredPath, pathBreakdown),
+                user.TrialEndsAt));
         });
+    }
+
+    // What a Free user sees (B3, 2026-12-09): the top match per path (as
+    // before), plus every match they worked on — saved, applied or any
+    // later outcome — so ending the trial never takes back what they
+    // started. "Not interested" doesn't count: it's hidden anyway. Keeps
+    // the ranked order of `matches`.
+    public static List<MatchResult> FreeVisibleMatches(List<MatchResult> matches, IEnumerable<MatchActivity> activity)
+    {
+        var workedOn = activity
+            .Where(a => a.Status != MatchStatus.NotInterested)
+            .Select(a => a.OpportunityId)
+            .ToHashSet();
+        var topPerPath = matches
+            .GroupBy(m => m.Path)
+            .Select(g => g.First().OpportunityId)
+            .ToHashSet();
+        return matches.Where(m => topPerPath.Contains(m.OpportunityId) || workedOn.Contains(m.OpportunityId)).ToList();
     }
 
     // Opens the tab for the path the user said they want (University or

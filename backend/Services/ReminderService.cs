@@ -382,7 +382,10 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
 
         var detailsUnlocked = purchases.Any(p =>
             Active(p, PurchaseTier.Tier1, now) || Active(p, PurchaseTier.Tier2, now) || Active(p, PurchaseTier.Tier3, now)
-            || (p.Tier == PurchaseTier.Tier3 && p.Status == PurchaseStatus.Refunded));
+            || (p.Tier == PurchaseTier.Tier3 && p.Status == PurchaseStatus.Refunded))
+            // B3: the free trial shows details like Bronze (uses this
+            // service's own clock, not the real now).
+            || EffectiveTierCalculator.IsTrialActive(user.TrialEndsAt, now);
         var monday = DateTime.SpecifyKind(now.Date, DateTimeKind.Utc);
         return (WeeklyNewMatches, monday,
             MessageTemplates.WeeklyNewMatches(matches.Select(m => (m.Title, m.Provider)).ToList(), detailsUnlocked));

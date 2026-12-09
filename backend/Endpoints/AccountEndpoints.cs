@@ -70,7 +70,9 @@ public record AccountResponse(
     // see the deletion endpoints below. The frontend uses this to show a
     // "scheduled for deletion, cancel?" state instead of the normal account
     // view.
-    DateTime? DeletionScheduledFor);
+    DateTime? DeletionScheduledFor,
+    // B3 free trial end (null = no trial). EffectiveTier stays paid-only.
+    DateTime? TrialEndsAt = null);
 
 public record DeleteRequestRequest(string? Reason);
 public record DeleteRequestResponse(bool EmailSent);
@@ -108,7 +110,7 @@ public static class AccountEndpoints
                 user.VerifiedOccupationField, user.VerifiedHasCertifiedLanguageProof, user.VerifiedDataUpdatedAt,
                 effectiveTier.ToString(), tierExpiresAt,
                 lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
-                user.DeletionScheduledFor));
+                user.DeletionScheduledFor, user.TrialEndsAt));
         });
 
         // Closes a real gap found live 2026-08-30: every other profile-

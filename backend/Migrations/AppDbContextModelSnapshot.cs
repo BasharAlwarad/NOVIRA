@@ -940,6 +940,9 @@ namespace Novira.Backend.Migrations
                     b.PrimitiveCollection<List<string>>("TargetOccupationFields")
                         .HasColumnType("text[]");
 
+                    b.Property<DateTime?>("TrialEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("VerifiedDataUpdatedAt")
                         .HasColumnType("timestamp with time zone");
 

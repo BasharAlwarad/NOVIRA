@@ -28,4 +28,6 @@ export interface Account extends ProfileSnapshot, VerifiedProfile {
   // Non-null while the account-deletion cooling-off window is active — see
   // backend/Endpoints/AccountEndpoints.cs.
   deletionScheduledFor: string | null;
+  // B3 free trial end; null = no trial. effectiveTier stays paid-only.
+  trialEndsAt?: string | null;
 }

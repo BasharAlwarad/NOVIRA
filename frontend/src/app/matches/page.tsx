@@ -31,6 +31,7 @@ import {
 } from '@/lib/tier-pricing';
 import { TierUpgradeOptions } from '@/components/tier-upgrade-options';
 import { AccessStatus } from '@/components/access-status';
+import { TrialStatus } from '@/components/trial-status';
 import { Tier3RequestCard } from '@/components/tier3-request';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
@@ -48,6 +49,8 @@ type PageState =
       tierExpiresAt: string | null;
       lapsedTier: 'Tier1' | 'Tier2' | null;
       lapsedTierExpiresAt: string | null;
+      trialEndsAt: string | null;
+      newSinceTrialCount: number | null;
       hasProfile: boolean;
       stateBreakdown: StateCount[];
       pathBreakdown: PathCount[];
@@ -1109,6 +1112,8 @@ function MatchesPageContent() {
             tierExpiresAt: matchesResponse.tierExpiresAt,
             lapsedTier: matchesResponse.lapsedTier,
             lapsedTierExpiresAt: matchesResponse.lapsedTierExpiresAt,
+            trialEndsAt: matchesResponse.trialEndsAt ?? null,
+            newSinceTrialCount: matchesResponse.newSinceTrialCount ?? null,
             hasProfile: user?.hasProfile ?? false,
             stateBreakdown: matchesResponse.stateBreakdown,
             pathBreakdown: matchesResponse.pathBreakdown,
@@ -1281,6 +1286,12 @@ function MatchesPageContent() {
                     and only then the upgrade options, the document nudge
                     and the map. */}
                   <div className="space-y-4">
+                    {/* B3 free trial: days left, or new matches since it ended. */}
+                    <TrialStatus
+                      effectiveTier={state.effectiveTier}
+                      trialEndsAt={state.trialEndsAt}
+                      newSinceTrialCount={state.newSinceTrialCount}
+                    />
                     {/* Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app
                       expiry reminder) — the lapsed-tier branch only ever
                       applies while effectiveTier is Free, so this is the

@@ -10,6 +10,20 @@ Sources: `CLAUDE.md` (blockers and known issues), `docs/product/App-Review.md`, 
 
 **Who:** F = founder, M = me (Claude), L = lawyer, T = tax adviser. Days are rough working days for my part.
 
+## Overall schedule (decided 2026-12-09)
+
+No production until the MVP is finished. The order:
+
+| Phase | What | Who |
+|---|---|---|
+| **Now (urgent, this week)** | Change the Azure database password (it is in the public repo's history since 2026-08-28) and restrict the database firewall to the founder's IP; make the GitHub repo private | F |
+| **1. Finish the MVP** | Part 1 below. **Legal runs in parallel**, not after: send the lawyer the question list, start company formation and insurance (§1.8, §2.2, §2.3), because answers take weeks and can change wording or features | M (build), F + L (legal) |
+| **2. Pre-production** | Every secret changed, security hardening (§2.4), EU database, verified email domain, final consent texts | M, F |
+| **3. Soft launch** | Live with a few real users (§2.6): free at first, then a few real live payments to test the card flow from Egypt and willingness to pay (P1). Improve from their feedback | M, F |
+| **4. Launch** | Publish, SEO go-live (§2.5), marketing (§2.7) | F, M |
+
+Real users, even a few friends, only after phase 2: their data needs the EU database and the final consent texts, and today only the founder can receive sign-in emails.
+
 ---
 
 # Part 1 — MVP
@@ -60,7 +74,7 @@ All recommendations below were approved as written.
 | Order | Item | Days | Depends on |
 |---|---|---|---|
 | 1 | **G1 More listings**: sync more Ausbildung fields Egyptians choose; make sure the 4 test personas with 0 Ausbildung matches (Hana, Mohamed, Omar, Salma) get results; extend the university set. F reviews and approves in the admin page. **Built 2026-12-07** (per-field sync, mapper fixes, engineering ↔ trade links, 254 Pending listings incl. 4 university programmes; `docs/engineering/architecture/opportunities.md`). **Open:** F reviews the 254 Pending listings; then check the 4 personas' matches | 2 + F review | — |
-| 2 | **B3 14-day trial** (saved/applied matches stay visible afterwards) | 1 | M1, B3 |
+| 2 | **B3 14-day trial** (saved/applied matches stay visible afterwards). **Built 2026-12-09** (`docs/engineering/architecture/payments-and-tiers.md`). **Open:** apply migration `AddUserTrialEndsAt` to Azure; trial emails and analytics events not built; L10 wording with the lawyer | 1 | M1, B3 |
 | 3 | **G11 Career outlook** — a card per occupation field: pay during Ausbildung, typical salary after qualifying (median gross, beginner and experienced, by state), demand now (shortage status + our live listing count), where you can work and next steps, official outlook to 2035/2040, source and year under every number. Shown free on the result page (the user's field and target fields side by side, salary for the states they accept), linked from matches, and as the public field pages (§1.6 item 4). Facts about the path, never a personal prediction: no "your chance of being hired", no "you will earn". Data hand-curated for the top 20–25 fields from Bundesagentur Entgeltatlas, BIBB training pay, Engpassanalyse, BIBB/IAB QuBe and BERUFENET, updated yearly. Legal check on the wording first | 4 | G1 (live counts), legal check |
 | 4 | **B2 Reword Bronze** as "matched and checked against your profile", never "access to listings" | 0.2 | B3 |
 | 5 | **M1 Gold as "Request a call"** | 0.3 | M1 |

@@ -85,4 +85,10 @@ export interface MatchesResponse {
   // The path tab to open when the URL has no ?section= — the user's
   // desired path if it has matches (backend MatchingEndpoints.DefaultSection).
   defaultSection: OpportunityPath;
+  // B3 free trial (2026-12-09). effectiveTier above stays the PAID tier;
+  // during the trial it is 'Free' but every match comes back unlocked.
+  // newSinceTrialCount: locked matches never shown, set only after the
+  // trial ended. Both null for accounts without a trial.
+  trialEndsAt?: string | null;
+  newSinceTrialCount?: number | null;
 }

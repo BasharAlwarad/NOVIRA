@@ -213,6 +213,19 @@ if (app.Environment.IsDevelopment())
     // DevDeletionLinkStore.cs's own comment).
     app.MapGet("/admin/dev-deletion-links", (DevDeletionLinkStore store) => Results.Ok(store.GetRecent()))
         .AddEndpointFilter<AdminAuthFilter>();
+
+    // B3 testing (2026-12-09): set a user's trial end, e.g. into the past
+    // to see the after-trial state without waiting 14 days. Dev only, like
+    // the two routes above; the end-to-end suite will use it too.
+    app.MapPost("/admin/dev/users/{id:guid}/trial-ends-at", async (Guid id, DevTrialRequest request, AppDbContext db) =>
+    {
+        var user = await db.Users.FindAsync(id);
+        if (user is null) return Results.NotFound(new { message = "User not found." });
+        user.TrialEndsAt = request.TrialEndsAt;
+        await db.SaveChangesAsync();
+        return Results.Ok(new { user.Id, user.TrialEndsAt });
+    })
+    .AddEndpointFilter<AdminAuthFilter>();
 }
 
 // Manual trigger for the reminder job (admin-key protected). Always
@@ -665,3 +678,6 @@ record SaveResultRequest(
     List<EligibilityCheckEntry>? EligibilityChecks);
 
 record SaveResultResponse(bool Saved, bool EmailSent);
+
+// Dev-only B3 test helper (POST /admin/dev/users/{id}/trial-ends-at).
+record DevTrialRequest(DateTime? TrialEndsAt);

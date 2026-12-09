@@ -59,6 +59,8 @@ Compiled on 2026-12-07 from the existing docs (dated decisions only; spot-checke
 
 ## Pricing and tiers
 
+- 2026-12-09 — B3 trial starts at first sign-in; `effectiveTier` in the API stays paid-only, the trial travels as `trialEndsAt` — `docs/engineering/architecture/payments-and-tiers.md` "B3"
+
 - 2026-09-11 — Users first, B2B later; modest user fees fund the work — `docs/product/Monetization-Strategy.md` §4
 - 2026-09-11 — €25–75 per opportunity, via a per-listing payment link *(superseded 2026-09-14)* — `docs/product/Monetization-Strategy.md` §4.6
 - 2026-09-14 — €300 per path *(superseded 2026-09-26)* — `docs/product/Monetization-Strategy.md` §4.6
@@ -132,6 +134,8 @@ Compiled on 2026-12-07 from the existing docs (dated decisions only; spot-checke
 - 2026-12-06 — Shared 2-minute cache of approved listings; no per-user match caching — `docs/engineering/build-log.md` "App review — Phase 3 conversion"
 
 ## Process
+
+- 2026-12-09 — Overall schedule: finish the MVP (legal in parallel) → pre-production (secrets, security, EU DB, email domain) → soft launch with a few users (free, then a few live payments) → launch and marketing; DB password and repo visibility fixed now — `docs/product/MVP-Launch-Plan.md` "Overall schedule"
 
 - 2026-07-31 — Breadth-first building; every shortcut tracked, never silently dropped — `CLAUDE.md` "How we work"
 - 2026-09 — Project skills (verify, legal check) instead of a standing "legal agent" — `docs/engineering/build-log.md` "Working tools"

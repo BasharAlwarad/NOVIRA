@@ -60,6 +60,22 @@ public static class EffectiveTierCalculator
         return hasTier1Access ? EffectiveTier.Tier1 : EffectiveTier.Free;
     }
 
+    // B3 free trial (2026-12-09). What the user can SEE: their paid tier, or
+    // Bronze (Tier1) while the trial runs. Use this only to decide what
+    // Bronze content is shown (/matches, the weekly new-matches message).
+    // Never send it to the frontend as "effectiveTier": pages feed that into
+    // upgrade options and carry-up prices, so it must stay paid-only
+    // (Compute). The trial travels to the frontend as TrialEndsAt instead.
+    public const int TrialDays = 14;
+
+    public static bool IsTrialActive(DateTime? trialEndsAt, DateTime now) => trialEndsAt is { } end && end > now;
+
+    public static EffectiveTier ComputeWithTrial(IEnumerable<Purchase> purchases, DateTime? trialEndsAt)
+    {
+        var paid = Compute(purchases);
+        return paid == EffectiveTier.Free && IsTrialActive(trialEndsAt, DateTime.UtcNow) ? EffectiveTier.Tier1 : paid;
+    }
+
     // When does the user's CURRENT effective tier actually run out — for
     // display (remaining-days, renewal prompts), not for gating anything.
     // Returns null when access is permanent (a legacy NULL-expiry purchase,

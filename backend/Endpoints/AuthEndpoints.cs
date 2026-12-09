@@ -49,7 +49,8 @@ public record VerifyResponse(string SessionToken, string Email, bool HasProfile)
 // whose payment it is (added 2026-12-05).
 public record MeResponse(
     Guid Id,
-    string Email, bool HasProfile, string EffectiveTier, DateTime? DeletionScheduledFor);
+    string Email, bool HasProfile, string EffectiveTier, DateTime? DeletionScheduledFor,
+    DateTime? TrialEndsAt = null);
 
 /// <summary>
 /// The account-signup boundary from docs/product/Plan.md §4 — free, email-only,
@@ -234,6 +235,14 @@ public static class AuthEndpoints
             if (isFirstSignIn)
             {
                 user.WelcomedAt = DateTime.UtcNow;
+
+                // B3: 14 days of Bronze from the first sign-in, only for
+                // someone who has never paid (any purchase row, whatever its
+                // status, means they already went through checkout).
+                if (user.TrialEndsAt is null && !await db.Purchases.AnyAsync(p => p.UserId == user.Id))
+                {
+                    user.TrialEndsAt = DateTime.UtcNow.AddDays(EffectiveTierCalculator.TrialDays);
+                }
             }
 
             await db.SaveChangesAsync();
@@ -260,11 +269,14 @@ public static class AuthEndpoints
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
             var purchases = await db.Purchases.Where(p => p.UserId == user.Id).ToListAsync();
+            // Paid tier only: the frontend feeds it into upgrade options and
+            // carry-up prices. The B3 trial travels separately as TrialEndsAt.
             var effectiveTier = EffectiveTierCalculator.Compute(purchases);
 
             return Results.Ok(new MeResponse(
                 user.Id,
-                user.Email, user.ProfileUpdatedAt is not null, effectiveTier.ToString(), user.DeletionScheduledFor));
+                user.Email, user.ProfileUpdatedAt is not null, effectiveTier.ToString(), user.DeletionScheduledFor,
+                user.TrialEndsAt));
         });
 
         authenticated.MapPost("/logout", async (HttpContext httpContext, AppDbContext db) =>

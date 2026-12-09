@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { TrialStatus } from '@/components/trial-status';
 import type { Account, EffectiveTier } from '@/lib/contracts/account';
 import { TierUpgradeOptions } from '@/components/tier-upgrade-options';
 import { Tier3RequestCard } from '@/components/tier3-request';
@@ -60,6 +61,7 @@ export default function AccountPlanPage() {
       {(account) => (
         <>
           <CurrentPlanCard account={account} />
+          <TrialStatus effectiveTier={account.effectiveTier} trialEndsAt={account.trialEndsAt} placement="account" />
           <Tier3RequestCard effectiveTier={account.effectiveTier} compact placement="standalone" />
           <TierUpgradeOptions effectiveTier={account.effectiveTier} />
           <PaymentsList />

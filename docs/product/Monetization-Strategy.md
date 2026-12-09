@@ -296,7 +296,7 @@ Tier 3 itself stays deliberately outside `TierUpgradeOptions` — it isn't self-
 
 **Still needed before production**: the equivalent 7 links recreated in Stripe **Live Mode** — everything above (Tier1/2/3, all purchase types) was verified in Test Mode only (see `CLAUDE.md`'s pre-deployment blockers). The `Tier3Agreement:FounderFullName`/`BusinessStatus` secrets gap is also still open — a real user still can't reach any of this through the actual `/send-agreement` flow until that's set.
 
-### 4.2f Free trial instead of lower prices — approved 2026-12-07, not built yet
+### 4.2f Free trial instead of lower prices — approved 2026-12-07, trial built 2026-12-09 (`docs/engineering/architecture/payments-and-tiers.md`)
 
 The founder asked whether to lower prices, match competitors, or give more for free (a free week or a free first Bronze month). The evidence is in `docs/research/Competitor-Study.md`; the decisions are tracked in `docs/product/MVP-Launch-Plan.md` §1.2 (B3, D-A–D-E). **Founder approved all of it on 2026-12-07**, including the 14-day trial and the free basic CV. Prices stay €5 / €20 / €50.
 
