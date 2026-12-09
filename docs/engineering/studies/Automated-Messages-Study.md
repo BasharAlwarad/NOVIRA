@@ -163,6 +163,7 @@ Legend — **Status:** ✅ exists · ✏️ exists, improve the text · 🆕 new
 | I2 | A match the user marked Applied is still Applied 14 days later | All tiers | Any news from {provider}? | ✅ built 2026-12-04 (docs/engineering/studies/Match-Activity-Study.md step 3) · hourly job, capped nudge, up to 3 matches per message, once per match per Applied mark. |
 | I3 | Still Applied 6 weeks later (up to 90 days) | All tiers | Still no answer from {provider}? | ✅ built 2026-12-04 · capped nudge. Suggests marking "No response"; never sets it for the user. |
 | I4 | User opened a match's official page 3–14 days ago and set no status | All tiers | Did you apply to {title}? | ✅ built 2026-12-04 · capped nudge, once per match ever. Uses the step 2 click signal. |
+| I6 | A funding option the user pressed "Remind me" on has its next deadline within 14 days (G16) | All tiers | Funding deadline coming up: {name} | ✅ built 2026-12-09 · **not capped** (the user asked for it), once per option per deadline. Not offered for religion-tied options (Avicenna) |
 | I5 | A Saved match's application deadline is within 7 days | All tiers | Deadline coming up: {title} | ✅ built 2026-12-04 · **not capped** (the user saved it themselves; a week's delay would make it useless), once per match per deadline. |
 
 ---

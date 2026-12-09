@@ -34,7 +34,7 @@ These programmes don't pay NOVIRA. They reduce what a training place costs the e
 
 | Programme | Who runs it | What it does | Who applies | Notes |
 |---|---|---|---|---|
-| Job-related German courses for trainees (Azubi-Berufssprachkurse) | BAMF | Free or subsidised German courses (B1/B2) during the Ausbildung | The employer | **Can be applied for from abroad once a training contract exists** |
+| Job-related German courses for trainees (Azubi-Berufssprachkurse) | BAMF | Free or subsidised German courses (B1/B2) during the Ausbildung | The trainee (corrected 2026-12-09, `Funding-Finder-Study.md`) | **Can be applied for from abroad once a training contract exists** |
 | AsA flex (assisted training) | Bundesagentur für Arbeit / Jobcenter | Free tutoring, exam preparation and support during the Ausbildung | Trainee or employer, via the local Arbeitsagentur | Rules for non-EU trainees differ by state and residence permit |
 | THAMM Plus | GIZ with the Bundesagentur (ZAV), EU-funded | Recruits Egyptian trainees and skilled workers; German up to B1, technical preparation, support with visa and recognition | Egyptians apply directly | Point eligible users to it. A free alternative to us, not a competitor to hide |
 | Passgenaue Besetzung und Willkommenslotsen | Federal economics ministry, delivered by the chambers | Free advisers help small companies fill Ausbildung places, including with young people from abroad | The employer | A natural partner for the later employer side |

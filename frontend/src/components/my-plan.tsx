@@ -485,6 +485,13 @@ function PlanBody({ initial }: { initial: Loaded }) {
           <span>{total.min === total.max ? euro(total.min) : `${euro(total.min)}–${euro(total.max)}`}</span>
         </p>
 
+        <p className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-testid="plan-funding-link">
+          Scholarships and free programmes can lower these costs.{' '}
+          <Link href="/funding" className="font-semibold underline underline-offset-2">
+            See which may fit your profile
+          </Link>
+        </p>
+
         <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700" data-testid="plan-funds">
           <h3 className="font-semibold text-slate-900">Money the embassy asks you to show (not a cost)</h3>
           {path === 'university' ? (

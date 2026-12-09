@@ -178,6 +178,7 @@ app.MapMatchingEndpoints();
 app.MapMatchActivityEndpoints();
 app.MapMatchAnalyticsAdminEndpoints();
 app.MapOpportunityCountsEndpoints();
+app.MapFundingEndpoints();
 app.MapAuthEndpoints();
 app.MapDocumentsEndpoints();
 app.MapDocumentsAdminEndpoints();

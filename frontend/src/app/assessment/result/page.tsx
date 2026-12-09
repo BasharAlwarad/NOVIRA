@@ -244,6 +244,12 @@ export default function AssessmentResultPage() {
             >
               Open my plan to Germany
             </Link>
+            <p className="mt-3 text-sm text-slate-600">
+              Looking for money?{' '}
+              <Link href="/funding" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="funding-link">
+                See scholarships and funding for Egyptians
+              </Link>
+            </p>
           </div>
 
           <div className="mt-8 border-t border-slate-100 pt-6">

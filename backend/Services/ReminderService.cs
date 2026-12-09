@@ -54,6 +54,8 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
     private static readonly TimeSpan DidYouApplyAfter = TimeSpan.FromDays(3);
     private static readonly TimeSpan DidYouApplyUntil = TimeSpan.FromDays(14);
     private const int DeadlineWithinDays = 7;
+    public const string FundingDeadline = "FundingDeadline";
+    private const int FundingDeadlineWithinDays = 14;
 
     // Study §3 rule 7: at most one nudge per user per 7 days, and none in a
     // week with a payment (transactional messages are never capped).
@@ -102,10 +104,39 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
         }
 
         result = await RunNudgesAsync(now, onlyUserId, dryRun, purchasesByUser, result);
+        result = await RunFundingRemindersAsync(now, onlyUserId, dryRun, skipUserIds, result);
 
         if (result.Sent > 0)
         {
             logger.LogInformation("Reminder run sent {Count} message(s)", result.Sent);
+        }
+        return result;
+    }
+
+    // G16: the user pressed "Remind me" on a funding option. One message per
+    // option and deadline, sent when the deadline is FundingDeadlineWithinDays
+    // away or closer (not capped: the user asked for it, like MatchDeadline).
+    private async Task<ReminderRunResult> RunFundingRemindersAsync(
+        DateTime now, Guid? onlyUserId, bool dryRun, HashSet<Guid> skipUserIds, ReminderRunResult result)
+    {
+        var today = DateOnly.FromDateTime(now);
+        var reminders = await db.FundingReminders
+            .Where(r => onlyUserId == null || r.UserId == onlyUserId)
+            .ToListAsync();
+
+        foreach (var reminder in reminders)
+        {
+            if (skipUserIds.Contains(reminder.UserId)) continue;
+            if (FundingCatalog.Find(reminder.FundingId) is not { } option) continue;
+            if (!FundingCatalog.CanRemind(option, today)) continue;
+            var deadline = FundingCatalog.NextDeadline(option, today)!.Value;
+            if (deadline.DayNumber - today.DayNumber > FundingDeadlineWithinDays) continue;
+
+            var dueAt = DateTime.SpecifyKind(deadline.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+            result = await TrySendAsync(
+                reminder.UserId,
+                ($"{FundingDeadline}:{option.Id}", dueAt, MessageTemplates.FundingDeadline(option.Name, deadline)),
+                dryRun, result);
         }
         return result;
     }

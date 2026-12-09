@@ -382,4 +382,11 @@ public static class MessageTemplates
             "Applications close soon for matches you saved:\n\n" +
             string.Join("\n", matches.Select(m => $"• {m.Title} — {m.Provider}: closes {FormatDate(m.Deadline.ToDateTime(TimeOnly.MinValue))}")) +
             "\n\nIf you're planning to apply, now's the time — the official pages are linked under My matches.");
+
+    // G16: the user asked to be reminded about this funding option.
+    public static MessageText FundingDeadline(string optionName, DateOnly deadline) => new(
+        $"Funding deadline coming up: {optionName}",
+        $"You asked us to remind you about {optionName}. The next deadline we know of is " +
+        $"{FormatDate(deadline.ToDateTime(TimeOnly.MinValue))}. Deadlines can change, so please check the official " +
+        "page (linked under Funding) before you apply.");
 }

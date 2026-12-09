@@ -70,6 +70,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/funding" className="hover:text-emerald-700 hover:underline">
+                Scholarships and funding
+              </Link>
+            </li>
+            <li>
               <Link href="/signin" className="hover:text-emerald-700 hover:underline">
                 Sign in
               </Link>

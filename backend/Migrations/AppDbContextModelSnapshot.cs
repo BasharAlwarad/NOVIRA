@@ -260,6 +260,31 @@ namespace Novira.Backend.Migrations
                     b.ToTable("CvRequests");
                 });
 
+            modelBuilder.Entity("Novira.Backend.Models.FundingReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FundingId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "FundingId")
+                        .IsUnique();
+
+                    b.ToTable("FundingReminders");
+                });
+
             modelBuilder.Entity("Novira.Backend.Models.IntakeProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1088,6 +1113,15 @@ namespace Novira.Backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Novira.Backend.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Novira.Backend.Models.FundingReminder", b =>
+                {
                     b.HasOne("Novira.Backend.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")

@@ -69,6 +69,10 @@ export default function FreeHelpPage() {
             <Link href="/offer-check" className="font-semibold text-emerald-700 hover:underline">
               Check it for warning signs
             </Link>
+            . Looking for money for your studies or training?{' '}
+            <Link href="/funding" className="font-semibold text-emerald-700 hover:underline">
+              See scholarships and free programmes
+            </Link>
             .
           </p>
         </header>

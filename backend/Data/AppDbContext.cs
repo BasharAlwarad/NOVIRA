@@ -23,6 +23,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Tier3Case> Tier3Cases => Set<Tier3Case>();
     public DbSet<UnrecordedPayment> UnrecordedPayments => Set<UnrecordedPayment>();
     public DbSet<SentReminder> SentReminders => Set<SentReminder>();
+    public DbSet<FundingReminder> FundingReminders => Set<FundingReminder>();
     // Billing records kept after account deletion (Models/BillingArchive.cs).
     // No FK to User on purpose.
     public DbSet<ArchivedPurchase> ArchivedPurchases => Set<ArchivedPurchase>();
@@ -84,6 +85,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<SentReminder>(entity =>
         {
             entity.HasIndex(r => new { r.UserId, r.Kind, r.DueAt }).IsUnique();
+            entity.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // G16: one row per (user, funding option) — a second "Remind me" is a no-op.
+        modelBuilder.Entity<FundingReminder>(entity =>
+        {
+            entity.HasIndex(r => new { r.UserId, r.FundingId }).IsUnique();
+            entity.Property(r => r.FundingId).HasMaxLength(64);
             entity.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
