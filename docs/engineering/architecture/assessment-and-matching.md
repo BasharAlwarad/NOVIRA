@@ -37,3 +37,25 @@ Replaced an earlier flat "state: count" badge-list design (built the same day, s
 - **Aggregate-only, same "counts are safe, details aren't" rule** as the blur/unlock split above — the map is built from `StateCount[]` (`{state, count}`), computed server-side from the user's *full* match list regardless of tier, and sent in full even to Free-tier users, since a per-state count carries no per-listing detail to leak.
 - **A real CORS bug found and fixed during verification, not a hypothetical**: the SignalR-adjacent `withCredentials` default (see "Two-way live messaging" below) doesn't apply here, but the map itself needed no such fix — noted only because the *verification* of both features happened in the same session and it's worth being clear they're independent.
 - **Verified live**: a real signed-in session (Playwright, real magic-link token, real cookie) against a real multi-state profile rendered real OpenStreetMap tiles with correctly-positioned markers (Bremen, Berlin/Potsdam, Hannover, Düsseldorf/Aachen, Frankfurt all visible in roughly correct relative positions) and a working hover tooltip.
+
+## G2 — language path on match cards and the result page (2026-12-09)
+
+**Why:** Competitor-Study weakness 2. We told users their level was below a listing's, but not how to close the gap, in what time, or where in Egypt. Research: `docs/research/Language-Path-Study.md`.
+
+**What it does:**
+- **Backend:** `MatchResult.LanguageGaps`, from `MatchingService.LanguageGapsFor`. It has one entry per language that a listing asks for and the user's level doesn't reach: language, level asked, and the user's level (verified first; null = not given). It uses the same comparison as the matcher's language factors. Locked matches are never sent, so nothing leaks. Tests: `LanguageGapTests.cs`.
+- **Frontend:** `components/language-path.tsx` is a collapsible "Language path" box.
+  - **Match cards:** collapsed. "This listing asks for German B1. Your German level: A2."
+  - **Result page:** open, under the eligibility checklist. It appears only when that checklist's language check isn't met (`resultPageLanguageGaps`, same rule): Ausbildung → German B1; university → German B1, or strong English.
+  - Then the one confirmed time figure (integration course, about 600 lesson hours to B1, bpb source linked) and three lists: German courses, German exams, English tests in Egypt. Names and links only, no prices.
+  - All facts live in `lib/language-path.ts`, each from a confirmed row of the study. Tests: `language-path.test.ts`.
+- **Not included:** prices, Goethe's per-level ranges (unconfirmed until the founder checks them), Up4Jobs/Berufskolleg, Arabic.
+
+**Verified 2026-12-09** on the test DB with a throwaway approved listing (German B1, English B2) and a throwaway user (German A2, English intermediate). Both were removed afterwards: the user deleted, the listing archived.
+- The API returns both gaps.
+- Playwright at 375 and 1280 px:
+  - the match card box shows both lines, 10 links and no prices;
+  - the result page shows the Ausbildung variant, the university variant (bachelor's + savings profile) and no box once B1 is met.
+- During verification, about 3,000 leftover Turbopack workers from earlier verify runs had pinned the CPU. The cleanup rule is now in the `novira-verify` skill.
+
+**Legal check:** passed. It compares the listing's requirement with the user's own answer and gives general figures, with no prediction. The Ausbildung visa line repeats the existing checklist; the embassy sheet that would confirm it is on the founder's browser list.

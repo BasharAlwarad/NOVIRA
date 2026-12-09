@@ -1,4 +1,4 @@
-import type { OpportunityPath } from '@/lib/contracts/opportunities';
+import type { OpportunityLanguageLevel, OpportunityPath } from '@/lib/contracts/opportunities';
 import type { EffectiveTier } from '@/lib/contracts/account';
 
 // Mirrors backend/Services/MatchingService.cs's MatchResult/MatchFactor —
@@ -45,6 +45,15 @@ export interface MatchResult {
   targetOccupationField?: string | null;
   // Duales Studium: a bachelor's + paid company training (study §11).
   isDualStudy?: boolean;
+  // G2 (2026-12-09): languages this listing asks for that the user's level
+  // (verified first) doesn't reach. Empty or missing = nothing to show.
+  languageGaps?: MatchLanguageGap[];
+}
+
+export interface MatchLanguageGap {
+  language: 'German' | 'English';
+  required: OpportunityLanguageLevel;
+  yourLevel: OpportunityLanguageLevel | null;
 }
 
 // Mirrors backend/Endpoints/MatchingEndpoints.cs's StateCount — an

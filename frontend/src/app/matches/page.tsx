@@ -13,6 +13,7 @@ import type { MatchResult, PathCount, StateCount } from '@/lib/contracts/matches
 import type { CvRequest, CvRequestStatus } from '@/lib/contracts/cv-requests';
 import type { MatchActivity, MatchFunnel, MatchInsight } from '@/lib/contracts/match-activity';
 import { isAfterApplying, isClosed, matchStatusLabel, statusSortRank } from '@/lib/match-status';
+import { LanguagePath } from '@/components/language-path';
 import { MatchStatusAction } from '@/components/match-status-action';
 import { MatchFunnelCard } from '@/components/match-funnel';
 import { MatchInsightsCard } from '@/components/match-insights';
@@ -782,6 +783,19 @@ function MatchCard({
             </li>
           ))}
         </ul>
+      )}
+
+      {match.languageGaps && match.languageGaps.length > 0 && (
+        <div className="mt-4">
+          <LanguagePath
+            context="listing"
+            gaps={match.languageGaps.map((gap) => ({
+              language: gap.language,
+              required: gap.required,
+              yours: gap.yourLevel,
+            }))}
+          />
+        </div>
       )}
 
       {match.isDualStudy && (

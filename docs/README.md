@@ -30,6 +30,7 @@ Every project document, by area, with when to read it. Read on demand; nothing h
 |---|---|
 | [Competitor-Study.md](research/Competitor-Study.md) | Tiers, pricing or positioning compared with competitors in and around Egypt |
 | [Funding-and-Support-Study.md](research/Funding-and-Support-Study.md) | Grants and startup support for NOVIRA; public programmes for users and employers |
+| [Language-Path-Study.md](research/Language-Path-Study.md) | G2 language path: time per level, where to learn and take German/English exams in Egypt |
 | [reports/](research/reports/) | Longer research reports: Egypt–Germany agency pricing, Egyptian pricing psychology, the employer-funded Ausbildung model |
 | [notes/](research/notes/) | Raw research notes behind those reports (sources per sub-question) |
 

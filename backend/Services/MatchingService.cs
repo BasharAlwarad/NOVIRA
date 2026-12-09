@@ -43,7 +43,15 @@ public record MatchResult(
     // move into (docs/engineering/studies/Matching-Algorithm-Study.md §10): that field's key.
     string? TargetOccupationField = null,
     // A dual-study programme (bachelor's + paid company training), §11.
-    bool IsDualStudy = false);
+    bool IsDualStudy = false,
+    // G2 language path (2026-12-09, docs/research/Language-Path-Study.md):
+    // each language this listing asks for that the user's level (verified
+    // first) doesn't reach. Empty when nothing is missing or nothing is asked.
+    List<LanguageGap>? LanguageGaps = null);
+
+// One language a listing asks for that the user hasn't reached yet. YourLevel
+// is null when the user gave no level for that language.
+public record LanguageGap(string Language, LanguageLevel Required, LanguageLevel? YourLevel);
 
 // How a listing's occupation field relates to the user (§9/§10). The order
 // is also the display order on /matches.
@@ -138,8 +146,28 @@ public static class MatchingService
                 r.Opportunity.ReviewedAt,
                 RelatedOccupationField: IsRelated(r.Opportunity) ? r.Opportunity.OccupationField : null,
                 TargetOccupationField: IsTarget(r.Opportunity) ? r.Opportunity.OccupationField : null,
-                IsDualStudy: r.Opportunity.IsDualStudy))
+                IsDualStudy: r.Opportunity.IsDualStudy,
+                LanguageGaps: LanguageGapsFor(profile, r.Opportunity)))
             .ToList();
+    }
+
+    // Same comparison as ScoreSoftFactors' language factors (verified level
+    // first; LanguageLevel's int order is meaningful, see its comment).
+    public static List<LanguageGap> LanguageGapsFor(User profile, Opportunity opportunity)
+    {
+        var gaps = new List<LanguageGap>();
+        var german = profile.VerifiedGermanLevel ?? profile.GermanLevel;
+        var english = profile.VerifiedEnglishLevel ?? profile.EnglishLevel;
+
+        if (opportunity.RequiredGermanLevel is { } requiredGerman && !(german is { } g && g >= requiredGerman))
+        {
+            gaps.Add(new LanguageGap("German", requiredGerman, german));
+        }
+        if (opportunity.RequiredEnglishLevel is { } requiredEnglish && !(english is { } e && e >= requiredEnglish))
+        {
+            gaps.Add(new LanguageGap("English", requiredEnglish, english));
+        }
+        return gaps;
     }
 
     // See the comment above Match()'s call site — a stable, deterministic

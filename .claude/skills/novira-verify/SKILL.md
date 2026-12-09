@@ -45,6 +45,8 @@ Ad-hoc verification scripts (Playwright sessions, one-off API sequences) go in `
 
 Delete the script — and any screenshots it produced — the moment you're done with it. The folder should be empty between tasks. This isn't tidiness for its own sake: a stale script from a previous fix is easy to mistake for something still relevant, and the whole point of this pattern is that verification is disposable, not a growing parallel test suite nobody maintains.
 
+**Leftover Turbopack workers can choke the machine.** Found 2026-12-09: workers started from `.next-verify/dev/build/…` outlive their server. About 3,000 piled up over a day of verify runs, pinned the CPU at 100 %, and the next :3001 server never finished compiling. After every verify run, stop every `node.exe` whose command line contains `.next-verify` (Get-CimInstance Win32_Process filter), then check :3001/:5081. If a run hangs anyway, delete `frontend/.next-verify` (a disposable cache) and start again.
+
 **Stopping a background server stops the shell, not always the server.** Found 2026-12-09: after TaskStop on `npx next dev -p 3001`, the Next.js worker (`start-server.js`) kept :3001 and the next run failed with EADDRINUSE. After stopping, check the port (`Get-NetTCPConnection -LocalPort 3001,5081 -State Listen`); a leftover started by you this session can be stopped with `taskkill /PID <parent> /T /F`. Never touch :3000/:5080.
 
 ## 3. Clean up test data, and verify the cleanup too

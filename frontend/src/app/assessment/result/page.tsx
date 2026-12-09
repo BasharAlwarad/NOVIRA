@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { LanguagePath } from '@/components/language-path';
+import { resultPageLanguageGaps } from '@/lib/language-path';
 import { DocumentChecklist } from '@/components/assessment/DocumentChecklist';
 import { EligibilityChecklist } from '@/components/assessment/EligibilityChecklist';
 import { PathFitChart } from '@/components/assessment/PathFitChart';
@@ -167,7 +169,9 @@ export default function AssessmentResultPage() {
     ...getDocumentChecklistItems(highlightedPath, answers.country || null),
   ];
   const profile = buildProfileSnapshot(answers);
-  const eligibilityChecks = checkEligibility(answers, highlightedPath ?? relevantScore.path);
+  const evaluatedPath = highlightedPath ?? relevantScore.path;
+  const eligibilityChecks = checkEligibility(answers, evaluatedPath);
+  const languageGaps = resultPageLanguageGaps(answers, evaluatedPath);
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
@@ -195,6 +199,15 @@ export default function AssessmentResultPage() {
           {eligibilityChecks && (
             <div className="mt-8 border-t border-slate-100 pt-6">
               <EligibilityChecklist checks={eligibilityChecks} />
+              {languageGaps.length > 0 && (
+                <div className="mt-4">
+                  <LanguagePath
+                    context={evaluatedPath === DesiredPath.University ? 'university' : 'ausbildung'}
+                    gaps={languageGaps}
+                    defaultOpen
+                  />
+                </div>
+              )}
             </div>
           )}
 
