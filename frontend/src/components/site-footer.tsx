@@ -60,6 +60,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/free-help" className="hover:text-emerald-700 hover:underline">
+                Official help and scam warning signs
+              </Link>
+            </li>
+            <li>
               <Link href="/signin" className="hover:text-emerald-700 hover:underline">
                 Sign in
               </Link>

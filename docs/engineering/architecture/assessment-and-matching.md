@@ -87,3 +87,20 @@ Replaced an earlier flat "state: count" badge-list design (built the same day, s
 Placement fixed during verification: the first version sat inside the Free "has matches" branch and would have been hidden from a user with no matches.
 
 **Legal check:** passed. It is general and conditional, and says the authority decides. The § 16d sentence states only that the permit exists, with the law linked; it can be removed if the lawyer prefers.
+
+## G4 — "Free official help" page and scam warning signs (2026-12-09)
+
+**Why:** Competitor-Study and Plan.md: paid agents and scams are the main risk for our users, and the official free routes are hard to find. Research: `docs/research/Free-Help-and-Scams-Study.md`.
+
+**What it does:** public server page `app/free-help/page.tsx`, facts from `lib/free-help.ts`, each with its source linked:
+- **Fees German law says you don't pay:** § 296a SGB III (Ausbildung placement: only the employer pays), § 296 SGB III (job placement: no advance payment, fee only after a contract, max €2,000), § 12 BBiG (no paying for your own training), the €75 national visa fee.
+- **Warning signs:** deutschland.de (guaranteed visa, special routes, time pressure, private accounts / mobile money / crypto), the Federal Foreign Office (paid appointment agencies have no access to the booking system), Egypt's Ministry of Labour (fake ads asking for money), and how to check an Egyptian agency's licence.
+- **Official places to ask:** BAMF/BA hotline with hours, EGC Cairo, DAAD Cairo, the embassy contact form, plus the G3 recognition services (`RECOGNITION_HELP`). No service is called free unless its own page says so (the hotline page says normal call charges apply).
+- **What NOVIRA is, and isn't:** matching and preparation; no appointments sold; no promise of a visa, place or job. A line saying "no NOVIRA plan charges a placement fee" was removed at the legal check: whether Bronze's matching fee counts as Ausbildungsvermittlung under § 296a is for the lawyer, not the page, to say.
+- **Links:** footer, sitemap, and a line at the end of the language-path (G2) and recognition (G3) boxes.
+- **Tests:** `free-help.test.ts` (every fact has an https source; no "free" claims or guarantees in the data).
+
+**Verified 2026-12-09** (before the legal-check removal of one line) against a production build on :3001 (the dev server's Turbopack CSS workers kept crashing and respawning; see the `novira-verify` skill). Playwright at 375 and 1280 px: page 200 with all four sections and 17 source links, no sideways scroll (a non-wrapping source name overflowed at 375 px and was fixed), footer link present, two `/free-help` links from the recognition and language-path boxes on a nurse's result page, `/free-help` in the sitemap, no page errors.
+
+**Legal check:** passed. Facts about the law and official warnings only, no individual assessment. Added to the lawyer list (H7): whether Bronze/Silver fees for matching users with Ausbildung listings count as Ausbildungsvermittlung under § 296a (Legal.md already covers this for Gold), and the "What NOVIRA is" lines.
+

@@ -32,6 +32,7 @@ Every project document, by area, with when to read it. Read on demand; nothing h
 | [Funding-and-Support-Study.md](research/Funding-and-Support-Study.md) | Grants and startup support for NOVIRA; public programmes for users and employers |
 | [Language-Path-Study.md](research/Language-Path-Study.md) | G2 language path: time per level, where to learn and take German/English exams in Egypt |
 | [Recognition-Study.md](research/Recognition-Study.md) | G3 recognition (Anerkennung): which fields are regulated, how it works from Egypt, nursing, free help |
+| [Free-Help-and-Scams-Study.md](research/Free-Help-and-Scams-Study.md) | G4 free official help page: fees German/Egyptian law puts on employers, official scam signs, official advice services |
 | [reports/](research/reports/) | Longer research reports: Egypt–Germany agency pricing, Egyptian pricing psychology, the employer-funded Ausbildung model |
 | [notes/](research/notes/) | Raw research notes behind those reports (sources per sub-question) |
 

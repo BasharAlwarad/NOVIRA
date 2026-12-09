@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { occupationFieldLabel } from '@/lib/occupation-field-label';
 import { RECOGNITION_CHECKED, RECOGNITION_HELP, RECOGNITION_SOURCES, regulatedField } from '@/lib/recognition';
@@ -98,7 +99,10 @@ export function RecognitionNote({
 
         <p className="text-[11px] leading-4 text-slate-500">
           General information, checked {RECOGNITION_CHECKED}. It isn&apos;t an assessment of your qualification:
-          the responsible authority decides. NOVIRA isn&apos;t connected to the services above.
+          the responsible authority decides. NOVIRA isn&apos;t connected to the services above.{' '}
+          <Link href="/free-help" className="text-emerald-700 hover:underline">
+            Official help and scam warning signs
+          </Link>
         </p>
       </div>
     </details>

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import {
   ENGLISH_TESTS,
@@ -121,7 +122,10 @@ export function LanguagePath({
 
         <p className="text-[11px] leading-4 text-slate-500">
           General information, checked {LANGUAGE_PATH_CHECKED}. Courses, dates and fees change, so check with the
-          provider. NOVIRA isn&apos;t connected to any of them.
+          provider. NOVIRA isn&apos;t connected to any of them.{' '}
+          <Link href="/free-help" className="text-emerald-700 hover:underline">
+            Official help and scam warning signs
+          </Link>
         </p>
       </div>
     </details>
