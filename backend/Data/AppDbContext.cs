@@ -24,6 +24,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<UnrecordedPayment> UnrecordedPayments => Set<UnrecordedPayment>();
     public DbSet<SentReminder> SentReminders => Set<SentReminder>();
     public DbSet<FundingReminder> FundingReminders => Set<FundingReminder>();
+    public DbSet<FamilyShare> FamilyShares => Set<FamilyShare>();
     // Billing records kept after account deletion (Models/BillingArchive.cs).
     // No FK to User on purpose.
     public DbSet<ArchivedPurchase> ArchivedPurchases => Set<ArchivedPurchase>();
@@ -86,6 +87,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             entity.HasIndex(r => new { r.UserId, r.Kind, r.DueAt }).IsUnique();
             entity.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // G14: looked up by token hash on every family-page view.
+        modelBuilder.Entity<FamilyShare>(entity =>
+        {
+            entity.HasIndex(s => s.TokenHash).IsUnique();
+            entity.HasIndex(s => s.UserId);
+            entity.Property(s => s.TokenHash).HasMaxLength(64);
+            entity.Property(s => s.Snapshot).HasMaxLength(4000);
+            entity.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // G16: one row per (user, funding option) — a second "Remind me" is a no-op.

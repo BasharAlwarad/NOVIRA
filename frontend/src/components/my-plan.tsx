@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CalendarPlus, ExternalLink, Lock } from 'lucide-react';
+import { FamilyShare } from '@/components/family-share';
 import { getCurrentUser } from '@/lib/api/auth';
 import { fetchMyAccount } from '@/lib/api/account';
 import { loadAssessment } from '@/lib/assessment-storage';
@@ -65,6 +66,7 @@ interface Saved {
 interface Loaded {
   profile: ProfileSnapshot | null;
   canSeeDetail: boolean;
+  signedIn: boolean;
   saved: Saved;
 }
 
@@ -122,9 +124,11 @@ export function MyPlan() {
       const stored = loadAssessment();
       let profile: ProfileSnapshot | null = stored ? buildProfileSnapshot(stored.answers) : null;
       let canSeeDetail = false;
+      let signedIn = false;
       try {
         const me = await getCurrentUser();
         if (me) {
+          signedIn = true;
           const trialActive = me.trialEndsAt != null && new Date(me.trialEndsAt) > new Date();
           canSeeDetail = me.effectiveTier !== 'Free' || trialActive;
           if (!profile && me.hasProfile) profile = await fetchMyAccount();
@@ -132,7 +136,7 @@ export function MyPlan() {
       } catch {
         // Signed-out view still works.
       }
-      if (!cancelled) setLoaded({ profile, canSeeDetail, saved });
+      if (!cancelled) setLoaded({ profile, canSeeDetail, signedIn, saved });
     }
     void load();
     return () => {
@@ -147,7 +151,7 @@ export function MyPlan() {
 }
 
 function PlanBody({ initial }: { initial: Loaded }) {
-  const { profile, canSeeDetail, saved } = initial;
+  const { profile, canSeeDetail, signedIn, saved } = initial;
   const today = useMemo(() => new Date(), []);
   const occupationField = profile?.occupationField ?? null;
 
@@ -534,6 +538,20 @@ function PlanBody({ initial }: { initial: Loaded }) {
           </p>
         </div>
       </section>
+
+      <FamilyShare
+        signedIn={signedIn}
+        plan={{
+          path,
+          startMonth: validStart,
+          germanLevel: german === 'Unknown' ? null : german,
+          schoolCertificateOnly: schoolOnly,
+          occupationField,
+          documents,
+          applications,
+          entered: enteredForPath,
+        }}
+      />
 
       <p className="text-xs leading-5 text-slate-500">
         General information from official sources, checked {MY_PLAN_CHECKED}. It is not advice for your own case and

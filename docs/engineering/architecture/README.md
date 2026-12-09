@@ -18,6 +18,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [G11 — career outlook card (2026-12-09)](assessment-and-matching.md#g11--career-outlook-card-2026-12-09)
 - [G12 — "My plan to Germany" with costs (2026-12-09)](assessment-and-matching.md#g12--my-plan-to-germany-with-costs-2026-12-09)
 - [G16 — funding finder (2026-12-09)](assessment-and-matching.md#g16--funding-finder-2026-12-09)
+- [G14 — "Share with family" (2026-12-09)](assessment-and-matching.md#g14--share-with-family-2026-12-09)
 
 ## [Email capture, sign-up and sign-in](auth-and-signup.md)
 
