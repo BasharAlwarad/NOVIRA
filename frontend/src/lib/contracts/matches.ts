@@ -100,6 +100,8 @@ export interface MatchesResponse {
   // trial ended. Both null for accounts without a trial.
   // G3 (2026-12-09): the user's own occupation field, verified first.
   occupationField?: string | null;
+  // G11 (2026-12-09): approved listings in that field (all paths).
+  fieldListingCount?: number | null;
   trialEndsAt?: string | null;
   newSinceTrialCount?: number | null;
 }

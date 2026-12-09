@@ -22,4 +22,6 @@ export interface OpportunityCountsResponse {
   // The part of each count from related fields — already included above.
   ausbildungRelatedCount?: number;
   universityRelatedCount?: number;
+  // G11: approved listings in the visitor's own field (all paths); null when no field.
+  fieldListingCount?: number | null;
 }

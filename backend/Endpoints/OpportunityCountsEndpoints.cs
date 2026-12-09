@@ -21,7 +21,10 @@ public record OpportunityCountsResponse(
     int UniversityCount,
     MatchTeaser? TopMatch,
     int AusbildungRelatedCount = 0,
-    int UniversityRelatedCount = 0);
+    int UniversityRelatedCount = 0,
+    // G11 career outlook (2026-12-09): approved listings in the visitor's
+    // own occupation field, all paths, before any profile filter.
+    int? FieldListingCount = null);
 
 /// <summary>
 /// The public, count-only counterpart to /admin/match-preview — this is
@@ -88,8 +91,16 @@ public static class OpportunityCountsEndpoints
                 TopMatch: top is null ? null : new MatchTeaser(
                     top.Title, top.Location, top.Path.ToString(), top.FitLabel, top.RelatedOccupationField, top.TargetOccupationField),
                 AusbildungRelatedCount: matches.Count(m => m.Path == OpportunityPath.Ausbildung && m.RelatedOccupationField is not null),
-                UniversityRelatedCount: matches.Count(m => m.Path == OpportunityPath.University && m.RelatedOccupationField is not null)));
+                UniversityRelatedCount: matches.Count(m => m.Path == OpportunityPath.University && m.RelatedOccupationField is not null),
+                FieldListingCount: FieldListingCount(profile.OccupationField, approvedOpportunities)));
         })
         .RequireRateLimiting("opportunity-counts");
     }
+
+    // G11: how many approved listings carry this occupation field. Null
+    // when the field is unknown, so the card shows nothing rather than 0.
+    public static int? FieldListingCount(string? occupationField, IEnumerable<Opportunity> approvedOpportunities) =>
+        string.IsNullOrWhiteSpace(occupationField)
+            ? null
+            : approvedOpportunities.Count(o => o.OccupationField == occupationField);
 }

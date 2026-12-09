@@ -8,6 +8,9 @@ import { occupationFieldLabel } from '@/lib/occupation-field-label';
 
 interface OpportunityCountsProps {
   profile: ProfileSnapshot;
+  // G11: lets the result page show the field's listing count in the
+  // career-outlook card without a second request.
+  onLoaded?: (counts: OpportunityCountsResponse) => void;
 }
 
 type LoadState =
@@ -28,7 +31,7 @@ type LoadState =
  * everywhere else in the app (see CLAUDE.md), so showing a count here would
  * be the one place implying it exists.
  */
-export function OpportunityCounts({ profile }: OpportunityCountsProps) {
+export function OpportunityCounts({ profile, onLoaded }: OpportunityCountsProps) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
 
   useEffect(() => {
@@ -38,6 +41,7 @@ export function OpportunityCounts({ profile }: OpportunityCountsProps) {
       .then((counts) => {
         if (!cancelled) {
           setState({ status: 'loaded', counts });
+          onLoaded?.(counts);
         }
       })
       .catch(() => {

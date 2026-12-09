@@ -127,3 +127,17 @@ Placement fixed during verification: the first version sat inside the Free "has 
 
 **Legal check:** passed. Signs are general rules ("German law doesn't allow…"), never "this offer is illegal"; no score; no data leaves the browser. **Rule for the Silver "look at it" replies:** answer in the same terms (which warning signs, which official checks). Never call a named company a fraud and never give a legal opinion on the contract.
 
+## G11 — career outlook card (2026-12-09)
+
+**Why:** users choose an occupation with little idea of training pay or demand. Facts about the occupation, never a prediction for the user. Research: `docs/research/Career-Outlook-Study.md`.
+
+**What it does:**
+- **Data** (`lib/career-outlook.ts`), hand-curated for 24 fields (G1's sync list minus `medical-technician`, whose slug mixes two different occupations): German title, training form and length, BIBB 2025 collectively agreed training pay per year (several rows where BIBB lists several areas), the QuBe 8th-wave outlook of the occupation group (hiring time 2023 vs all jobs; search for skilled workers by 2040 "harder" or "about the same"), a BERUFENET link. `medianSalaryEur` and `shortage` are typed but `null` until the founder collects them; the card hides empty blocks.
+- **Card** (`components/career-outlook.tsx`): open on the result page after the recognition note, collapsed once on `/matches` next to it. Every block names its source and year; the outlook says it is a projection for the whole group, not for one person; the footer says it says nothing about the user's own chances or pay.
+- **Live listing count:** `FieldListingCount` (approved listings in the field, all paths) added to the existing `/opportunity-counts` response (result page, no new route) and to `/matches`. `OpportunityCounts` passes its response up through `onLoaded`, so the result page makes no second request.
+- **Tests:** `career-outlook.test.ts` (real slugs, 24 entries, plausible rising pay, salary/shortage still null, conditional non-personal outlook wording), `FieldListingCountTests.cs`.
+
+**Verified 2026-12-09** on the test DB (:5081) with a production build (:3001), Playwright at 375 and 1280 px: electrician and nursing result pages show the open card with pay, outlook, count (1 after adding a throwaway approved electrician listing, 0 for nursing) and 3 source links; `medical-technician` shows no card; a throwaway electrician user sees the card collapsed on `/matches` with the count 1. No page errors. The result page's sideways scroll at 375 px comes from the existing "Save & email me" button (tracked in the MVP plan, item 18), not the card. Listing archived, user deleted (204, then `/auth/me` 401), count back to 0.
+
+**Legal check:** passed: official averages and group-level projections with sources, no personal prediction, no new data. The BERUFENET terms allow linking and short facts, not copied texts; whether a paid site may cite BERUFENET and show Entgeltatlas figures is on the lawyer list (H7).
+

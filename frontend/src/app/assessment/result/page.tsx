@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { LanguagePath } from '@/components/language-path';
 import { RecognitionNote } from '@/components/recognition-note';
+import { CareerOutlookCard } from '@/components/career-outlook';
+import { careerOutlookFor } from '@/lib/career-outlook';
 import { regulatedField } from '@/lib/recognition';
 import { resultPageLanguageGaps } from '@/lib/language-path';
 import { DocumentChecklist } from '@/components/assessment/DocumentChecklist';
@@ -100,6 +102,7 @@ interface LoadedAnswers {
 
 export default function AssessmentResultPage() {
   const [loaded, setLoaded] = useState<LoadedAnswers | null>(null);
+  const [fieldListingCount, setFieldListingCount] = useState<number | null | undefined>(undefined);
 
   useEffect(() => {
     // One-time sync from localStorage (an external, client-only source) on
@@ -219,6 +222,16 @@ export default function AssessmentResultPage() {
             </div>
           )}
 
+          {careerOutlookFor(answers.occupationField) && (
+            <div className="mt-8 border-t border-slate-100 pt-6">
+              <CareerOutlookCard
+                occupationField={answers.occupationField}
+                listingCount={fieldListingCount}
+                defaultOpen
+              />
+            </div>
+          )}
+
           <div className="mt-8 border-t border-slate-100 pt-6">
             <ProfileImprovementAdvice score={relevantScore} />
           </div>
@@ -231,7 +244,7 @@ export default function AssessmentResultPage() {
           </div>
 
           <div className="mt-8 border-t border-slate-100 pt-6">
-            <OpportunityCounts profile={profile} />
+            <OpportunityCounts profile={profile} onLoaded={(counts) => setFieldListingCount(counts.fieldListingCount)} />
           </div>
 
           {/* Merged with the old standalone SaveResultPrompt 2026-11-29

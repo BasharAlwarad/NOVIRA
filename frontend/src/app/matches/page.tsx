@@ -15,6 +15,7 @@ import type { MatchActivity, MatchFunnel, MatchInsight } from '@/lib/contracts/m
 import { isAfterApplying, isClosed, matchStatusLabel, statusSortRank } from '@/lib/match-status';
 import { LanguagePath } from '@/components/language-path';
 import { RecognitionNote } from '@/components/recognition-note';
+import { CareerOutlookCard } from '@/components/career-outlook';
 import { MatchStatusAction } from '@/components/match-status-action';
 import { MatchFunnelCard } from '@/components/match-funnel';
 import { MatchInsightsCard } from '@/components/match-insights';
@@ -55,6 +56,7 @@ type PageState =
       newSinceTrialCount: number | null;
       // G3: the user's own field (verified first), for the recognition note.
       occupationField: string | null;
+      fieldListingCount: number | null;
       hasProfile: boolean;
       stateBreakdown: StateCount[];
       pathBreakdown: PathCount[];
@@ -1132,6 +1134,7 @@ function MatchesPageContent() {
             trialEndsAt: matchesResponse.trialEndsAt ?? null,
             newSinceTrialCount: matchesResponse.newSinceTrialCount ?? null,
             occupationField: matchesResponse.occupationField ?? null,
+            fieldListingCount: matchesResponse.fieldListingCount ?? null,
             hasProfile: user?.hasProfile ?? false,
             stateBreakdown: matchesResponse.stateBreakdown,
             pathBreakdown: matchesResponse.pathBreakdown,
@@ -1293,6 +1296,15 @@ function MatchesPageContent() {
               regulated health profession. */}
           {state.status === 'loaded' && state.hasProfile && (
             <RecognitionNote occupationField={state.occupationField} className="mb-6" />
+          )}
+          {/* G11 career outlook: same rule, collapsed here; renders nothing
+              for a field without curated data. */}
+          {state.status === 'loaded' && state.hasProfile && (
+            <CareerOutlookCard
+              occupationField={state.occupationField}
+              listingCount={state.fieldListingCount}
+              className="mb-6"
+            />
           )}
 
           {state.status === 'loaded' && state.hasProfile && state.effectiveTier === 'Free' && (
