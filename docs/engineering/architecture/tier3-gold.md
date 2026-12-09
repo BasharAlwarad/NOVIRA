@@ -65,3 +65,25 @@ A real, pre-existing gap: `Tier3Case.TargetOpportunityId`/`Title`/`Provider` hav
 **No new backend listing endpoint needed** — `TargetOpportunityPicker` (`admin/tier3-cases/page.tsx`) is a lightweight search-as-you-type component built directly on the existing `GET /admin/opportunities` (`listOpportunities()`, already used by `/admin/opportunities` itself), filtered client-side to `Approved` only and fetched once at the page level (not per-card) the first time any card's picker is opened, since the admin may open it on several cards in one visit.
 
 **Verified live** (isolated backend :5090, founder's own :5080/:3000 untouched): set a real Approved opportunity ("Nursing (BSc)," Deggendorf Institute of Technology) as the target on `salma-electrical`'s seeded case (`ActiveSearch`), confirmed the Title/Provider were correctly snapshotted in both the admin response and the user-facing `GET /tier3/my-case`; confirmed the not-found guard rejects a bogus opportunity id (400). Test data reset afterward via the same temporary-endpoint-then-remove pattern steps 3/5 used — git-confirmed zero trace left in `Program.cs`.
+
+## M1 — Gold as "Request a call" only for the MVP (2026-12-09)
+
+**Why:** scope decision M1 (`docs/product/MVP-Launch-Plan.md` §1.2, approved 2026-12-07): the MVP sells Free, Bronze and Silver. Gold stays visible but takes no payment until the lawyer has answered the Gold questions (Part 2, §2.3).
+
+**What changed:**
+- **Backend:** `send-agreement` and `request-success-fee` (`Tier3AdminEndpoints.cs`) return 409 `{ message }` unless the setting `Tier3:PaymentsEnabled` is `"true"` (class `Tier3Payments`). With no agreement sent, the user can't reach signing or payment. The user's request and the admin status changes for the call still work. Tests: `Tier3PaymentsTests.cs`.
+- **Frontend:** a single switch, `GOLD_PAYMENTS_ENABLED = false`, in `lib/tier-pricing.ts`.
+  - Gold cards (home, upgrade options, compact request card) show "Request a call" instead of a price, with the bullets "Full application help / Starts with a call, no payment / Under a signed agreement".
+  - The collapsed upgrade summary ends in "· Gold on request".
+  - `/plans/tier-3` shows "By request", with the planned price as information only, and a "How it works" that describes only request → call.
+  - In the plan comparison, the Gold price is "On request", and a note gives the planned price. The FAQ's "Gold starts from €…" clause is dropped.
+- **Kept:** all Gold agreement and payment code, so turning Gold on is one change per app, made together (noted in the MVP plan's "Only if Gold is paid" list).
+
+**Verified 2026-12-09** on the test DB (:5081/:3001) with two throwaway users, both deleted afterwards:
+- A Gold request returns `Requested`, and the page shows "We've received your request".
+- `send-agreement` and `request-success-fee` return 409, and the case stays `Requested`.
+- Playwright at 375 and 1280 px checked the home page, `/plans/tier-3` (signed in and out) and `/account/plan`. No Gold price appears except as the "planned price" line.
+
+**Fixed during verification:** the note split across JSX lines lost the space before "fee", so it is now one string. The summary first read "Gold on request per month".
+
+**Legal check:** passed. One note on how the call is run: it is about application help, and visa questions still go to a lawyer (Legal.md §1/§3).

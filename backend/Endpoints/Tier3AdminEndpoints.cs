@@ -163,6 +163,11 @@ public static class Tier3AdminEndpoints
         group.MapPost("/{id:guid}/send-agreement", async (
             Guid id, AppDbContext db, IConfiguration configuration, IWebHostEnvironment environment, IHubContext<MessagesHub> hub) =>
         {
+            if (!Tier3Payments.Enabled(configuration))
+            {
+                return Tier3Payments.Off();
+            }
+
             var tier3Case = await db.Tier3Cases.FindAsync(id);
             if (tier3Case is null)
             {
@@ -250,8 +255,13 @@ public static class Tier3AdminEndpoints
         // Tier3PricingCalculator.UniversitySuccessFeeApplies), and only once
         // (no duplicate requests).
         group.MapPost("/{id:guid}/request-success-fee", async (
-            Guid id, AppDbContext db, IHubContext<MessagesHub> hub) =>
+            Guid id, AppDbContext db, IConfiguration configuration, IHubContext<MessagesHub> hub) =>
         {
+            if (!Tier3Payments.Enabled(configuration))
+            {
+                return Tier3Payments.Off();
+            }
+
             var tier3Case = await db.Tier3Cases.FindAsync(id);
             if (tier3Case is null)
             {
@@ -300,4 +310,21 @@ public static class Tier3AdminEndpoints
         c.Id, c.UserId, userEmail, c.Status, isPaymentOverdue, c.Path, c.TargetOpportunityId, c.TargetOpportunityTitle,
         c.TargetOpportunityProvider, c.AdminNotes, c.AgreementSentAt, c.MonthlyAmountEur, c.SignedAt,
         c.SuccessFeeRequestedAt, c.SuccessFeePaidAt, c.CreatedAt, c.UpdatedAt);
+}
+
+// M1 (decided 2026-12-07, built 2026-12-09): in the MVP, Gold is "Request a
+// call" only. The two steps that lead to a Gold payment — sending the
+// agreement (then the first month's fee) and requesting the success fee —
+// refuse unless Tier3:PaymentsEnabled is "true". Off by default; turn on
+// only after the lawyer has answered the Gold questions
+// (docs/product/MVP-Launch-Plan.md §2.3). Requests, calls and case status
+// updates keep working.
+public static class Tier3Payments
+{
+    public static bool Enabled(IConfiguration configuration) =>
+        string.Equals(configuration["Tier3:PaymentsEnabled"], "true", StringComparison.OrdinalIgnoreCase);
+
+    public static IResult Off() => Results.Json(
+        new { message = "Gold payments are switched off for the MVP (Tier3:PaymentsEnabled). Requests and calls still work." },
+        statusCode: StatusCodes.Status409Conflict);
 }

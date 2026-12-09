@@ -3,6 +3,7 @@ import {
   TIER1_PRICE_EUR,
   TIER2_PRICE_EUR,
   TIER3_FULL_MONTHLY_EUR,
+  GOLD_PAYMENTS_ENABLED,
   TIER3_UNIVERSITY_SUCCESS_FEE_EUR,
 } from '@/lib/tier-pricing';
 
@@ -28,11 +29,17 @@ const ROWS: { label: string; cells: [Cell, Cell, Cell, Cell] }[] = [
   { label: 'Help completing and submitting applications, under a signed agreement', cells: [false, false, false, true] },
 ];
 
+// One string on purpose: split across JSX lines, the space before "fee" was lost.
+const GOLD_ON_REQUEST_NOTE =
+  "Gold isn't open for payment yet: request a call and we'll talk through your situation. " +
+  `Planned price once it opens: €${TIER3_FULL_MONTHLY_EUR}/month, plus a one-time ` +
+  `€${TIER3_UNIVERSITY_SUCCESS_FEE_EUR.toLocaleString('en')} fee only for university applications, only once you're enrolled.`;
+
 const PRICES: [string, string, string, string] = [
   'Free',
   `€${TIER1_PRICE_EUR}/month`,
   `€${TIER2_PRICE_EUR}/month`,
-  `€${TIER3_FULL_MONTHLY_EUR}/month`,
+  GOLD_PAYMENTS_ENABLED ? `€${TIER3_FULL_MONTHLY_EUR}/month` : 'On request',
 ];
 
 function CellContent({ value }: { value: Cell }) {
@@ -88,8 +95,14 @@ export function PlanComparison({ highlight }: { highlight?: (typeof COLUMNS)[num
         </table>
       </div>
       <p className="mt-2 text-xs leading-5 text-slate-500">
-        Gold also has a one-time €{TIER3_UNIVERSITY_SUCCESS_FEE_EUR.toLocaleString('en')} fee, only for university
-        applications and only once you&apos;re enrolled. Ausbildung has no success fee.
+        {GOLD_PAYMENTS_ENABLED ? (
+          <>
+            Gold also has a one-time €{TIER3_UNIVERSITY_SUCCESS_FEE_EUR.toLocaleString('en')} fee, only for university
+            applications and only once you&apos;re enrolled. Ausbildung has no success fee.
+          </>
+        ) : (
+          GOLD_ON_REQUEST_NOTE
+        )}
       </p>
     </section>
   );
@@ -108,7 +121,7 @@ const FAQ: { question: string; answer: string }[] = [
   },
   {
     question: 'Can I renew early, or upgrade later?',
-    answer: `Yes. Renewing early adds the new month after the current one ends, so you don't lose any days. Upgrading counts what you've already paid this month: Silver costs €${TIER2_PRICE_EUR - TIER1_PRICE_EUR} instead of €${TIER2_PRICE_EUR} while Bronze is active, and Gold starts from €${TIER3_FULL_MONTHLY_EUR - TIER2_PRICE_EUR}.`,
+    answer: `Yes. Renewing early adds the new month after the current one ends, so you don't lose any days. Upgrading counts what you've already paid this month: Silver costs €${TIER2_PRICE_EUR - TIER1_PRICE_EUR} instead of €${TIER2_PRICE_EUR} while Bronze is active${GOLD_PAYMENTS_ENABLED ? `, and Gold starts from €${TIER3_FULL_MONTHLY_EUR - TIER2_PRICE_EUR}` : ''}.`,
   },
   {
     question: 'My card was declined — what can I do?',

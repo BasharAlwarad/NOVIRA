@@ -7,6 +7,8 @@ import {
   getTier3PaymentLink,
   getTier3SuccessFeePaymentLink,
   getTier3MonthlyDisplayEur,
+  GOLD_ON_REQUEST_LABEL,
+  GOLD_PAYMENTS_ENABLED,
   TIER3_FULL_MONTHLY_EUR,
   TIER3_UNIVERSITY_SUCCESS_FEE_EUR,
 } from '@/lib/tier-pricing';
@@ -340,7 +342,11 @@ export function Tier3RequestCard({
     return (
       <TierCard
         variant="gold"
-        price={`from €${getTier3MonthlyDisplayEur(effectiveTier)}/month`}
+        price={
+          GOLD_PAYMENTS_ENABLED
+            ? `from €${getTier3MonthlyDisplayEur(effectiveTier)}/month`
+            : GOLD_ON_REQUEST_LABEL
+        }
         bullets={GOLD_BULLETS}
         href="/plans/tier-3"
         fixedWidth

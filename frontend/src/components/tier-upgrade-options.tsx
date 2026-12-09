@@ -5,6 +5,8 @@ import {
   TIER1_PRICE_EUR,
   getTier2PriceEur,
   getTier3MonthlyDisplayEur,
+  GOLD_ON_REQUEST_LABEL,
+  GOLD_PAYMENTS_ENABLED,
   isTier1PurchaseEnabled,
   isTier2PurchaseEnabled,
 } from '@/lib/tier-pricing';
@@ -145,18 +147,22 @@ export function TierUpgradeOptions({
     return null;
   }
 
-  const summary = [
+  const monthly = [
     showTier1 && `Bronze €${TIER1_PRICE_EUR}`,
     showTier2 && `Silver €${getTier2PriceEur(effectiveTier)}`,
-    showTier3 && `Gold from €${getTier3MonthlyDisplayEur(effectiveTier)}`,
+    showTier3 && GOLD_PAYMENTS_ENABLED && `Gold from €${getTier3MonthlyDisplayEur(effectiveTier)}`,
   ]
+    .filter(Boolean)
+    .join(' · ');
+  // M1: Gold has no price while its payments are off, so it sits after "per month".
+  const summary = [monthly && `${monthly} per month`, showTier3 && !GOLD_PAYMENTS_ENABLED && 'Gold on request']
     .filter(Boolean)
     .join(' · ');
 
   return (
     <CollapsibleSection
       title="Upgrade options"
-      collapsedSummary={summary ? `${summary} per month` : undefined}
+      collapsedSummary={summary || undefined}
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -192,7 +198,11 @@ export function TierUpgradeOptions({
         {showTier3 && (
           <TierCard
             variant="gold"
-            price={`from €${getTier3MonthlyDisplayEur(effectiveTier)}/month`}
+            price={
+              GOLD_PAYMENTS_ENABLED
+                ? `from €${getTier3MonthlyDisplayEur(effectiveTier)}/month`
+                : GOLD_ON_REQUEST_LABEL
+            }
             bullets={GOLD_BULLETS}
             href="/plans/tier-3"
             fixedWidth

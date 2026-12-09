@@ -77,7 +77,7 @@ All recommendations below were approved as written.
 | 2 | **B3 14-day trial** (saved/applied matches stay visible afterwards). **Built 2026-12-09** (`docs/engineering/architecture/payments-and-tiers.md`). Migration applied to Azure 2026-12-09. **Open:** trial emails and analytics events not built; L10 wording with the lawyer | 1 | M1, B3 |
 | 3 | **G11 Career outlook** — a card per occupation field: pay during Ausbildung, typical salary after qualifying (median gross, beginner and experienced, by state), demand now (shortage status + our live listing count), where you can work and next steps, official outlook to 2035/2040, source and year under every number. Shown free on the result page (the user's field and target fields side by side, salary for the states they accept), linked from matches, and as the public field pages (§1.6 item 4). Facts about the path, never a personal prediction: no "your chance of being hired", no "you will earn". Data hand-curated for the top 20–25 fields from Bundesagentur Entgeltatlas, BIBB training pay, Engpassanalyse, BIBB/IAB QuBe and BERUFENET, updated yearly. Legal check on the wording first | 4 | G1 (live counts), legal check |
 | 4 | **B2 Reword Bronze** as "matched and checked against your profile", never "access to listings". **Done 2026-12-09** (home page, `/plans/tier-1` incl. a "Where the listings come from" section, upgrade cards, plan comparison, account plan summary; `docs/engineering/architecture/payments-and-tiers.md`) | 0.2 | B3 |
-| 5 | **M1 Gold as "Request a call"** | 0.3 | M1 |
+| 5 | **M1 Gold as "Request a call"**. **Done 2026-12-09**: Gold cards, `/plans/tier-3` and the plan comparison show "Request a call" / "By request" / "On request" with the planned price as information only; the backend refuses send-agreement and request-success-fee unless `Tier3:PaymentsEnabled` is `true` (`docs/engineering/architecture/tier3-gold.md` "M1") | 0.3 | M1 |
 | 6 | **D-A Free basic CV** built from the intake form | 1 | D-A |
 | 7 | **G2 Language path** on matches and the result page (level asked vs yours, typical time, where to learn in Egypt) | 1 | — |
 | 8 | **G3 Recognition step** for regulated jobs (nursing first) | 0.5 | — |
@@ -204,6 +204,7 @@ Right-to-left layout is checked in the end-to-end suite. F checks the wording. A
 | H11 | If the card test fails or users ask for it: choose an Egyptian payment provider. **Research first:** does it need an Egyptian entity? | — | H10, §1.8 answers |
 
 **Only if Gold is paid at launch (M1 = no):**
+- switch Gold payments on: `GOLD_PAYMENTS_ENABLED = true` in `frontend/src/lib/tier-pricing.ts` and the `Tier3:PaymentsEnabled=true` setting on the backend, together;
 - professional liability insurance, ~€135–330/yr (L5);
 - an Egyptian lawyer on Decree 272/2025 (L7);
 - the §296a Ausbildung fee question (L6);

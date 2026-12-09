@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Award, CheckCircle2, Crown, Medal, Sparkles } from 'lucide-react';
 import { TierBadge } from '@/components/tier-badge';
 import type { TierVariant } from '@/components/tier-badge';
+import { GOLD_PAYMENTS_ENABLED } from '@/lib/tier-pricing';
 
 const VARIANT_CONFIG: Record<
   TierVariant,
@@ -67,7 +68,10 @@ export const BRONZE_BULLETS_TAIL = ['Each checked against its requirements', 'Ev
 // backend), so they were pure marketing copy sold as concrete deliverables
 // to a paying Tier2 customer. Revisit if/when either is actually built.
 export const SILVER_BULLETS = ['CV & cover letter per application', 'Direct team messaging'];
-export const GOLD_BULLETS = ['Full application help', 'Signed agreement first', 'Ongoing case support'];
+// M1: while Gold payments are off, the card says what actually happens next.
+export const GOLD_BULLETS = GOLD_PAYMENTS_ENABLED
+  ? ['Full application help', 'Signed agreement first', 'Ongoing case support']
+  : ['Full application help', 'Starts with a call, no payment', 'Under a signed agreement'];
 export const FREE_BULLETS = ['Personalized verdict', 'One real match', 'No signup required'];
 
 // One shared tile for every Free/Bronze/Silver/Gold card in the app — the

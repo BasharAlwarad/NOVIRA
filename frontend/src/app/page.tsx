@@ -11,7 +11,13 @@ import {
   FREE_BULLETS,
 } from '@/components/tier-card';
 import { SESSION_COOKIE_NAME } from '@/lib/session-cookie';
-import { TIER1_PRICE_EUR, TIER2_PRICE_EUR, TIER3_FULL_MONTHLY_EUR } from '@/lib/tier-pricing';
+import {
+  GOLD_ON_REQUEST_LABEL,
+  GOLD_PAYMENTS_ENABLED,
+  TIER1_PRICE_EUR,
+  TIER2_PRICE_EUR,
+  TIER3_FULL_MONTHLY_EUR,
+} from '@/lib/tier-pricing';
 
 // Added 2026-11-01 — the founder noticed the homepage was thin right after
 // the cards, straight into the footer. Describes the real flow step by
@@ -124,7 +130,7 @@ export default async function Home() {
                 misleading combined figure here. */}
             <TierCard
               variant="gold"
-              price={`€${TIER3_FULL_MONTHLY_EUR}/month`}
+              price={GOLD_PAYMENTS_ENABLED ? `€${TIER3_FULL_MONTHLY_EUR}/month` : GOLD_ON_REQUEST_LABEL}
               bullets={GOLD_BULLETS}
               href="/plans/tier-3"
             />

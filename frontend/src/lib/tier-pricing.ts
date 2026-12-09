@@ -50,6 +50,14 @@ export const TIER2_PRICE_EUR = 20;
 export const TIER3_FULL_MONTHLY_EUR = 50;
 export const TIER3_UNIVERSITY_SUCCESS_FEE_EUR = 2000;
 
+// M1 (2026-12-09, docs/product/MVP-Launch-Plan.md): Gold is "Request a call"
+// only for the MVP — no Gold payment is taken. Cards show this label instead
+// of a price, and the backend refuses send-agreement/request-success-fee
+// unless Tier3:PaymentsEnabled is "true" (Tier3AdminEndpoints.cs). Flip both
+// together when paid Gold opens; the payment code itself is kept.
+export const GOLD_PAYMENTS_ENABLED = false;
+export const GOLD_ON_REQUEST_LABEL = 'Request a call';
+
 // Tier 3 still isn't self-checkout in the Tier1/2 sense — a Payment Link
 // only ever appears after the founder has sent, and the user has signed,
 // the real agreement (see tier3-request.tsx). Three static links, one per

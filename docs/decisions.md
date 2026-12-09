@@ -59,6 +59,7 @@ Compiled on 2026-12-07 from the existing docs (dated decisions only; spot-checke
 
 ## Pricing and tiers
 
+- 2026-12-09 — M1 built: Gold payment steps are off behind one switch per app (`GOLD_PAYMENTS_ENABLED`, `Tier3:PaymentsEnabled`); the payment code stays — `docs/engineering/architecture/tier3-gold.md` "M1"
 - 2026-12-09 — B3 trial starts at first sign-in; `effectiveTier` in the API stays paid-only, the trial travels as `trialEndsAt` — `docs/engineering/architecture/payments-and-tiers.md` "B3"
 
 - 2026-09-11 — Users first, B2B later; modest user fees fund the work — `docs/product/Monetization-Strategy.md` §4

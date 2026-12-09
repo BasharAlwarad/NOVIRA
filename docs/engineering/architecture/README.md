@@ -29,6 +29,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 
 ## [Tier 3 / Gold (full service)](tier3-gold.md)
 
+- [M1 — Gold as "Request a call" only for the MVP (2026-12-09)](tier3-gold.md#m1--gold-as-request-a-call-only-for-the-mvp-2026-12-09)
 - [Tier 3 — request + case-tracking pipeline, step 1-2 of the build order (built and verified live 2026-10-12)](tier3-gold.md#tier-3--request--case-tracking-pipeline-step-1-2-of-the-build-order-built-and-verified-live-2026-10-12)
 - [Tier 3 agreement + payment — step 3 of the build order (designed and built 2026-10-23, verified live)](tier3-gold.md#tier-3-agreement--payment--step-3-of-the-build-order-designed-and-built-2026-10-23-verified-live)
 - [Tier 3 success fee — step 5 of the build order (designed and built 2026-10-23, verified live)](tier3-gold.md#tier-3-success-fee--step-5-of-the-build-order-designed-and-built-2026-10-23-verified-live)

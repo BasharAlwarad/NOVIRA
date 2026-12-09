@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // Isolated verification builds (NOVIRA_VERIFY_DIST_DIR, novira-verify skill).
+    ".next-verify/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
