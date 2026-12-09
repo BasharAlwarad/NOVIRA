@@ -128,6 +128,7 @@ Compiled on 2026-12-07 from the existing docs (dated decisions only; spot-checke
 - 2026-10-23 — Gold success fee verified by its own endpoint — `docs/engineering/build-log.md` "Active — Phase 5"
 - 2026-12-06 — D3: Plausible (cookie-free) for analytics — `docs/product/App-Review.md` Step 0
 - 2026-12-06 — D4: Sentry (EU region) for error monitoring — `docs/product/App-Review.md` Step 0
+- 2026-12-07 — Test database on the locally installed PostgreSQL 17 instead of Docker; Postgres service in CI — `docs/engineering/Testing.md` §4
 - 2026-12-06 — Shared 2-minute cache of approved listings; no per-user match caching — `docs/engineering/build-log.md` "App review — Phase 3 conversion"
 
 ## Process

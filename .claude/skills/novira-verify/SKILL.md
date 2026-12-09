@@ -11,6 +11,8 @@ Skim this before writing the sentence that says something works. It's short by d
 
 ## 1. Verify against the real, running app — not the code
 
+**Prefer the local test database** (since 2026-12-09, `docs/engineering/Testing.md` §4): `scripts/test-backend.sh` runs the backend on :5081 against `novira_test`, which can never be the Azure database. Use the real database only when the check needs real data (listings, personas) until the persona seed exists.
+
 Before saying a fix or feature works, confirm it against the actual live dev servers:
 - Backend: `http://localhost:5080` (check it's up: `curl -s -o /dev/null -w "%{http_code}" http://localhost:5080/`)
 - Frontend: `http://localhost:3000`

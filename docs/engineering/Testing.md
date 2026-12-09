@@ -101,3 +101,18 @@ The remaining 14 files (Mariam's mislabeled upload, Nour's blurry passport, Yous
 ## 3. General testing conventions (pointer, not duplicated)
 
 The throwaway-script convention (`frontend/verify/`, gitignored, deleted after each use), the `novira-verify` skill's "verify for real" checklist, and the isolated-instance pattern (`:5090`/`:3001` sharing the real database, never touching the founder's own `:5080`/`:3000`) are already fully documented in `CLAUDE.md`'s "Browser verification" section and `.claude/skills/novira-verify/` — not restated here to avoid two copies drifting apart. This file is specifically about *persistent* test data/fixtures (the 10 personas, the document-fixture folder), which is a different thing from the *throwaway* scripts that convention covers.
+
+## 4. Local test database (built 2026-12-09, MVP plan §1.5 item 1)
+
+A separate PostgreSQL database for tests and verification, so they stop writing to the real Azure database.
+
+- **Where:** `novira_test` (role `novira_test`) on the PostgreSQL 17 installed on the founder's machine (Windows service `postgresql-x64-17`, port 5432). No Docker. The connection string is in the backend's user-secrets as `ConnectionStrings:TestDatabase`; its password is random and was never printed.
+- **Create it** (once): `powershell -ExecutionPolicy Bypass -File scripts/create-test-db.ps1` from the repo root (asks for the local `postgres` password; safe to run again).
+- **Migrate:** `scripts/test-backend.sh migrate`. **Run the backend on it:** `scripts/test-backend.sh` (port 5081).
+- **Safety check:** both commands set `NOVIRA_TEST_DB=1`. The backend then reads `ConnectionStrings:TestDatabase` and refuses to start unless its host is `localhost`/`127.0.0.1`/`::1` (`backend/Data/DatabaseConnection.cs`, tests in `DatabaseConnectionTests.cs`). Without the variable nothing changes.
+- **Reset it:** `DROP DATABASE novira_test` as `postgres`, run the create script again, then migrate.
+- **CI:** the backend job starts a Postgres 17 service and applies every migration to it before the tests, so a migration that can't build the schema from scratch fails the push.
+- **Starts empty:** no listings, no personas. Seeding the 10 personas into it is §1.5 item 7; never copy real data from Azure.
+- **Known gap:** a backend on the test database still uses the real Stripe (test mode), Resend, Anthropic and Blob Storage keys from user-secrets. An upload still goes to the real Blob container and an AI check still costs money. To be stubbed with the integration tests (§1.5 item 4).
+- **Verified 2026-12-09:** all migrations applied to the empty database; a sign-in on :5081 created a user in `novira_test` and not in Azure (searched through a separate :5082 instance on Azure: none); a non-local host made the backend refuse to start; the test user was deleted and the deletion confirmed.
+

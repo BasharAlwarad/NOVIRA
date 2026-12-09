@@ -34,10 +34,32 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    # A throwaway Postgres for the test database (MVP plan §1.5 item 1).
+    # Applying every migration to an empty database proves they still build
+    # the schema from scratch; later integration tests run against it.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: novira_test
+          POSTGRES_PASSWORD: novira_test
+          POSTGRES_DB: novira_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U novira_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NOVIRA_TEST_DB: "1"
+      ConnectionStrings__TestDatabase: Host=localhost;Port=5432;Database=novira_test;Username=novira_test;Password=novira_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.x
       - run: dotnet build backend/Novira.Backend.csproj -c Release
+      - run: dotnet tool install --global dotnet-ef --version 9.0.9
+      - run: dotnet ef database update --project backend/Novira.Backend.csproj --configuration Release --no-build
       - run: dotnet test tests/Novira.Backend.Tests/Novira.Backend.Tests.csproj -c Release

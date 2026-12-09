@@ -35,8 +35,10 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+// NOVIRA_TEST_DB=1 switches to the local test database and refuses any
+// non-local host (Data/DatabaseConnection.cs).
+var connectionString = DatabaseConnection.Resolve(builder.Configuration);
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddHttpClient();
 

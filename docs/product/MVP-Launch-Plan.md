@@ -90,7 +90,7 @@ All recommendations below were approved as written.
 
 | Order | Item | Days | Notes |
 |---|---|---|---|
-| 1 | **Separate test database** | 0.5 | A local Postgres in Docker for tests; never the real Azure database. Prerequisite for everything below |
+| 1 | **Separate test database** | 0.5 | A local Postgres for tests; never the real Azure database. Prerequisite for everything below. **Done 2026-12-09** (local PostgreSQL 17, no Docker; Postgres service in CI; `docs/engineering/Testing.md` §4). **Open gap:** a backend on it still uses the real Stripe/Resend/Anthropic/Blob keys; stub them with item 4 |
 | 2 | **Component tests** | 0.5 setup + 1.5 | jsdom + React Testing Library in Vitest (per Next's Vitest guide), run in CI. Covers the assessment wizard steps, sign-in code form, match status actions, upgrade options (which tiers show for which user), price display incl. carry-up, collapsible sections, multi-select dropdown |
 | 3 | **More unit tests where money or matching is decided** | 1 | Backend: `MatchingService` hard filters and scoring, related fields, `MatchPreferenceRanker`, eligibility, reminders and insights rules, trial expiry. Frontend: `lib/` helpers (match status, tier pricing, analytics URL cleaning) |
 | 4 | **Backend API integration tests** | 1.5 | ASP.NET `WebApplicationFactory` against the test database. Sign-in (link + code, attempt limit), tier gates (CV request, intake submit, AI summary), payment recording via the webhook (signed test events), account deletion + billing archive, admin key checks |

@@ -103,6 +103,9 @@ dotnet run                  # API on :5080
 dotnet build
 dotnet watch run
 
+# repo root: local test database (docs/engineering/Testing.md §4)
+scripts/test-backend.sh migrate | scripts/test-backend.sh   # backend :5081 on novira_test
+
 # tests/Novira.Backend.Tests (Release: Debug is locked while dotnet run is up)
 dotnet test -c Release
 ```
