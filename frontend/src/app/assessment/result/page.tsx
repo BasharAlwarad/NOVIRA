@@ -232,6 +232,20 @@ export default function AssessmentResultPage() {
             </div>
           )}
 
+          <div className="mt-8 border-t border-slate-100 pt-6" data-testid="my-plan-link">
+            <p className="text-sm font-semibold text-slate-900">Your plan and costs</p>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              See the usual steps worked back from the month you want to start, the official fees, and the money
+              the embassy asks you to show.
+            </p>
+            <Link
+              href="/my-plan"
+              className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-emerald-500 px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50"
+            >
+              Open my plan to Germany
+            </Link>
+          </div>
+
           <div className="mt-8 border-t border-slate-100 pt-6">
             <ProfileImprovementAdvice score={relevantScore} />
           </div>

@@ -16,6 +16,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [G4 — "Free official help" page and scam warning signs (2026-12-09)](assessment-and-matching.md#g4--free-official-help-page-and-scam-warning-signs-2026-12-09)
 - [G13 — "Is this offer real?" check (2026-12-09)](assessment-and-matching.md#g13--is-this-offer-real-check-2026-12-09)
 - [G11 — career outlook card (2026-12-09)](assessment-and-matching.md#g11--career-outlook-card-2026-12-09)
+- [G12 — "My plan to Germany" with costs (2026-12-09)](assessment-and-matching.md#g12--my-plan-to-germany-with-costs-2026-12-09)
 
 ## [Email capture, sign-up and sign-in](auth-and-signup.md)
 

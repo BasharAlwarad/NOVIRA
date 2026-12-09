@@ -1307,6 +1307,16 @@ function MatchesPageContent() {
             />
           )}
 
+          {/* G12: link to the timeline and cost calculator. */}
+          {state.status === 'loaded' && state.hasProfile && (
+            <p className="mb-6 text-sm text-slate-700">
+              <Link href="/my-plan" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="my-plan-link">
+                My plan to Germany
+              </Link>
+              : your steps worked back from your start month, and what it costs.
+            </p>
+          )}
+
           {state.status === 'loaded' && state.hasProfile && state.effectiveTier === 'Free' && (
             <>
               {state.matches.length === 0 && state.blurredCount === 0 ? (

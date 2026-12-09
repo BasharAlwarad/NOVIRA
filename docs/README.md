@@ -34,6 +34,7 @@ Every project document, by area, with when to read it. Read on demand; nothing h
 | [Recognition-Study.md](research/Recognition-Study.md) | G3 recognition (Anerkennung): which fields are regulated, how it works from Egypt, nursing, free help |
 | [Free-Help-and-Scams-Study.md](research/Free-Help-and-Scams-Study.md) | G4 free official help page: fees German/Egyptian law puts on employers, official scam signs, official advice services |
 | [Career-Outlook-Study.md](research/Career-Outlook-Study.md) | G11 career outlook data: training pay (BIBB 2025), QuBe 2040 outlook per group, Engpassanalyse, Entgeltatlas access, BERUFENET terms |
+| [My-Plan-Study.md](research/My-Plan-Study.md) | G12 plan and costs: Cairo embassy visa rules (B1, €1,048 pay threshold, €11,904 blocked account, timings), document legalisation, uni-assist/ZAB/recognition fees, which prices stay user-entered |
 | [reports/](research/reports/) | Longer research reports: Egypt–Germany agency pricing, Egyptian pricing psychology, the employer-funded Ausbildung model |
 | [notes/](research/notes/) | Raw research notes behind those reports (sources per sub-question) |
 

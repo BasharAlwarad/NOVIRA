@@ -43,4 +43,6 @@ export interface MeResponse {
   hasProfile: boolean;
   effectiveTier: EffectiveTier;
   deletionScheduledFor: string | null;
+  // B3 free trial end (the backend already sends it); null = no trial.
+  trialEndsAt?: string | null;
 }
