@@ -20,7 +20,7 @@ const COLUMNS = ['Free', 'Bronze', 'Silver', 'Gold'] as const;
 
 const ROWS: { label: string; cells: [Cell, Cell, Cell, Cell] }[] = [
   { label: 'Assessment and path verdict', cells: [true, true, true, true] },
-  { label: 'Real matches', cells: ['1 per path', 'All', 'All', 'All'] },
+  { label: 'Matches for your profile, checked against their requirements', cells: ['1 per path', 'All', 'All', 'All'] },
   { label: 'Track your applications', cells: [true, true, true, true] },
   { label: 'Upload documents for verification', cells: [true, true, true, true] },
   { label: 'CV and cover letter for each application', cells: [false, false, true, true] },

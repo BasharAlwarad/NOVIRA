@@ -66,4 +66,17 @@ Founder flagged live that `/matches`' Free-tier view packed three full-height, v
 
 **Verified 2026-12-09** on the local test database (backend :5081, frontend :3001, 6–8 approved test listings): a new account got the trial and saw all 6 matches with `effectiveTier` still "Free"; after saving one, applying to one, hiding one and ending the trial it saw exactly the 2 top matches + the saved + the applied one, 2 locked, 0 new; a newly approved listing made it 1 new; an account without a trial saw one per path; Playwright at 375 px and 1280 px showed both banners inline, inside the viewport; the account page showed the trial. Test users deleted and listings archived afterwards. 9 new unit tests (`TrialTests.cs`).
 
-**Known limits.** Not shown to a paying user. No trial emails ("2 days left") and no analytics events yet. A pre-trial account signing in for the first time since the welcome message existed (2026-12-03) still gets a trial, which is harmless (no real users yet). **The migration is not yet applied to the Azure database**: the founder's :5080 backend needs it before running this code.
+**Known limits.** Not shown to a paying user. No trial emails ("2 days left") and no analytics events yet. A pre-trial account signing in for the first time since the welcome message existed (2026-12-03) still gets a trial, which is harmless (no real users yet). The migration was applied to the Azure database on 2026-12-09 and checked with a read-only match preview through an isolated instance.
+
+## B2 — Bronze sold as matching and checking, not as access to listings (2026-12-09)
+
+**Why:** `docs/research/Competitor-Study.md` weakness 1. The Bundesagentur's free apps (Jobsuche, AzubiWelt) list every Ausbildung place, so "unlock every match / the complete list, not a sample" read as charging for public data.
+
+**What changed (copy only):**
+- `/plans/tier-1`: title and heading "Every match, checked against your profile". "What you get" lists the real checks (field, education, German and English level, language certificate, start date, location, pay or tuition; taken from `MatchingService`'s factors and hard filters), the human review of every listing, and the weekly new-matches message with details. New section "Where the listings come from": Bundesagentur public job board and the universities' own pages, free to search; Bronze adds the matching, the checking and the review. The button says "Get Bronze" instead of "Unlock".
+- Shared card bullets (`tier-card.tsx` `BRONZE_BULLETS_TAIL`): "Each checked against its requirements", "Every listing reviewed by a person"; first bullet "Every match for your profile" (home) or "All N matches for your profile" (`/matches`).
+- Home "See real matches" step, plan comparison row label, `/account/plan` summary.
+- "Unlock" stays only where it describes a locked card on `/matches`.
+
+**Checked:** `novira-legal-check` passed (programme-fit wording, the "What this isn't" section kept). Playwright on :3001 at 375 px and 1280 px: new heading and source section present, no old wording left, no horizontal overflow.
+

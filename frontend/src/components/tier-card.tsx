@@ -50,14 +50,17 @@ const VARIANT_CONFIG: Record<
 
 // Shared bullet copy for the tiers whose wording doesn't change between
 // contexts — Bronze is the one exception (its first bullet is a dynamic
-// match count on /matches but a static "Unlock every match" on the
+// match count on /matches but a static "Every match for your profile" on the
 // homepage), so callers build that one bullet list themselves, prepending
 // their own first line to BRONZE_BULLETS_TAIL.
 // "Human review of your profile" dropped 2026-11-26 (full-app QA pass) —
 // /plans/tier-1 itself already dropped that claim (2026-11-12, see
 // docs/product/Monetization-Strategy.md §4.2b), but this shared constant still fed
 // /#services and the compact upgrade card with the stale line.
-export const BRONZE_BULLETS_TAIL = ['Compare against real requirements'];
+// B2 (2026-12-09, docs/research/Competitor-Study.md weakness 1): Bronze is
+// sold as matching and checking, never as "access to listings" — the
+// listings themselves are public (Bundesagentur Jobsuche, university pages).
+export const BRONZE_BULLETS_TAIL = ['Each checked against its requirements', 'Every listing reviewed by a person'];
 // 'Interview preparation' and 'Priority match alerts' dropped 2026-12-02
 // (full user-journey QA pass) — neither had any real feature behind it
 // anywhere in the codebase (confirmed via a full grep of both frontend and

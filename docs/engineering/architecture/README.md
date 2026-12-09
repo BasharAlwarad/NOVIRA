@@ -23,6 +23,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [Paid application-help offer — v1 (built 2026-09-12)](payments-and-tiers.md#paid-application-help-offer--v1-built-2026-09-12)
 - [Paid tiers — real Stripe payments, blur/unlock, Tier 2 upsell (built 2026-09-29/30)](payments-and-tiers.md#paid-tiers--real-stripe-payments-blurunlock-tier-2-upsell-built-2026-09-2930)
 - [B3 — 14-day Bronze free trial (built 2026-12-09)](payments-and-tiers.md#b3--14-day-bronze-free-trial-built-2026-12-09)
+- [B2 — Bronze sold as matching and checking, not as access to listings (2026-12-09)](payments-and-tiers.md#b2--bronze-sold-as-matching-and-checking-not-as-access-to-listings-2026-12-09)
 - [Tier upgrade discoverability — skip-tier paths, all four pages (built and verified live 2026-10-17)](payments-and-tiers.md#tier-upgrade-discoverability--skip-tier-paths-all-four-pages-built-and-verified-live-2026-10-17)
 - [`/matches` tier-offer cards — compact row, not a stack (built and verified live 2026-10-24)](payments-and-tiers.md#matches-tier-offer-cards--compact-row-not-a-stack-built-and-verified-live-2026-10-24)
 

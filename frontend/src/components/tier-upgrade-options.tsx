@@ -170,8 +170,8 @@ export function TierUpgradeOptions({
             price={`€${TIER1_PRICE_EUR}/month`}
             bullets={[
               totalMatchCount !== undefined && totalMatchCount > 0
-                ? `Unlock all ${totalMatchCount} matches`
-                : 'Unlock every match',
+                ? `All ${totalMatchCount} matches for your profile`
+                : 'Every match for your profile',
               ...BRONZE_BULLETS_TAIL,
             ]}
             href="/plans/tier-1"

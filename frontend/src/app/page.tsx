@@ -40,7 +40,7 @@ const HOW_IT_WORKS_STEPS = [
   {
     title: 'See real matches',
     description:
-      "Sign up free to see one real opportunity, or unlock the full list with Bronze. Every listing is reviewed by a person before it's approved and shown.",
+      "Sign up free to see one real match per path. Bronze gives you every match for your profile, each checked against what it asks for. Every listing is reviewed by a person before it's shown.",
   },
   {
     title: 'Get help applying',
@@ -107,7 +107,7 @@ export default async function Home() {
             <TierCard
               variant="bronze"
               price={`€${TIER1_PRICE_EUR}/month`}
-              bullets={['Unlock every match', ...BRONZE_BULLETS_TAIL]}
+              bullets={['Every match for your profile', ...BRONZE_BULLETS_TAIL]}
               href="/plans/tier-1"
             />
             <TierCard

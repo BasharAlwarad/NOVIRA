@@ -8,9 +8,9 @@ import { TierBadge } from '@/components/tier-badge';
 import { TIER1_PRICE_EUR, getTier1PaymentLink, isTier1PurchaseEnabled } from '@/lib/tier-pricing';
 
 export const metadata: Metadata = {
-  title: 'Bronze — unlock every match',
+  title: 'Bronze — every match, checked against your profile',
   description:
-    `Bronze, €${TIER1_PRICE_EUR}/month: see every Ausbildung and university match for your profile and how you compare to each program's stated requirements.`,
+    `Bronze, €${TIER1_PRICE_EUR}/month: every Ausbildung and university match for your profile, each checked against the programme's stated requirements and reviewed by a person.`,
 };
 
 function UnlockButton() {
@@ -26,7 +26,7 @@ function UnlockButton() {
       href={getTier1PaymentLink()}
       className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
     >
-      Unlock — €{TIER1_PRICE_EUR}/month
+      Get Bronze — €{TIER1_PRICE_EUR}/month
     </a>
   );
 }
@@ -46,7 +46,7 @@ export default function Tier1PlanPage() {
         <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
           <div className="bg-linear-to-br from-amber-800 to-amber-700 px-6 pt-10 pb-14 sm:px-10">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-100">Bronze — Tier 1</p>
-            <h1 className="mt-2 text-3xl font-bold text-white">Unlock every match</h1>
+            <h1 className="mt-2 text-3xl font-bold text-white">Every match, checked against your profile</h1>
             <p className="mt-2 text-xl font-semibold text-amber-100">€{TIER1_PRICE_EUR}/month</p>
             <div className="mt-6">
               <UnlockButton />
@@ -60,11 +60,23 @@ export default function Tier1PlanPage() {
               <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                  <span>Every matching opportunity, not just one — see the complete list, not a sample.</span>
+                  <span>Every Ausbildung and university match for your profile, not just one, with the closest fits first.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                  <span>See exactly how you compare to each program&apos;s own stated requirements.</span>
+                  <span>
+                    Each one checked against your profile: field, education, German and English level,
+                    language certificate, start date, location, and pay or tuition. You see what&apos;s
+                    met and what isn&apos;t yet.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                  <span>Every listing reviewed by a person before it&apos;s shown to you.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                  <span>A weekly message when new matches are approved for you, with their details.</span>
                 </li>
               </ul>
             </section>
@@ -72,22 +84,31 @@ export default function Tier1PlanPage() {
             <section>
               <h2 className="text-lg font-bold text-slate-900">Why it matters</h2>
               <p className="mt-3 text-sm leading-7 text-slate-600">
-                Seeing the complete list matters on its own: program deadlines and availability
-                shift over time, so planning around one visible match instead of all of them means
-                planning with incomplete information. This unlocks everything that&apos;s already
-                been found — not a new search, the real, already-matched list — plus a clear picture
-                of how you measure up against what each program actually requires.
+                The public job boards list tens of thousands of training places. Finding the few that
+                fit your field, education, German level and plans, and checking each one against what
+                it asks for, is the slow part. Bronze does that work for you, and keeps doing it as new
+                listings are approved.
               </p>
             </section>
 
             <section>
               <h2 className="text-lg font-bold text-slate-900">How it works</h2>
               <p className="mt-3 text-sm leading-7 text-slate-600">
-                €{TIER1_PRICE_EUR} unlocks every matching opportunity on your account immediately —
-                no waiting — for one month. It&apos;s not an auto-renewing subscription: we&apos;ll
+                €{TIER1_PRICE_EUR} opens every match on your account immediately — no waiting —
+                for one month. It&apos;s not an auto-renewing subscription: we&apos;ll
                 remind you before access runs out, and it&apos;s a single click to keep it going.
                 Alongside each match, you&apos;ll see exactly how your profile compares to that
                 program&apos;s own stated requirements.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-lg font-bold text-slate-900">Where the listings come from</h2>
+              <p className="mt-3 text-sm leading-7 text-slate-600">
+                Ausbildung places come from the Bundesagentur für Arbeit&apos;s public job board, and
+                university programmes from the universities&apos; own pages. You can search those
+                yourself for free. What Bronze adds is the matching to your profile, the check against
+                each listing&apos;s requirements, and a person reviewing every listing first.
               </p>
             </section>
 
@@ -110,7 +131,7 @@ export default function Tier1PlanPage() {
               reader who's scrolled through all four sections has to scroll
               back up to actually buy. */}
             <div className="border-t border-slate-100 pt-8 text-center">
-              <p className="text-sm text-slate-600">Ready to see every match?</p>
+              <p className="text-sm text-slate-600">Ready to see every match, checked against your profile?</p>
               <div className="mt-4">
                 <UnlockButton />
               </div>

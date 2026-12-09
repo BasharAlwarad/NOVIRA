@@ -45,6 +45,8 @@ Ad-hoc verification scripts (Playwright sessions, one-off API sequences) go in `
 
 Delete the script — and any screenshots it produced — the moment you're done with it. The folder should be empty between tasks. This isn't tidiness for its own sake: a stale script from a previous fix is easy to mistake for something still relevant, and the whole point of this pattern is that verification is disposable, not a growing parallel test suite nobody maintains.
 
+**Stopping a background server stops the shell, not always the server.** Found 2026-12-09: after TaskStop on `npx next dev -p 3001`, the Next.js worker (`start-server.js`) kept :3001 and the next run failed with EADDRINUSE. After stopping, check the port (`Get-NetTCPConnection -LocalPort 3001,5081 -State Listen`); a leftover started by you this session can be stopped with `taskkill /PID <parent> /T /F`. Never touch :3000/:5080.
+
 ## 3. Clean up test data, and verify the cleanup too
 
 Any account, document, or opportunity row created purely to verify something must be deleted afterward through the real delete endpoint — not left sitting in the database as debris.

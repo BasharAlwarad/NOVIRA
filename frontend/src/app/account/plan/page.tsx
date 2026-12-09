@@ -13,7 +13,7 @@ import { PaymentsList } from '@/components/account/payments-list';
 
 const PLAN_DETAILS: Record<EffectiveTier, { name: string; summary: string }> = {
   Free: { name: 'Free', summary: 'One match unlocked, the rest previewed.' },
-  Tier1: { name: 'Bronze', summary: 'Every match unlocked, compared against real requirements.' },
+  Tier1: { name: 'Bronze', summary: 'Every match for your profile, each checked against its stated requirements.' },
   Tier2: { name: 'Silver', summary: 'Everything in Bronze, plus CVs & cover letters and direct team messaging.' },
   Tier3: { name: 'Gold', summary: 'Full application help, under your signed agreement.' },
 };
