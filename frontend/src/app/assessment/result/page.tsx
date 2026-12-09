@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { LanguagePath } from '@/components/language-path';
+import { RecognitionNote } from '@/components/recognition-note';
+import { regulatedField } from '@/lib/recognition';
 import { resultPageLanguageGaps } from '@/lib/language-path';
 import { DocumentChecklist } from '@/components/assessment/DocumentChecklist';
 import { EligibilityChecklist } from '@/components/assessment/EligibilityChecklist';
@@ -208,6 +210,12 @@ export default function AssessmentResultPage() {
                   />
                 </div>
               )}
+            </div>
+          )}
+
+          {regulatedField(answers.occupationField) && (
+            <div className="mt-8 border-t border-slate-100 pt-6">
+              <RecognitionNote occupationField={answers.occupationField} defaultOpen />
             </div>
           )}
 

@@ -59,6 +59,7 @@ Compiled on 2026-12-07 from the existing docs (dated decisions only; spot-checke
 
 ## Pricing and tiers
 
+- 2026-12-09 — G3 built: the recognition note covers only the 11 federally regulated health professions (BMG list); shown once per page, about the user's own field, not per listing — `docs/research/Recognition-Study.md`
 - 2026-12-09 — G2 built: the language path shows providers as names and links only, no prices, and only the confirmed 600-hour integration-course figure for time — `docs/research/Language-Path-Study.md`
 - 2026-12-09 — D-A built: free basic CV PDF from the profile form, no AI, not stored; the profile form gets a "Full name" field saved to `User.FullName`; a verified name wins on the CV — `docs/engineering/architecture/cv-services.md` "D-A"
 - 2026-12-09 — M1 built: Gold payment steps are off behind one switch per app (`GOLD_PAYMENTS_ENABLED`, `Tier3:PaymentsEnabled`); the payment code stays — `docs/engineering/architecture/tier3-gold.md` "M1"

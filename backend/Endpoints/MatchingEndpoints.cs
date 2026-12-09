@@ -43,7 +43,10 @@ public record MatchesResponse(
     // apart by TrialEndsAt. NewSinceTrialCount: locked matches the user
     // has never been shown — only set once their trial has ended.
     DateTime? TrialEndsAt = null,
-    int? NewSinceTrialCount = null);
+    int? NewSinceTrialCount = null,
+    // G3 recognition (2026-12-09): the user's own occupation field, verified
+    // first, so /matches can show the recognition note for a regulated field.
+    string? OccupationField = null);
 
 // A per-state count of the user's FULL match list (before any blur
 // truncation) — safe to send in full even to a Free-tier user, since it's
@@ -183,14 +186,14 @@ public static class MatchingEndpoints
                 return Results.Ok(new MatchesResponse(
                     effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
                     visible, blurredCount, stateBreakdown, pathBreakdown, DefaultSection(user.DesiredPath, pathBreakdown),
-                    user.TrialEndsAt, newSinceTrial));
+                    user.TrialEndsAt, newSinceTrial, user.VerifiedOccupationField ?? user.OccupationField));
             }
 
             await RecordShownAsync(db, user.Id, matches, loggerFactory);
             return Results.Ok(new MatchesResponse(
                 effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
                 matches, 0, stateBreakdown, pathBreakdown, DefaultSection(user.DesiredPath, pathBreakdown),
-                user.TrialEndsAt));
+                user.TrialEndsAt, OccupationField: user.VerifiedOccupationField ?? user.OccupationField));
         });
     }
 

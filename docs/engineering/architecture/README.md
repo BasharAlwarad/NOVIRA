@@ -12,6 +12,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [Matching algorithm](assessment-and-matching.md#matching-algorithm)
 - [Germany matches map (built 2026-09-29)](assessment-and-matching.md#germany-matches-map-built-2026-09-29)
 - [G2 — language path on match cards and the result page (2026-12-09)](assessment-and-matching.md#g2--language-path-on-match-cards-and-the-result-page-2026-12-09)
+- [G3 — recognition note for regulated health fields (2026-12-09)](assessment-and-matching.md#g3--recognition-note-for-regulated-health-fields-2026-12-09)
 
 ## [Email capture, sign-up and sign-in](auth-and-signup.md)
 

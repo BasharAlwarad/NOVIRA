@@ -14,6 +14,7 @@ import type { CvRequest, CvRequestStatus } from '@/lib/contracts/cv-requests';
 import type { MatchActivity, MatchFunnel, MatchInsight } from '@/lib/contracts/match-activity';
 import { isAfterApplying, isClosed, matchStatusLabel, statusSortRank } from '@/lib/match-status';
 import { LanguagePath } from '@/components/language-path';
+import { RecognitionNote } from '@/components/recognition-note';
 import { MatchStatusAction } from '@/components/match-status-action';
 import { MatchFunnelCard } from '@/components/match-funnel';
 import { MatchInsightsCard } from '@/components/match-insights';
@@ -52,6 +53,8 @@ type PageState =
       lapsedTierExpiresAt: string | null;
       trialEndsAt: string | null;
       newSinceTrialCount: number | null;
+      // G3: the user's own field (verified first), for the recognition note.
+      occupationField: string | null;
       hasProfile: boolean;
       stateBreakdown: StateCount[];
       pathBreakdown: PathCount[];
@@ -1128,6 +1131,7 @@ function MatchesPageContent() {
             lapsedTierExpiresAt: matchesResponse.lapsedTierExpiresAt,
             trialEndsAt: matchesResponse.trialEndsAt ?? null,
             newSinceTrialCount: matchesResponse.newSinceTrialCount ?? null,
+            occupationField: matchesResponse.occupationField ?? null,
             hasProfile: user?.hasProfile ?? false,
             stateBreakdown: matchesResponse.stateBreakdown,
             pathBreakdown: matchesResponse.pathBreakdown,
@@ -1283,6 +1287,14 @@ function MatchesPageContent() {
               one makes an edit roughly twice as likely to visibly change
               something, on top of the ranking fix in MatchingService.cs
               that addresses the frozen-result problem more directly. */}
+          {/* G3 recognition note: about the user's own qualification, not a
+              listing, so once per page and for every tier — also when there
+              are no matches yet. Renders nothing unless the field is a
+              regulated health profession. */}
+          {state.status === 'loaded' && state.hasProfile && (
+            <RecognitionNote occupationField={state.occupationField} className="mb-6" />
+          )}
+
           {state.status === 'loaded' && state.hasProfile && state.effectiveTier === 'Free' && (
             <>
               {state.matches.length === 0 && state.blurredCount === 0 ? (

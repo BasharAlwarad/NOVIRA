@@ -59,3 +59,31 @@ Replaced an earlier flat "state: count" badge-list design (built the same day, s
 - During verification, about 3,000 leftover Turbopack workers from earlier verify runs had pinned the CPU. The cleanup rule is now in the `novira-verify` skill.
 
 **Legal check:** passed. It compares the listing's requirement with the user's own answer and gives general figures, with no prediction. The Ausbildung visa line repeats the existing checklist; the embassy sheet that would confirm it is on the founder's browser list.
+
+## G3 — recognition note for regulated health fields (2026-12-09)
+
+**Why:** Competitor-Study weakness 3. Recognition guidance was missing for regulated jobs. Research: `docs/research/Recognition-Study.md`.
+
+**What it does:**
+- **Trigger:** `lib/recognition.ts` holds the 11 federally regulated health professions from the BMG list, mapped to our field slugs: nursing, elderly-care, pediatric-nursing, midwifery, physiotherapy, occupational-therapy, speech-therapy, massage-therapy, medical-technician, pharmacy-technician, paramedic. The box appears when the user's own field (verified first) is one of them.
+- **Placement:** recognition is about the user's qualification, not a listing, so the box shows once per page:
+  - open on the result page, after the eligibility checklist;
+  - collapsed on `/matches` above both the Free and paid sections, so a user with no matches yet sees it too.
+
+  For that, `MatchesResponse.OccupationField` was added: the user's own field, returned to them only.
+- **Content** (`components/recognition-note.tsx`), conditional and general ("If you already have a qualification in … from Egypt and want to work in it in Germany"):
+  - the field is regulated, with its German profession name, so recognition is needed to work in it;
+  - the three steps (applying from abroad is possible); 3–4 months; several hundred euros; the § 16d permit for measures;
+  - for the three nursing fields, also the exam-or-course choice (§ 40 PflBG), B2, and the 3-year Ausbildung as the other route;
+  - free help: ProRecognition (AHK Egypt), ZSBA, the official portal;
+  - sources linked by name.
+- **Not included:** state-regulated and partly regulated fields; fees per state; how Egyptian nursing degrees are usually assessed.
+- **Tests:** `recognition.test.ts`. Every key must be a real occupation-field slug, so a typo can't silently hide the box.
+
+**Verified 2026-12-09** on the test DB with throwaway nursing and electrician users, deleted afterwards. Playwright at 375 and 1280 px:
+- the nurse sees the box on `/matches` (with no matches at all) and open on the result page, with the nursing paragraph and 7 links;
+- the electrician sees it on neither page.
+
+Placement fixed during verification: the first version sat inside the Free "has matches" branch and would have been hidden from a user with no matches.
+
+**Legal check:** passed. It is general and conditional, and says the authority decides. The § 16d sentence states only that the permit exists, with the law linked; it can be removed if the lawyer prefers.

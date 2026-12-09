@@ -98,6 +98,8 @@ export interface MatchesResponse {
   // during the trial it is 'Free' but every match comes back unlocked.
   // newSinceTrialCount: locked matches never shown, set only after the
   // trial ended. Both null for accounts without a trial.
+  // G3 (2026-12-09): the user's own occupation field, verified first.
+  occupationField?: string | null;
   trialEndsAt?: string | null;
   newSinceTrialCount?: number | null;
 }
