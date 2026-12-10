@@ -96,7 +96,7 @@ const verifiedTagClass =
 // sit fully open on /account, about a phone screen tall on its own. Now it
 // shows the current choice and opens the same search list on "Change",
 // closing again once something is picked. An empty value opens straight away.
-function ClosedSearchableSelect({
+export function ClosedSearchableSelect({
   options,
   value,
   onChange,

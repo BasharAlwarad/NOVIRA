@@ -95,7 +95,7 @@ npm run dev                 # repo root: backend :5080 + frontend :3000 together
 
 # frontend/
 npm run dev | build | start | lint
-npm test                    # Vitest, src/**/*.test.ts
+npm test                    # Vitest: src/**/*.test.ts (logic), *.test.tsx (components, jsdom)
 npx playwright test         # browser tests, own servers on :5081/:3001 (docs/engineering/Testing.md §6)
 npx tsc --noEmit
 

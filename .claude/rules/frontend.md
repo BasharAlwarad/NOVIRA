@@ -24,6 +24,6 @@ Loaded only when working on frontend files. Full background: `docs/engineering/a
 - Analytics (`src/lib/analytics.ts`) and Sentry (`src/lib/sentry-scrub.ts`) never send emails, tokens or query strings.
 
 ## Build, test, verify
-- `npm run lint`, `npx tsc --noEmit`, `npm test` (Vitest, tests next to the code as `*.test.ts`).
+- `npm run lint`, `npx tsc --noEmit`, `npm test` (Vitest, tests next to the code: `*.test.ts` for logic, `*.test.tsx` for components with `// @vitest-environment jsdom` and React Testing Library; mock `@/lib/api/*`, never call the backend).
 - Verify UI changes in a real browser with Playwright scripts in `frontend/verify/` (gitignored, deleted afterwards), against an isolated instance on :3001 (`NOVIRA_VERIFY_DIST_DIR=.next-verify`) — never restart the founder's :3000.
 - Playwright: Tailwind `uppercase` changes `innerText()`; match case-insensitively.
