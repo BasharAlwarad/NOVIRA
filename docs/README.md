@@ -36,6 +36,7 @@ Every project document, by area, with when to read it. Read on demand; nothing h
 | [Career-Outlook-Study.md](research/Career-Outlook-Study.md) | G11 career outlook data: training pay (BIBB 2025), QuBe 2040 outlook per group, Engpassanalyse, Entgeltatlas access, BERUFENET terms |
 | [My-Plan-Study.md](research/My-Plan-Study.md) | G12 plan and costs: Cairo embassy visa rules (B1, €1,048 pay threshold, €11,904 blocked account, timings), document legalisation, uni-assist/ZAB/recognition fees, which prices stay user-entered |
 | [Funding-Finder-Study.md](research/Funding-Finder-Study.md) | G16 funding finder: ~28 scholarships and programmes open to Egyptians (DAAD, foundations, Deutschlandstipendium, Erasmus Mundus, university grants, THAMM Plus, BAMF courses), "from Egypt" vs "after arrival", what's left out and why |
+| [Interview-Guide-Study.md](research/Interview-Guide-Study.md) | D-C interview guide: Ausbildung interview phases and typical questions (BA, IHK), university interviews are the exception (DAAD, Studienkolleg tests), video interviews from abroad, questions employers may not ask and Arabic advice (ADS), money and travel costs |
 | [reports/](research/reports/) | Longer research reports: Egypt–Germany agency pricing, Egyptian pricing psychology, the employer-funded Ausbildung model |
 | [notes/](research/notes/) | Raw research notes behind those reports (sources per sub-question) |
 

@@ -1313,7 +1313,11 @@ function MatchesPageContent() {
               <Link href="/my-plan" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="my-plan-link">
                 My plan to Germany
               </Link>
-              : your steps worked back from your start month, and what it costs.
+              : your steps worked back from your start month, and what it costs. Invited to an interview? Read the{' '}
+              <Link href="/interview-guide" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-guide-link">
+                interview guide
+              </Link>
+              .
             </p>
           )}
 

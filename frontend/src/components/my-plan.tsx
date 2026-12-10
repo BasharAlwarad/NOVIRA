@@ -359,6 +359,15 @@ function PlanBody({ initial }: { initial: Loaded }) {
                     </label>
                   )}
 
+                  {step.id === 'training-place' && (
+                    <p className="mt-2 text-sm text-slate-700" data-testid="plan-interview-link">
+                      Invited to an interview?{' '}
+                      <Link href="/interview-guide" className="font-semibold text-emerald-700 underline underline-offset-2">
+                        how to prepare
+                      </Link>
+                    </p>
+                  )}
+
                   {canSeeDetail && (
                     <ul
                       className="mt-3 list-disc space-y-1 border-t border-slate-100 pt-3 pl-5 text-sm leading-6 text-slate-700"

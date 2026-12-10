@@ -76,6 +76,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/interview-guide" className="hover:text-emerald-700 hover:underline">
+                Interview guide
+              </Link>
+            </li>
+            <li>
               <Link href="/about" className="hover:text-emerald-700 hover:underline">
                 About NOVIRA
               </Link>

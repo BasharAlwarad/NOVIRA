@@ -250,6 +250,12 @@ export default function AssessmentResultPage() {
                 See scholarships and funding for Egyptians
               </Link>
             </p>
+            <p className="mt-2 text-sm text-slate-600">
+              Invited to an interview?{' '}
+              <Link href="/interview-guide" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-guide-link">
+                Read the interview guide
+              </Link>
+            </p>
           </div>
 
           <div className="mt-8 border-t border-slate-100 pt-6">
