@@ -202,7 +202,7 @@ public static class DocumentsAdminEndpoints
         var group = app.MapGroup("/admin/users").AddEndpointFilter<AdminAuthFilter>();
 
         group.MapGet("/", async (
-            string? search, AppDbContext db, AzureBlobStorageService storage, ILoggerFactory loggerFactory) =>
+            string? search, AppDbContext db, IDocumentStorage storage, ILoggerFactory loggerFactory) =>
         {
             // The bulk half of the account-deletion lazy sweep (the other
             // half runs in AuthEndpoints.cs's /auth/verify, for whichever
@@ -276,7 +276,7 @@ public static class DocumentsAdminEndpoints
             return Results.Ok(items);
         });
 
-        group.MapGet("/{id:guid}", async (Guid id, AppDbContext db, AzureBlobStorageService storage) =>
+        group.MapGet("/{id:guid}", async (Guid id, AppDbContext db, IDocumentStorage storage) =>
         {
             var user = await db.Users.FindAsync(id);
             if (user is null)
@@ -302,7 +302,7 @@ public static class DocumentsAdminEndpoints
         // changing). Only the acknowledgment: it changes nothing the user
         // sees, and sends no message, since what the review found is said in
         // the founder's own words. 409 if nothing is waiting.
-        group.MapPost("/{id:guid}/mark-cv-reviewed", async (Guid id, AppDbContext db, AzureBlobStorageService storage) =>
+        group.MapPost("/{id:guid}/mark-cv-reviewed", async (Guid id, AppDbContext db, IDocumentStorage storage) =>
         {
             var user = await db.Users.FindAsync(id);
             if (user is null)
@@ -338,7 +338,7 @@ public static class DocumentsAdminEndpoints
         // separate click per tier they've bought into. Deliberately doesn't
         // touch anything else about the user — this is purely the review
         // acknowledgment, same narrow scope as a document's own ReviewedAt.
-        group.MapPost("/{id:guid}/mark-profile-reviewed", async (Guid id, AppDbContext db, AzureBlobStorageService storage) =>
+        group.MapPost("/{id:guid}/mark-profile-reviewed", async (Guid id, AppDbContext db, IDocumentStorage storage) =>
         {
             var user = await db.Users.FindAsync(id);
             if (user is null)
@@ -371,8 +371,8 @@ public static class DocumentsAdminEndpoints
             Guid documentId,
             ReviewDocumentRequest request,
             AppDbContext db,
-            ResendEmailService emailService,
-            AzureBlobStorageService storage,
+            IEmailSender emailService,
+            IDocumentStorage storage,
             IHubContext<MessagesHub> hub) =>
         {
             // PendingReview (added 2026-11-29) is the "revert a mistake"
@@ -513,7 +513,7 @@ public static class DocumentsAdminEndpoints
         group.MapPost("/{id:guid}/recompute-verified-data", async (
             Guid id,
             AppDbContext db,
-            AzureBlobStorageService storage) =>
+            IDocumentStorage storage) =>
         {
             var user = await db.Users.FindAsync(id);
             if (user is null)
@@ -549,7 +549,7 @@ public static class DocumentsAdminEndpoints
         group.MapDelete("/{id:guid}", async (
             Guid id,
             AppDbContext db,
-            AzureBlobStorageService storage,
+            IDocumentStorage storage,
             ILoggerFactory loggerFactory) =>
         {
             var user = await db.Users.FindAsync(id);
@@ -591,7 +591,7 @@ public static class DocumentsAdminEndpoints
             Guid userId,
             SendMessageRequest request,
             AppDbContext db,
-            ResendEmailService emailService,
+            IEmailSender emailService,
             IHubContext<MessagesHub> hub) =>
         {
             if (string.IsNullOrWhiteSpace(request.Body))
@@ -617,7 +617,7 @@ public static class DocumentsAdminEndpoints
 
     private static AdminUserDetailResponse ToAdminUserDetailResponse(
         User user, List<UserDocument> documents, List<Message> messages, List<Purchase> purchases,
-        AzureBlobStorageService storage, IntakeProfile? intake, List<AdminMatchActivityResponse> matchActivity,
+        IDocumentStorage storage, IntakeProfile? intake, List<AdminMatchActivityResponse> matchActivity,
         AdminMatchSignalsResponse matchSignals) =>
         new(
             user.Id, user.Email, user.FullName, user.CreatedAt,
@@ -710,7 +710,7 @@ public static class DocumentsAdminEndpoints
     // frontend's full-refetch-after-review pattern picks the name up
     // moments later regardless.
     private static AdminDocumentResponse ToAdminDocumentResponse(
-        UserDocument d, AzureBlobStorageService storage, List<UserDocument>? allDocuments = null)
+        UserDocument d, IDocumentStorage storage, List<UserDocument>? allDocuments = null)
     {
         string? previewUrl = null;
         try

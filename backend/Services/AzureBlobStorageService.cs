@@ -14,7 +14,7 @@ namespace Novira.Backend.Services;
 // for the equivalent "backend never sets a browser cookie directly" pattern
 // this mirrors: keep the credential on one side, hand the browser only a
 // narrow, time-boxed capability.
-public class AzureBlobStorageService
+public class AzureBlobStorageService : IDocumentStorage
 {
     private readonly BlobContainerClient _containerClient;
 

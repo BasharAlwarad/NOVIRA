@@ -46,7 +46,7 @@ public static class StripeWebhookEndpoints
             HttpRequest request,
             IConfiguration configuration,
             AppDbContext db,
-            StripeCheckoutClient stripe,
+            IStripeClient stripe,
             PaymentRecorder recorder,
             ILoggerFactory loggerFactory) =>
         {

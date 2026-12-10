@@ -24,7 +24,7 @@ public record ProfileSummaryOutcome(ProfileSummaryResult? Result, string? Error)
 // self-triggered by the user. No conversation/revision support (unlike
 // CvGenerationService) — this is a single draft the user then hand-edits,
 // not an iterative admin-reviewed pipeline.
-public class ProfileSummaryGenerationService
+public class ProfileSummaryGenerationService : IProfileSummaryGenerator
 {
     private readonly AnthropicClient _client;
     private readonly ILogger<ProfileSummaryGenerationService> _logger;

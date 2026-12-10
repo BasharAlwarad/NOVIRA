@@ -37,7 +37,7 @@ public record PaymentRecordResult(PaymentOutcome Outcome, Purchase? Purchase = n
 // against Stripe's own record of the session, never the caller's word.
 public class PaymentRecorder(
     AppDbContext db,
-    StripeCheckoutClient stripe,
+    IStripeClient stripe,
     IHubContext<MessagesHub> hub,
     ILogger<PaymentRecorder> logger)
 {

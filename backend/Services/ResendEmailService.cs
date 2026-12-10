@@ -14,7 +14,7 @@ namespace Novira.Backend.Services;
 public class ResendEmailService(
     IHttpClientFactory httpClientFactory,
     IConfiguration configuration,
-    ILogger<ResendEmailService> logger)
+    ILogger<ResendEmailService> logger) : IEmailSender
 {
     public async Task<bool> SendAsync(string toEmail, string subject, string html)
     {
@@ -49,20 +49,6 @@ public class ResendEmailService(
         }
     }
 
-    // The content-free "you have an update" ping used once messaging moved
-    // in-app (2026-08-27) — document decisions and admin free-text messages
-    // now write a real Message row (DocumentsAdminEndpoints.cs) instead of
-    // emailing their content directly; this is just the notification that
-    // one arrived, since there's no other channel to tell a signed-in user
-    // that. A failure here never loses the message itself — it's already
-    // persisted before this is called.
-    public Task<bool> SendMessageNotificationAsync(string toEmail) => SendAsync(
-        toEmail,
-        "You have a new update on NOVIRA",
-        """
-        <div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;">
-          <p style="margin:0 0 16px;font-size:13px;font-weight:700;letter-spacing:3px;color:#059669;">NOVIRA</p>
-          <p style="margin:0;font-size:14px;line-height:1.6;color:#475569;">You have a new message from our team — sign in to your NOVIRA account to read it.</p>
-        </div>
-        """);
+    // SendMessageNotificationAsync moved to EmailSenderExtensions
+    // (ExternalServiceInterfaces.cs) so the test stand-in gets it too.
 }

@@ -177,7 +177,7 @@ public static class AccountEndpoints
             HttpContext httpContext,
             AppDbContext db,
             IConfiguration configuration,
-            ResendEmailService emailService,
+            IEmailSender emailService,
             ILoggerFactory loggerFactory,
             IHostEnvironment hostEnvironment,
             DevDeletionLinkStore devDeletionLinkStore) =>
@@ -306,7 +306,7 @@ public static class AccountEndpoints
     }
 
     private static async Task<bool> SendDeletionConfirmEmailAsync(
-        string email, string rawToken, IConfiguration configuration, ResendEmailService emailService)
+        string email, string rawToken, IConfiguration configuration, IEmailSender emailService)
     {
         var frontendBaseUrl = configuration["Frontend:BaseUrl"] ?? "http://localhost:3000";
         var confirmUrl = $"{frontendBaseUrl}/account/confirm-delete?token={Uri.EscapeDataString(rawToken)}";

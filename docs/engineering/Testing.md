@@ -113,6 +113,10 @@ A separate PostgreSQL database for tests and verification, so they stop writing 
 - **Reset it:** `DROP DATABASE novira_test` as `postgres`, run the create script again, then migrate.
 - **CI:** the backend job starts a Postgres 17 service and applies every migration to it before the tests, so a migration that can't build the schema from scratch fails the push.
 - **Starts empty:** no listings, no personas. Seeding the 10 personas into it is §1.5 item 7; never copy real data from Azure.
-- **Known gap:** a backend on the test database still uses the real Stripe (test mode), Resend, Anthropic and Blob Storage keys from user-secrets. An upload still goes to the real Blob container and an AI check still costs money. To be stubbed with the integration tests (§1.5 item 4).
+- **Stand-ins for the outside services (built 2026-12-10, testing track Stage 1):** `scripts/test-backend.sh` runs with `Testing:FakeExternalServices=true`, so email, Blob storage, Stripe and the three AI features (document check, CV/summary, interview feedback) are replaced by in-memory stand-ins in `backend/Services/Fakes/`: no mail sent, nothing uploaded to Azure, no paid call. AI results start with "[test]".
+  - The setting only works in Development with `NOVIRA_TEST_DB=1`; anywhere else the backend refuses to start (`TestingMode.cs`, tests in `TestingModeTests.cs`). It replaces the G15-only `InterviewPractice:FakeAi`.
+  - Dev-only routes that exist only with the stand-ins on (`Endpoints/FakeServicesEndpoints.cs`): `GET /dev/fake-email?to=` (mail "sent" to an address), `POST /dev/fake-stripe/sessions|payment-links|invoices` (register a Stripe object, snake_case JSON as Stripe returns it), both behind `X-Admin-Key`; `GET /dev/fake-storage/{blob}` serves stored files (what the document links point to).
+  - `scripts/test-backend.sh --real` runs on the test database with the real keys, for the one manual paid check per AI feature.
+  - Stand-in data lives in memory and is gone after a restart.
 - **Verified 2026-12-09:** all migrations applied to the empty database; a sign-in on :5081 created a user in `novira_test` and not in Azure (searched through a separate :5082 instance on Azure: none); a non-local host made the backend refuse to start; the test user was deleted and the deletion confirmed.
 

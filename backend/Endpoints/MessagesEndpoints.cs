@@ -41,7 +41,7 @@ public static class MessagesEndpoints
         // — same "never persist a permanent link, generate on read" pattern
         // as the document-preview URLs. Ownership-checked: a user can only
         // ever fetch their own message's attachment.
-        group.MapGet("/{id:guid}/attachment", async (Guid id, HttpContext httpContext, AppDbContext db, AzureBlobStorageService storage) =>
+        group.MapGet("/{id:guid}/attachment", async (Guid id, HttpContext httpContext, AppDbContext db, IDocumentStorage storage) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
             var message = await db.Messages.FirstOrDefaultAsync(m => m.Id == id && m.UserId == user.Id);
@@ -145,7 +145,7 @@ public static class MessagesEndpoints
         // — lets the founder re-download exactly what was sent, e.g. to
         // double-check a delivery. Registered outside the session-filtered
         // group since it's admin-key, not session, protected.
-        app.MapGet("/admin/messages/{id:guid}/attachment", async (Guid id, AppDbContext db, AzureBlobStorageService storage) =>
+        app.MapGet("/admin/messages/{id:guid}/attachment", async (Guid id, AppDbContext db, IDocumentStorage storage) =>
         {
             var message = await db.Messages.FindAsync(id);
             if (message?.AttachmentBlobName is null)

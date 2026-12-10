@@ -221,7 +221,7 @@ public static class IntakeEndpoints
         // directly, so the user can still freely edit or discard it before
         // the normal PUT /intake save.
         group.MapPost("/generate-summary", async (
-            HttpContext httpContext, AppDbContext db, ProfileSummaryGenerationService generation) =>
+            HttpContext httpContext, AppDbContext db, IProfileSummaryGenerator generation) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
             var profile = await db.IntakeProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
@@ -259,7 +259,7 @@ public static class IntakeEndpoints
         group.MapPost("/photo", async (
             HttpContext httpContext,
             AppDbContext db,
-            AzureBlobStorageService storage) =>
+            IDocumentStorage storage) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
 
@@ -304,7 +304,7 @@ public static class IntakeEndpoints
         })
         .AddEndpointFilter<UploadRateLimitFilter>();
 
-        group.MapGet("/photo", async (HttpContext httpContext, AppDbContext db, AzureBlobStorageService storage) =>
+        group.MapGet("/photo", async (HttpContext httpContext, AppDbContext db, IDocumentStorage storage) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
             var profile = await db.IntakeProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
@@ -328,7 +328,7 @@ public static class IntakeEndpoints
         // D-A free basic CV (2026-12-09): any signed-in user, no tier check.
         // Built fresh from the saved profile on every download (nothing
         // stored), through the same template as the Silver CVs.
-        group.MapGet("/cv-pdf", async (HttpContext httpContext, AppDbContext db, AzureBlobStorageService storage) =>
+        group.MapGet("/cv-pdf", async (HttpContext httpContext, AppDbContext db, IDocumentStorage storage) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
             var profile = await db.IntakeProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
@@ -356,7 +356,7 @@ public static class IntakeEndpoints
         })
         .AddEndpointFilter<CvDownloadRateLimitFilter>();
 
-        group.MapDelete("/photo", async (HttpContext httpContext, AppDbContext db, AzureBlobStorageService storage) =>
+        group.MapDelete("/photo", async (HttpContext httpContext, AppDbContext db, IDocumentStorage storage) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
             var profile = await db.IntakeProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);

@@ -54,7 +54,7 @@ public record StripeInvoice(
 public class StripeCheckoutClient(
     IHttpClientFactory httpClientFactory,
     IConfiguration configuration,
-    ILogger<StripeCheckoutClient> logger)
+    ILogger<StripeCheckoutClient> logger) : IStripeClient
 {
     public Task<StripeCheckoutSession?> GetSessionAsync(string sessionId) =>
         GetAsync<StripeCheckoutSession>($"checkout/sessions/{Uri.EscapeDataString(sessionId)}", "checkout session");

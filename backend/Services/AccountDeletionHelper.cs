@@ -13,7 +13,7 @@ namespace Novira.Backend.Services;
 public static class AccountDeletionHelper
 {
     public static async Task PermanentlyDeleteAsync(
-        AppDbContext db, AzureBlobStorageService storage, ILogger logger, User user)
+        AppDbContext db, IDocumentStorage storage, ILogger logger, User user)
     {
         try
         {

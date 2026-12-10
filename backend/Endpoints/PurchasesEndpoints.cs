@@ -92,7 +92,7 @@ public static class PurchasesEndpoints
         // were turned on have none (404). If the id wasn't stored at
         // verification time, it's looked up once from the checkout session
         // and kept.
-        group.MapGet("/{id:guid}/invoice", async (Guid id, HttpContext httpContext, AppDbContext db, StripeCheckoutClient stripeClient) =>
+        group.MapGet("/{id:guid}/invoice", async (Guid id, HttpContext httpContext, AppDbContext db, IStripeClient stripeClient) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
             var purchase = await db.Purchases.FirstOrDefaultAsync(p => p.Id == id && p.UserId == user.Id);

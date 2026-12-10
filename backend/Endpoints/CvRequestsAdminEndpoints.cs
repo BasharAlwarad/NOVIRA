@@ -111,7 +111,7 @@ public static class CvRequestsAdminEndpoints
         // deterministic (CvPdfRenderer.cs), so there's no reason to persist
         // bytes yet while the content can still be revised. That becomes
         // relevant once real file-attachment delivery is built (not yet).
-        group.MapGet("/{id:guid}/pdf/cv", async (Guid id, AppDbContext db, AzureBlobStorageService storage) =>
+        group.MapGet("/{id:guid}/pdf/cv", async (Guid id, AppDbContext db, IDocumentStorage storage) =>
         {
             var cvRequest = await db.CvRequests.FindAsync(id);
             if (cvRequest is null || string.IsNullOrWhiteSpace(cvRequest.CvContentJson))
@@ -148,7 +148,7 @@ public static class CvRequestsAdminEndpoints
         // marks the request Delivered as a side effect of something
         // genuinely having been delivered, not a separate manual step.
         group.MapPost("/{id:guid}/deliver", async (
-            Guid id, AppDbContext db, AzureBlobStorageService storage, IHubContext<MessagesHub> hub) =>
+            Guid id, AppDbContext db, IDocumentStorage storage, IHubContext<MessagesHub> hub) =>
         {
             var cvRequest = await db.CvRequests.FindAsync(id);
             if (cvRequest is null || string.IsNullOrWhiteSpace(cvRequest.CvContentJson)
@@ -194,7 +194,7 @@ public static class CvRequestsAdminEndpoints
             return Results.Ok(ToResponse(cvRequest, user?.Email ?? "(deleted user)", user?.ProfileUpdatedAt));
         });
 
-        group.MapPost("/{id:guid}/generate", async (Guid id, AppDbContext db, CvGenerationService generation) =>
+        group.MapPost("/{id:guid}/generate", async (Guid id, AppDbContext db, ICvGenerator generation) =>
         {
             var cvRequest = await db.CvRequests.FindAsync(id);
             if (cvRequest is null)
@@ -244,7 +244,7 @@ public static class CvRequestsAdminEndpoints
             return await ApplyOutcomeAsync(db, cvRequest, outcome);
         });
 
-        group.MapPost("/{id:guid}/revise", async (Guid id, ReviseCvRequest request, AppDbContext db, CvGenerationService generation) =>
+        group.MapPost("/{id:guid}/revise", async (Guid id, ReviseCvRequest request, AppDbContext db, ICvGenerator generation) =>
         {
             if (string.IsNullOrWhiteSpace(request.Feedback))
             {
@@ -398,7 +398,7 @@ public static class CvRequestsAdminEndpoints
     // — one place that knows how to turn a CvRequest's stored draft into
     // actual PDF bytes, including the optional intake photo.
     private static async Task<(byte[] Bytes, CvDraftContent Cv)> RenderCvPdfAsync(
-        CvRequest cvRequest, AppDbContext db, AzureBlobStorageService storage)
+        CvRequest cvRequest, AppDbContext db, IDocumentStorage storage)
     {
         var cv = JsonSerializer.Deserialize<CvDraftContent>(cvRequest.CvContentJson!)!;
 

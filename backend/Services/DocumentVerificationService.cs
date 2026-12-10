@@ -21,7 +21,7 @@ namespace Novira.Backend.Services;
 // than a free-text opinion, so the result is always a fixed, typed shape a
 // human reviewer's UI can render consistently — never an AI-authored
 // paragraph the admin has to parse.
-public class DocumentVerificationService
+public class DocumentVerificationService : IDocumentVerifier
 {
     private readonly AnthropicClient _client;
     private readonly ILogger<DocumentVerificationService> _logger;

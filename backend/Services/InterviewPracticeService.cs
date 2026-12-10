@@ -204,17 +204,3 @@ public class AnthropicInterviewFeedbackGenerator : IInterviewFeedbackGenerator
     }
 }
 
-// Development-only stand-in (InterviewPractice:FakeAi = true): no paid call.
-// Used by Playwright verification; never registered outside Development.
-public class FakeInterviewFeedbackGenerator : IInterviewFeedbackGenerator
-{
-    public Task<InterviewFeedbackOutcome> GenerateAsync(InterviewPrompt prompt, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new InterviewFeedbackOutcome(
-            new InterviewFeedback(
-                OnTopic: true,
-                Strengths: ["[test] You answer the question directly."],
-                ToAdd: ["[test] Say what you have already done in this field."],
-                Corrections: [new InterviewCorrection("[test] ich habe gemacht", "[test] ich habe … gemacht", "[test] The past participle goes to the end.")],
-                ImprovedAnswer: "[test] Ich interessiere mich für diesen Beruf, weil …"),
-            null, 0, 0, 0));
-}

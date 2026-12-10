@@ -30,8 +30,8 @@ public record InactiveAccountRunResult(int Warned, int WarningFailed, int Delete
 //   wipe the user base in one go.
 public class InactiveAccountService(
     AppDbContext db,
-    ResendEmailService email,
-    AzureBlobStorageService storage,
+    IEmailSender email,
+    IDocumentStorage storage,
     IConfiguration configuration,
     ILogger<InactiveAccountService> logger)
 {

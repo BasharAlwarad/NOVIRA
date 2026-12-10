@@ -44,7 +44,7 @@ public static class DocumentsEndpoints
     // this already solves well enough at MVP scale.
     private const int MaxDocumentsPerUser = 10;
 
-    private static UserDocumentResponse ToResponse(UserDocument d, AzureBlobStorageService storage) => new(
+    private static UserDocumentResponse ToResponse(UserDocument d, IDocumentStorage storage) => new(
         d.Id, d.Name ?? d.OriginalFileName, d.DocumentType, d.OriginalFileName, d.ContentType, d.UploadedAt,
         storage.GenerateReadSasUri(d.StorageBlobName).AbsoluteUri,
         d.AiVerificationStatus, d.ReviewStatus, d.ReviewedAt, d.ReviewNote, d.SupersedesDocumentId);
@@ -53,7 +53,7 @@ public static class DocumentsEndpoints
     {
         var group = app.MapGroup("/documents").AddEndpointFilter<SessionAuthFilter>();
 
-        group.MapGet("/", async (HttpContext httpContext, AppDbContext db, AzureBlobStorageService storage) =>
+        group.MapGet("/", async (HttpContext httpContext, AppDbContext db, IDocumentStorage storage) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;
 
@@ -68,8 +68,8 @@ public static class DocumentsEndpoints
         group.MapPost("/", async (
             HttpContext httpContext,
             AppDbContext db,
-            AzureBlobStorageService storage,
-            DocumentVerificationService verification,
+            IDocumentStorage storage,
+            IDocumentVerifier verification,
             ILoggerFactory loggerFactory) =>
         {
             var user = (User)httpContext.Items["CurrentUser"]!;

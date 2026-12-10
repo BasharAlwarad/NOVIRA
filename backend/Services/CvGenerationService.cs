@@ -25,7 +25,7 @@ public record CvGenerationOutcome(
 // Opportunity), so a plain non-streaming call is fine (unlike
 // UniversityResearchService's web-search calls, which can genuinely run
 // minutes and need streaming to avoid being cut off).
-public class CvGenerationService
+public class CvGenerationService : ICvGenerator
 {
     private readonly AnthropicClient _client;
     private readonly ILogger<CvGenerationService> _logger;

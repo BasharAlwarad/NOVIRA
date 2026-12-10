@@ -80,7 +80,7 @@ public static class AuthEndpoints
         group.MapPost("/request-link", async (
             RequestLinkRequest request,
             AppDbContext db,
-            IHttpClientFactory httpClientFactory,
+            IEmailSender emailSender,
             IConfiguration configuration,
             ILoggerFactory loggerFactory,
             IHostEnvironment hostEnvironment,
@@ -148,7 +148,7 @@ public static class AuthEndpoints
                 }
 
                 var emailSent = await SendMagicLinkEmailAsync(
-                    normalizedEmail, rawToken, code, httpClientFactory.CreateClient(), configuration, logger);
+                    normalizedEmail, rawToken, code, emailSender, configuration, logger);
 
                 // Reporting true delivery status here does NOT leak whether
                 // the email already had an account (the account is upserted
@@ -171,7 +171,7 @@ public static class AuthEndpoints
         .RequireRateLimiting("auth-request-link");
 
         group.MapPost("/verify", async (
-            VerifyRequest request, AppDbContext db, AzureBlobStorageService storage, ILoggerFactory loggerFactory,
+            VerifyRequest request, AppDbContext db, IDocumentStorage storage, ILoggerFactory loggerFactory,
             IHubContext<MessagesHub> hub) =>
         {
             MagicLinkToken? magicLinkToken;
@@ -370,55 +370,29 @@ public static class AuthEndpoints
         string email,
         string rawToken,
         string code,
-        HttpClient httpClient,
+        IEmailSender emailSender,
         IConfiguration configuration,
         ILogger logger)
     {
-        var apiKey = configuration["Resend:ApiKey"];
-        var fromAddress = configuration["Resend:FromAddress"];
-
-        if (string.IsNullOrWhiteSpace(apiKey) || string.IsNullOrWhiteSpace(fromAddress))
-        {
-            logger.LogWarning("Resend not configured — magic link email not sent.");
-            return false;
-        }
-
         // Built from configured Frontend:BaseUrl, never from the request's
         // Host header — the classic host-header-injection redirect vector
         // OWASP's cheat sheet calls out for password-reset-style links.
         var frontendBaseUrl = configuration["Frontend:BaseUrl"] ?? "http://localhost:3000";
         var verifyUrl = $"{frontendBaseUrl}/auth/verify?token={Uri.EscapeDataString(rawToken)}";
 
-        var payload = new
+        // Sent through IEmailSender (Resend, or the test stand-in) — returns
+        // false instead of throwing when the provider is unconfigured or down.
+        // The code in the subject shows in the phone's notification, so it
+        // can be typed without opening the email (same as Slack).
+        var sent = await emailSender.SendAsync(
+            email,
+            $"Your NOVIRA sign-in code: {SignInCode.Display(code)}",
+            BuildMagicLinkEmailHtml(verifyUrl, code));
+        if (!sent)
         {
-            from = fromAddress,
-            to = new[] { email },
-            // The code in the subject shows in the phone's notification, so
-            // it can be typed without opening the email (same as Slack).
-            subject = $"Your NOVIRA sign-in code: {SignInCode.Display(code)}",
-            html = BuildMagicLinkEmailHtml(verifyUrl, code),
-        };
-
-        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails")
-        {
-            Content = JsonContent.Create(payload),
-        };
-        httpRequest.Headers.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
-
-        // A hung upstream call would otherwise tie up the request indefinitely.
-        httpClient.Timeout = TimeSpan.FromSeconds(10);
-
-        try
-        {
-            var response = await httpClient.SendAsync(httpRequest);
-            return response.IsSuccessStatusCode;
+            logger.LogWarning("Magic link email not sent (email provider unconfigured or unavailable).");
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            logger.LogWarning(ex, "Failed to send magic link email.");
-            return false;
-        }
+        return sent;
     }
 
     // Same table-based, inline-styled layout discipline as Program.cs's

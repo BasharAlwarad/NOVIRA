@@ -11,6 +11,7 @@ using Novira.Backend.Endpoints;
 using Novira.Backend.Hubs;
 using Novira.Backend.Models;
 using Novira.Backend.Services;
+using Novira.Backend.Services.Fakes;
 using QuestPDF.Infrastructure;
 
 // Community license — free at NOVIRA's current revenue scale (QuestPDF's
@@ -49,13 +50,12 @@ builder.Services.AddHttpClient<BundesagenturJobsucheClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(20);
 });
 builder.Services.AddScoped<UniversityResearchService>();
-builder.Services.AddScoped<CvGenerationService>();
-builder.Services.AddScoped<ProfileSummaryGenerationService>();
-// G15: the stand-in makes no paid call and is only possible in Development.
-if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("InterviewPractice:FakeAi"))
-    builder.Services.AddScoped<IInterviewFeedbackGenerator, FakeInterviewFeedbackGenerator>();
-else
-    builder.Services.AddScoped<IInterviewFeedbackGenerator, AnthropicInterviewFeedbackGenerator>();
+// Email, document storage, Stripe lookups and the AI calls: the real
+// services, or stand-ins that make no network call (testing track stage 1,
+// 2026-12-10). Stand-ins only in Development on the local test database —
+// see TestingMode.
+var useFakeExternalServices = TestingMode.UseFakes(builder.Configuration, builder.Environment);
+builder.Services.AddExternalServices(useFakeExternalServices);
 builder.Services.AddScoped<OpportunitySyncService>();
 builder.Services.AddSingleton<ApprovedOpportunityCache>();
 
@@ -64,10 +64,6 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddScoped<AdminAuthFilter>();
 builder.Services.AddScoped<SessionAuthFilter>();
-builder.Services.AddScoped<AzureBlobStorageService>();
-builder.Services.AddScoped<DocumentVerificationService>();
-builder.Services.AddScoped<ResendEmailService>();
-builder.Services.AddScoped<StripeCheckoutClient>();
 builder.Services.AddScoped<PaymentRecorder>();
 
 // Live push for the in-app Messages system (Tier2+ only — see Message.cs's
@@ -211,6 +207,13 @@ app.MapHub<MessagesHub>("/hubs/messages");
 // admin-key-gated, so the route structurally doesn't exist outside local
 // dev regardless of any config mistake — same discipline the console log
 // line it mirrors already follows.
+// Stand-in routes (fake Stripe sessions, fake file links, fake outbox):
+// only when the stand-ins themselves are on — see TestingMode.
+if (useFakeExternalServices)
+{
+    app.MapFakeServicesEndpoints();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapGet("/admin/dev-magic-links", (DevMagicLinkStore store) => Results.Ok(store.GetRecent()))
@@ -282,7 +285,7 @@ app.MapPost("/admin/billing-archive/purge", async (AppDbContext db) =>
 app.MapPost("/leads", async (
     SaveResultRequest request,
     AppDbContext db,
-    IHttpClientFactory httpClientFactory,
+    IEmailSender emailSender,
     IConfiguration configuration,
     ILoggerFactory loggerFactory) =>
 {
@@ -323,10 +326,10 @@ app.MapPost("/leads", async (
         // regardless of whether the email provider is reachable.
         await db.SaveChangesAsync();
 
-        var emailSent = await SendResultEmailAsync(
-            request with { Email = normalizedEmail },
-            httpClientFactory.CreateClient(),
-            configuration);
+        var emailSent = await emailSender.SendAsync(
+            normalizedEmail,
+            "Your NOVIRA result",
+            BuildResultEmailHtml(request with { Email = normalizedEmail }, configuration));
 
         return Results.Ok(new SaveResultResponse(Saved: true, EmailSent: emailSent));
     }
@@ -342,46 +345,8 @@ app.MapPost("/leads", async (
 
 app.Run();
 
-static async Task<bool> SendResultEmailAsync(
-    SaveResultRequest request,
-    HttpClient httpClient,
-    IConfiguration configuration)
-{
-    var apiKey = configuration["Resend:ApiKey"];
-    var fromAddress = configuration["Resend:FromAddress"];
-
-    if (string.IsNullOrWhiteSpace(apiKey) || string.IsNullOrWhiteSpace(fromAddress))
-    {
-        return false;
-    }
-
-    var payload = new
-    {
-        from = fromAddress,
-        to = new[] { request.Email },
-        subject = "Your NOVIRA result",
-        html = BuildResultEmailHtml(request, configuration),
-    };
-
-    using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails")
-    {
-        Content = JsonContent.Create(payload),
-    };
-    httpRequest.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
-
-    // A hung upstream call would otherwise tie up the request indefinitely.
-    httpClient.Timeout = TimeSpan.FromSeconds(10);
-
-    try
-    {
-        var response = await httpClient.SendAsync(httpRequest);
-        return response.IsSuccessStatusCode;
-    }
-    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-    {
-        return false;
-    }
-}
+// The result email goes through IEmailSender (Resend, or the test stand-in);
+// it returns false instead of throwing, so the saved lead never depends on it.
 
 const int MaxShortFieldLength = 300;
 const int MaxLongFieldLength = 2000;
@@ -689,3 +654,7 @@ record SaveResultResponse(bool Saved, bool EmailSent);
 
 // Dev-only B3 test helper (POST /admin/dev/users/{id}/trial-ends-at).
 record DevTrialRequest(DateTime? TrialEndsAt);
+
+// Lets the API tests start the app with WebApplicationFactory<Program>
+// (testing track stage 2).
+public partial class Program;
