@@ -185,7 +185,7 @@ Check with `novira-legal-check` (A6 and B2 touch outcome/pricing wording).
 | Item | What | Effort |
 |---|---|---|
 | B1 | About page (who, why, photo), "Where our listings come from" section on the homepage, contact email in the footer. **Built 2026-12-09** (`/about`, home box, footer email slot); the who/why/photo/email wait for D5 in `frontend/src/lib/about.ts` | 0.6 |
-| C1 | Profile page: closed occupation picker, "Matching profile" / "CV details" groups | 0.4 |
+| C1 | Profile page: closed occupation picker, "Matching profile" / "CV details" groups. **Built 2026-12-10** (MVP row 18) | 0.4 |
 
 ### Phase 5 — Reach (≈2.5 days; needs D6 → Resend domain verified, D7)
 
@@ -193,7 +193,7 @@ Check with `novira-legal-check` (A6 and B2 touch outcome/pricing wording).
 |---|---|---|
 | A4 | Sign-in email gets a 6-digit code too; "enter the code instead" on the check-your-inbox screen — **built 2026-12-06** (pulled forward, see CLAUDE.md) | 0.8 |
 | A3 | Email for action-needed messages (expiry, payment problem, CV delivered, weekly digest) with unsubscribe and per-type preferences | 1.2 |
-| A7 | Apple/Google Pay check, "card declined?" help text; a real test with an Egyptian card | 0.3 + your test |
+| A7 | Apple/Google Pay check, "card declined?" help text; a real test with an Egyptian card. **Help text built 2026-12-10** (MVP row 18, under every pay button); Apple/Google Pay check and the Egyptian-card test are yours | 0.3 + your test |
 | — | WhatsApp notifications: research providers and cost, then decide (after launch) | later |
 
 ### Phase 6 — Launch blockers (already tracked; needs D6 and the hosting decision)

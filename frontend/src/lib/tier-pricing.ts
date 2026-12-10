@@ -39,6 +39,28 @@ const TIER2_PAYMENT_LINK_FROM_TIER1 = process.env.NEXT_PUBLIC_TIER2_PAYMENT_LINK
 export const TIER1_PRICE_EUR = 5;
 export const TIER2_PRICE_EUR = 20;
 
+// P2 (2026-12-10, docs/product/MVP-Launch-Plan.md row 18): an approximate
+// Egyptian-pound figure shown next to each euro price, so people in Egypt
+// can see what a plan costs in their own currency. Display only: Stripe
+// charges in euros and the card's bank converts at its own rate. One fixed
+// rate, updated by hand — not a live feed (another external dependency for
+// a number that only needs to be roughly right). Source: Central Bank of
+// Egypt EUR rate ≈ 58.8–58.9 on 2026-12-09 (seen via an aggregator,
+// banklive.net; the founder confirms on cbe.org.eg). Update both lines
+// together when the pound moves noticeably.
+export const EGP_PER_EUR = 59;
+export const EGP_RATE_DATE = '9 December 2026';
+
+// "EGP 300" — rounded to the nearest 10 so it never reads as an exact quote.
+export function formatEgp(eur: number): string {
+  const rounded = Math.round((eur * EGP_PER_EUR) / 10) * 10;
+  return `EGP ${rounded.toLocaleString('en')}`;
+}
+
+export const EGP_NOTE =
+  `Pound amounts are approximate (about EGP ${EGP_PER_EUR} per euro on ${EGP_RATE_DATE}). ` +
+  'You pay in euros: your bank converts at its own rate and may add a fee.';
+
 // Monthly-access restructure, 2026-12-01 (docs/product/Monetization-Strategy.md §4.2e):
 // Gold's old one-time €500 upfront fee became a recurring monthly
 // "Document & Profile Support Fee," and the success fee moved from €1,000

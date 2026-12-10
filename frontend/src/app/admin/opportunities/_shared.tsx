@@ -12,6 +12,7 @@ import type {
   OpportunityPath,
 } from '@/lib/contracts/opportunities';
 import { OccupationField } from '@/types/assessment';
+import { hasStartDatePassed } from '@/lib/start-date';
 
 export const LANGUAGE_LEVEL_OPTIONS: OpportunityLanguageLevel[] = [
   'None', 'A1', 'A2', 'B1', 'B2', 'C1', 'C1Plus', 'Beginner', 'Intermediate', 'Advanced', 'Fluent',
@@ -135,6 +136,17 @@ export function OpportunityRow({
           {opportunity.status}
         </span>
       </div>
+
+      {/* G9 (row 18): a live row whose start date has passed — archive it or
+          update the date. Not hidden from users (see lib/start-date.ts). */}
+      {(opportunity.status === 'Approved' || opportunity.status === 'Pending') && hasStartDatePassed(opportunity.startDate) && (
+        <p
+          className="mt-3 inline-block rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"
+          data-testid="admin-start-passed"
+        >
+          Start date passed: archive it or update the date
+        </p>
+      )}
 
       {opportunity.description && (
         <p className="mt-3 text-sm leading-6 text-slate-600">

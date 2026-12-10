@@ -39,6 +39,7 @@ import { Tier3RequestCard } from '@/components/tier3-request';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 import { occupationFieldLabel } from '@/lib/occupation-field-label';
+import { hasStartDatePassed, PASSED_START_NOTE } from '@/lib/start-date';
 
 type PageState =
   | { status: 'loading' }
@@ -556,7 +557,8 @@ function buildMatchDetails(match: MatchResult): string[] {
     }
   }
 
-  if (match.startDate) {
+  // G9: a passed start date gets its own note under the chips instead.
+  if (match.startDate && !hasStartDatePassed(match.startDate)) {
     details.push(`Starts ${formatMonthYear(match.startDate)}`);
   }
 
@@ -770,6 +772,16 @@ function MatchCard({
             </span>
           ))}
         </div>
+      )}
+
+      {match.startDate && hasStartDatePassed(match.startDate) && (
+        <p
+          className="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800"
+          data-testid="match-start-passed"
+        >
+          <span className="font-semibold">The start date ({formatMonthYear(match.startDate)}) has passed.</span>{' '}
+          {PASSED_START_NOTE}
+        </p>
       )}
 
       {match.description && (

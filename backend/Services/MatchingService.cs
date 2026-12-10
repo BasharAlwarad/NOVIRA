@@ -428,7 +428,9 @@ public static class MatchingService
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var matchesTimeline = timeline switch
             {
-                StartTimeline.AsSoonAsPossible => startDate <= today.AddMonths(6),
+                // G9 (2026-12-10): a start date that has already passed never
+                // "matches your preferred timeline" — the card flags it instead.
+                StartTimeline.AsSoonAsPossible => startDate >= today && startDate <= today.AddMonths(6),
                 StartTimeline.SixToTwelveMonths => startDate > today.AddMonths(5) && startDate <= today.AddMonths(13),
                 StartTimeline.MoreThanAYear => startDate > today.AddMonths(12),
                 _ => false,

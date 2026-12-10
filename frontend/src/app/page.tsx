@@ -4,6 +4,7 @@ import { Hero } from '@/components/hero';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 import { PlanComparison, PlansFaq } from '@/components/plans-info';
+import { EgpNote } from '@/components/payment-help';
 import {
   TierCard,
   BRONZE_BULLETS_TAIL,
@@ -114,12 +115,14 @@ export default async function Home() {
             <TierCard
               variant="bronze"
               price={`€${TIER1_PRICE_EUR}/month`}
+              priceEgpEur={TIER1_PRICE_EUR}
               bullets={['Every match for your profile', ...BRONZE_BULLETS_TAIL]}
               href="/plans/tier-1"
             />
             <TierCard
               variant="silver"
               price={`€${TIER2_PRICE_EUR}/month`}
+              priceEgpEur={TIER2_PRICE_EUR}
               bullets={SILVER_BULLETS}
               href="/plans/tier-2"
             />
@@ -132,9 +135,11 @@ export default async function Home() {
             <TierCard
               variant="gold"
               price={GOLD_PAYMENTS_ENABLED ? `€${TIER3_FULL_MONTHLY_EUR}/month` : GOLD_ON_REQUEST_LABEL}
+              priceEgpEur={GOLD_PAYMENTS_ENABLED ? TIER3_FULL_MONTHLY_EUR : undefined}
               bullets={GOLD_BULLETS}
               href="/plans/tier-3"
             />
+            <EgpNote className="sm:col-span-2 lg:col-span-4" />
           </section>
 
           <section className="mt-12">

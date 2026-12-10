@@ -8,6 +8,7 @@ import { BackToMatchesLink } from '@/components/back-to-matches-link';
 import { PlanComparison, PlansFaq } from '@/components/plans-info';
 import { fetchMyAccount } from '@/lib/api/account';
 import { TierBadge } from '@/components/tier-badge';
+import { CardDeclinedNote, EgpAmount, EgpNote } from '@/components/payment-help';
 import {
   getTier2PaymentLink,
   getTier2PriceEur,
@@ -57,7 +58,9 @@ function PriceAndUnlockButton({ variant = 'hero' }: { variant?: 'hero' | 'footer
           </span>
         )}
         €{priceEur}/month
+        <EgpAmount eur={priceEur} className={`ml-2 text-sm font-normal ${mutedTextClass}`} />
       </p>
+      {variant === 'hero' && <EgpNote tone="dark" className="mt-1 max-w-md" />}
       {/* Stated explicitly as its own line (found live 2026-11-09, tier-
         journey study) — a bare lower number next to a full-price line is
         exactly the kind of thing that reads as "did I get overcharged?"
@@ -71,12 +74,15 @@ function PriceAndUnlockButton({ variant = 'hero' }: { variant?: 'hero' | 'footer
       )}
       <div className="mt-6">
         {isTier2PurchaseEnabled() ? (
-          <a
-            href={getTier2PaymentLink(effectiveTier)}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
-          >
-            Unlock — €{priceEur}/month
-          </a>
+          <>
+            <a
+              href={getTier2PaymentLink(effectiveTier)}
+              className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
+            >
+              Unlock — €{priceEur}/month
+            </a>
+            <CardDeclinedNote tone={variant === 'hero' ? 'dark' : 'light'} className="mt-2" />
+          </>
         ) : (
           <p className="text-sm text-slate-500">
             Payment isn&apos;t set up yet for this account — contact us via Messages.

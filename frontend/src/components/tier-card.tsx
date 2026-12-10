@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { EgpAmount } from '@/components/payment-help';
 import { Award, CheckCircle2, Crown, Medal, Sparkles } from 'lucide-react';
 import { TierBadge } from '@/components/tier-badge';
 import type { TierVariant } from '@/components/tier-badge';
@@ -90,6 +91,7 @@ export const FREE_BULLETS = ['Personalized verdict', 'One real match', 'No signu
 export function TierCard({
   variant,
   price,
+  priceEgpEur,
   bullets,
   href,
   ctaLabel = 'Read more',
@@ -98,6 +100,9 @@ export function TierCard({
   variant: TierVariant;
   // Omitted for Free, which has no price line.
   price?: string;
+  // P2 (row 18): the euro amount to show "about EGP …" for, under the
+  // price. Omitted where there is no price (Free, Gold on request).
+  priceEgpEur?: number;
   bullets: string[];
   href: string;
   ctaLabel?: string;
@@ -138,6 +143,9 @@ export function TierCard({
           <span className={`uppercase tracking-[0.2em] ${config.labelColor}`}>{config.label}</span>
           {price ? ` — ${price}` : null}
         </p>
+        {priceEgpEur !== undefined && (
+          <EgpAmount eur={priceEgpEur} className={`mt-0.5 block text-xs ${config.nameTextColor} opacity-80`} />
+        )}
       </div>
       <div className="flex flex-1 flex-col p-4 pt-0">
         <TierBadge icon={config.icon} variant={variant} />

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
+import { ChevronDown } from 'lucide-react';
 import {
   deleteMyIntakePhoto,
   fetchMyIntake,
@@ -91,6 +92,69 @@ function computeAgeFromDob(dob: string): number | null {
 const verifiedTagClass =
   'ml-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700';
 
+// G8 / App-Review C1 (2026-12-10): the occupation list (110 fields) used to
+// sit fully open on /account, about a phone screen tall on its own. Now it
+// shows the current choice and opens the same search list on "Change",
+// closing again once something is picked. An empty value opens straight away.
+function ClosedSearchableSelect({
+  options,
+  value,
+  onChange,
+  placeholder,
+  label,
+}: {
+  options: ReadonlyArray<SearchableSelectOption>;
+  value: string | null;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  label: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = value ? options.find((option) => option.value === value) : undefined;
+
+  if (!open && selected) {
+    return (
+      <div className="mt-1 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5">
+        <span className="text-sm text-slate-900" data-testid="closed-select-value">
+          {selected.label}
+        </span>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`Change ${label.toLowerCase()}`}
+          className="shrink-0 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
+        >
+          Change
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-1 space-y-2">
+      <SearchableSelect
+        options={options}
+        value={value}
+        onChange={(v) => {
+          onChange(v);
+          setOpen(false);
+        }}
+        placeholder={placeholder}
+        label={label}
+      />
+      {selected && (
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="text-xs font-semibold text-slate-500 underline-offset-2 hover:underline"
+        >
+          Keep {selected.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function ProfileField({
   definition,
   value,
@@ -138,15 +202,13 @@ function ProfileField({
           />
         </div>
       ) : definition.searchable ? (
-        <div className="mt-1">
-          <SearchableSelect
-            options={(definition.options ?? []) as SearchableSelectOption[]}
-            value={typeof value === 'string' ? value : null}
-            onChange={(v) => onChange(v)}
-            placeholder={definition.placeholder}
-            label={definition.label}
-          />
-        </div>
+        <ClosedSearchableSelect
+          options={(definition.options ?? []) as SearchableSelectOption[]}
+          value={typeof value === 'string' ? value : null}
+          onChange={(v) => onChange(v)}
+          placeholder={definition.placeholder}
+          label={definition.label}
+        />
       ) : definition.multiSelect ? (
         <MultiSelectDropdown
           options={(definition.options ?? []) as MultiSelectDropdownOption[]}
@@ -586,6 +648,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
   // React's re-render guarantees), and `isDirty` below is computed during
   // render on every keystroke anyway, so a ref bought nothing here.
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'success' | 'error' | 'blocked'>('idle');
+  const [cvGroupOpen, setCvGroupOpen] = useState(false);
   const [saveDetail, setSaveDetail] = useState<string | null>(null);
   const [initialSnapshot, setInitialSnapshot] = useState<string | null>(null);
   // Tracked separately from initialSnapshot above (added 2026-11-08) so a
@@ -891,6 +954,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
   // with nothing to save yet.
   const currentSnapshot = JSON.stringify({ profileAnswers, form });
   const isDirty = initialSnapshot !== null && currentSnapshot !== initialSnapshot;
+  const cvGroupVisible = cvGroupOpen || saveStatus === 'blocked';
   const showSaveButton = isDirty || saveStatus !== 'idle';
 
   const saveButtonClass =
@@ -967,7 +1031,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
       <section className="rounded-3xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Your profile</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Matching profile</h2>
             <p className="mt-1 text-xs text-slate-500">
               Used to find your matches. Editable here regardless of anything a document has
               already confirmed.
@@ -1026,222 +1090,251 @@ export function EditableProfileSection({ account }: { account: Account }) {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-5">
-        <h2 className="text-sm font-semibold text-slate-900">Contact details</h2>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <input
-            value={form.fullName ?? ''}
-            onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-            placeholder="Full name (as in your passport)"
-            aria-label="Full name"
-            autoComplete="name"
-            className={`sm:col-span-2 ${inputClass}`}
-          />
-          <input
-            value={form.phoneNumber ?? ''}
-            onChange={(e) => setForm({ ...form, phoneNumber: e.target.value || null })}
-            placeholder="Phone number"
-            className={inputClass}
-          />
-          <input
-            value={form.address ?? ''}
-            onChange={(e) => setForm({ ...form, address: e.target.value || null })}
-            placeholder="Address / city"
-            className={inputClass}
-          />
-          <div className="sm:col-span-2">
-            <input
-              value={form.dateOfBirth ?? ''}
-              onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value || null })}
-              placeholder="Date of birth (optional — customary, not required)"
-              className={inputClass}
-            />
-            {account.verifiedDateOfBirth && (
-              <p className="mt-1 text-[11px] text-slate-500">
-                Confirmed from a document — used for your exact age above.
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <PhotoSection
-        photoUrl={photoUrl}
-        hasPhoto={hasPhoto}
-        onUploaded={reloadPhoto}
-        onRemoved={() => {
-          setHasPhoto(false);
-          setPhotoUrl(null);
-        }}
-      />
-
-      <section className="rounded-3xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* G8 / App-Review C1 (2026-12-10): everything below is for the CV,
+          not for matching — grouped behind one toggle (closed by default)
+          so the page opens on the matching profile. Opens by itself when a
+          save is blocked on a CV update, since that's where the fix is. */}
+      <div className="rounded-3xl border border-slate-200 bg-slate-50/60">
+        <button
+          type="button"
+          onClick={() => setCvGroupOpen((open) => !open)}
+          aria-expanded={cvGroupVisible}
+          data-testid="cv-details-toggle"
+          className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
+        >
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Summary</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              A few lines about yourself — optional, write your own or have AI draft one from your
-              verified profile.
+            <h2 className="text-sm font-semibold text-slate-900">CV details</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Contact details, photo, summary, experience, education and skills: used for your CV, not
+              for matching. CV status: {STATUS_LABELS[intakeStatus]}.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={!canGenerateSummary || generatingSummary}
-            title={!canGenerateSummary ? (cannotGenerateSummaryReason ?? undefined) : undefined}
-            onClick={handleGenerateSummary}
-            className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 disabled:hover:bg-slate-50"
-          >
-            {generatingSummary ? 'Generating…' : 'AI summary'}
-          </button>
-        </div>
-        <textarea
-          aria-label="Summary"
-          value={form.summary ?? ''}
-          onChange={(e) => setForm({ ...form, summary: e.target.value || null })}
-          rows={3}
-          className={`mt-3 ${inputClass}`}
-        />
-        {generateSummaryError ? (
-          <p className="mt-1.5 text-[11px] text-red-600">{generateSummaryError}</p>
-        ) : (
-          !canGenerateSummary &&
-          cannotGenerateSummaryReason && (
-            <p className="mt-1.5 text-[11px] text-slate-500">{cannotGenerateSummaryReason}</p>
-          )
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${cvGroupVisible ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+        {cvGroupVisible && (
+          <div className="space-y-4 px-3 pb-3 sm:px-4 sm:pb-4">
+            <section className="rounded-3xl border border-slate-200 bg-white p-5">
+              <h2 className="text-sm font-semibold text-slate-900">Contact details</h2>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input
+                  value={form.fullName ?? ''}
+                  onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                  placeholder="Full name (as in your passport)"
+                  aria-label="Full name"
+                  autoComplete="name"
+                  className={`sm:col-span-2 ${inputClass}`}
+                />
+                <input
+                  value={form.phoneNumber ?? ''}
+                  onChange={(e) => setForm({ ...form, phoneNumber: e.target.value || null })}
+                  placeholder="Phone number"
+                  className={inputClass}
+                />
+                <input
+                  value={form.address ?? ''}
+                  onChange={(e) => setForm({ ...form, address: e.target.value || null })}
+                  placeholder="Address / city"
+                  className={inputClass}
+                />
+                <div className="sm:col-span-2">
+                  <input
+                    value={form.dateOfBirth ?? ''}
+                    onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value || null })}
+                    placeholder="Date of birth (optional — customary, not required)"
+                    className={inputClass}
+                  />
+                  {account.verifiedDateOfBirth && (
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Confirmed from a document — used for your exact age above.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            <PhotoSection
+              photoUrl={photoUrl}
+              hasPhoto={hasPhoto}
+              onUploaded={reloadPhoto}
+              onRemoved={() => {
+                setHasPhoto(false);
+                setPhotoUrl(null);
+              }}
+            />
+
+            <section className="rounded-3xl border border-slate-200 bg-white p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">Summary</h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    A few lines about yourself — optional, write your own or have AI draft one from your
+                    verified profile.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!canGenerateSummary || generatingSummary}
+                  title={!canGenerateSummary ? (cannotGenerateSummaryReason ?? undefined) : undefined}
+                  onClick={handleGenerateSummary}
+                  className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 disabled:hover:bg-slate-50"
+                >
+                  {generatingSummary ? 'Generating…' : 'AI summary'}
+                </button>
+              </div>
+              <textarea
+                aria-label="Summary"
+                value={form.summary ?? ''}
+                onChange={(e) => setForm({ ...form, summary: e.target.value || null })}
+                rows={3}
+                className={`mt-3 ${inputClass}`}
+              />
+              {generateSummaryError ? (
+                <p className="mt-1.5 text-[11px] text-red-600">{generateSummaryError}</p>
+              ) : (
+                !canGenerateSummary &&
+                cannotGenerateSummaryReason && (
+                  <p className="mt-1.5 text-[11px] text-slate-500">{cannotGenerateSummaryReason}</p>
+                )
+              )}
+            </section>
+
+            {/* These four collapse by default now (found live 2026-11-09) — with
+              the profile fields, CV form, documents, and messages all on one
+              page since round 16, the fully-expanded version of this page ran
+              to roughly 5000px. Each still shows a count/status teaser in its
+              collapsed header so there's a reason to open it without guessing. */}
+            <CollapsibleSection
+              title="Experience"
+              description={
+                form.experience.length === 0
+                  ? 'Nothing added yet'
+                  : `${form.experience.length} ${form.experience.length === 1 ? 'entry' : 'entries'} added`
+              }
+              defaultOpen={false}
+            >
+              <RepeatableSectionHeader
+                description="Internships, part-time jobs, volunteer work, or school projects count — not just formal employment."
+                addLabel="+ Add experience"
+                onAdd={() => setForm({ ...form, experience: [...form.experience, emptyExperience()] })}
+              />
+              <div className="mt-4 space-y-3">
+                {form.experience.length === 0 && (
+                  <p className="text-sm text-slate-500">Nothing added yet.</p>
+                )}
+                {form.experience.map((entry, index) => (
+                  <ExperienceCard
+                    key={index}
+                    entry={entry}
+                    onChange={(updated) => {
+                      const experience = [...form.experience];
+                      experience[index] = updated;
+                      setForm({ ...form, experience });
+                    }}
+                    onRemove={() =>
+                      setForm({ ...form, experience: form.experience.filter((_, i) => i !== index) })
+                    }
+                  />
+                ))}
+              </div>
+            </CollapsibleSection>
+
+            <CollapsibleSection
+              title="Education"
+              description={
+                form.education.length === 0
+                  ? 'Nothing added yet'
+                  : `${form.education.length} ${form.education.length === 1 ? 'entry' : 'entries'} added`
+              }
+              defaultOpen={false}
+            >
+              <RepeatableSectionHeader
+                description="School, vocational training, and university — newest first is fine, we'll order it correctly."
+                addLabel="+ Add education"
+                onAdd={() => setForm({ ...form, education: [...form.education, emptyEducation()] })}
+              />
+              <div className="mt-4 space-y-3">
+                {form.education.length === 0 && (
+                  <p className="text-sm text-slate-500">Nothing added yet.</p>
+                )}
+                {form.education.map((entry, index) => (
+                  <EducationCard
+                    key={index}
+                    entry={entry}
+                    onChange={(updated) => {
+                      const education = [...form.education];
+                      education[index] = updated;
+                      setForm({ ...form, education });
+                    }}
+                    onRemove={() =>
+                      setForm({ ...form, education: form.education.filter((_, i) => i !== index) })
+                    }
+                  />
+                ))}
+              </div>
+            </CollapsibleSection>
+
+            <CollapsibleSection
+              title="Skills & certifications"
+              description={
+                form.technicalSkills || form.certifications || form.drivingLicence
+                  ? 'Some details added'
+                  : 'Nothing added yet'
+              }
+              defaultOpen={false}
+            >
+              <div className="space-y-3">
+                <div>
+                  <label className={labelClass}>Technical / software skills</label>
+                  <input
+                    value={form.technicalSkills ?? ''}
+                    onChange={(e) => setForm({ ...form, technicalSkills: e.target.value || null })}
+                    placeholder="e.g. MS Office, AutoCAD, basic first aid"
+                    className={`mt-1 ${inputClass}`}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Certifications (beyond language certificates)</label>
+                  <input
+                    value={form.certifications ?? ''}
+                    onChange={(e) => setForm({ ...form, certifications: e.target.value || null })}
+                    placeholder="e.g. First aid certificate, forklift license"
+                    className={`mt-1 ${inputClass}`}
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={form.drivingLicence}
+                    onChange={(e) => setForm({ ...form, drivingLicence: e.target.checked })}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-500 focus:ring-emerald-400"
+                  />
+                  I have a driving licence
+                </label>
+              </div>
+            </CollapsibleSection>
+
+            <CollapsibleSection
+              title="Hobbies & interests"
+              description={form.hobbies ? 'Added' : 'Optional — nothing added yet'}
+              defaultOpen={false}
+            >
+              <p className="text-xs text-slate-500">
+                Entirely optional — only include something if it&apos;s genuinely relevant.
+              </p>
+              <textarea
+                aria-label="Hobbies and interests"
+                value={form.hobbies ?? ''}
+                onChange={(e) => setForm({ ...form, hobbies: e.target.value || null })}
+                rows={2}
+                className={`mt-3 ${inputClass}`}
+              />
+            </CollapsibleSection>
+          </div>
         )}
-      </section>
-
-      {/* These four collapse by default now (found live 2026-11-09) — with
-        the profile fields, CV form, documents, and messages all on one
-        page since round 16, the fully-expanded version of this page ran
-        to roughly 5000px. Each still shows a count/status teaser in its
-        collapsed header so there's a reason to open it without guessing. */}
-      <CollapsibleSection
-        title="Experience"
-        description={
-          form.experience.length === 0
-            ? 'Nothing added yet'
-            : `${form.experience.length} ${form.experience.length === 1 ? 'entry' : 'entries'} added`
-        }
-        defaultOpen={false}
-      >
-        <RepeatableSectionHeader
-          description="Internships, part-time jobs, volunteer work, or school projects count — not just formal employment."
-          addLabel="+ Add experience"
-          onAdd={() => setForm({ ...form, experience: [...form.experience, emptyExperience()] })}
-        />
-        <div className="mt-4 space-y-3">
-          {form.experience.length === 0 && (
-            <p className="text-sm text-slate-500">Nothing added yet.</p>
-          )}
-          {form.experience.map((entry, index) => (
-            <ExperienceCard
-              key={index}
-              entry={entry}
-              onChange={(updated) => {
-                const experience = [...form.experience];
-                experience[index] = updated;
-                setForm({ ...form, experience });
-              }}
-              onRemove={() =>
-                setForm({ ...form, experience: form.experience.filter((_, i) => i !== index) })
-              }
-            />
-          ))}
-        </div>
-      </CollapsibleSection>
-
-      <CollapsibleSection
-        title="Education"
-        description={
-          form.education.length === 0
-            ? 'Nothing added yet'
-            : `${form.education.length} ${form.education.length === 1 ? 'entry' : 'entries'} added`
-        }
-        defaultOpen={false}
-      >
-        <RepeatableSectionHeader
-          description="School, vocational training, and university — newest first is fine, we'll order it correctly."
-          addLabel="+ Add education"
-          onAdd={() => setForm({ ...form, education: [...form.education, emptyEducation()] })}
-        />
-        <div className="mt-4 space-y-3">
-          {form.education.length === 0 && (
-            <p className="text-sm text-slate-500">Nothing added yet.</p>
-          )}
-          {form.education.map((entry, index) => (
-            <EducationCard
-              key={index}
-              entry={entry}
-              onChange={(updated) => {
-                const education = [...form.education];
-                education[index] = updated;
-                setForm({ ...form, education });
-              }}
-              onRemove={() =>
-                setForm({ ...form, education: form.education.filter((_, i) => i !== index) })
-              }
-            />
-          ))}
-        </div>
-      </CollapsibleSection>
-
-      <CollapsibleSection
-        title="Skills & certifications"
-        description={
-          form.technicalSkills || form.certifications || form.drivingLicence
-            ? 'Some details added'
-            : 'Nothing added yet'
-        }
-        defaultOpen={false}
-      >
-        <div className="space-y-3">
-          <div>
-            <label className={labelClass}>Technical / software skills</label>
-            <input
-              value={form.technicalSkills ?? ''}
-              onChange={(e) => setForm({ ...form, technicalSkills: e.target.value || null })}
-              placeholder="e.g. MS Office, AutoCAD, basic first aid"
-              className={`mt-1 ${inputClass}`}
-            />
-          </div>
-          <div>
-            <label className={labelClass}>Certifications (beyond language certificates)</label>
-            <input
-              value={form.certifications ?? ''}
-              onChange={(e) => setForm({ ...form, certifications: e.target.value || null })}
-              placeholder="e.g. First aid certificate, forklift license"
-              className={`mt-1 ${inputClass}`}
-            />
-          </div>
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={form.drivingLicence}
-              onChange={(e) => setForm({ ...form, drivingLicence: e.target.checked })}
-              className="h-4 w-4 rounded border-slate-300 text-emerald-500 focus:ring-emerald-400"
-            />
-            I have a driving licence
-          </label>
-        </div>
-      </CollapsibleSection>
-
-      <CollapsibleSection
-        title="Hobbies & interests"
-        description={form.hobbies ? 'Added' : 'Optional — nothing added yet'}
-        defaultOpen={false}
-      >
-        <p className="text-xs text-slate-500">
-          Entirely optional — only include something if it&apos;s genuinely relevant.
-        </p>
-        <textarea
-          aria-label="Hobbies and interests"
-          value={form.hobbies ?? ''}
-          onChange={(e) => setForm({ ...form, hobbies: e.target.value || null })}
-          rows={2}
-          className={`mt-3 ${inputClass}`}
-        />
-      </CollapsibleSection>
+      </div>
 
       <CvDownload hasUnsavedChanges={isDirty} />
 

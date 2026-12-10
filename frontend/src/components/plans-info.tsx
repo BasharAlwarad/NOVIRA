@@ -1,4 +1,5 @@
 import { Check, Minus } from 'lucide-react';
+import { EgpAmount, EgpNote } from '@/components/payment-help';
 import {
   TIER1_PRICE_EUR,
   TIER2_PRICE_EUR,
@@ -36,11 +37,12 @@ const GOLD_ON_REQUEST_NOTE =
   `Planned price once it opens: €${TIER3_FULL_MONTHLY_EUR}/month, plus a one-time ` +
   `€${TIER3_UNIVERSITY_SUCCESS_FEE_EUR.toLocaleString('en')} fee only for university applications, only once you're enrolled.`;
 
-const PRICES: [string, string, string, string] = [
-  'Free',
-  `€${TIER1_PRICE_EUR}/month`,
-  `€${TIER2_PRICE_EUR}/month`,
-  GOLD_PAYMENTS_ENABLED ? `€${TIER3_FULL_MONTHLY_EUR}/month` : 'On request',
+// The second figure is the euro amount to show "about EGP …" for (P2, row 18).
+const PRICES: [string, number | null][] = [
+  ['Free', null],
+  [`€${TIER1_PRICE_EUR}/month`, TIER1_PRICE_EUR],
+  [`€${TIER2_PRICE_EUR}/month`, TIER2_PRICE_EUR],
+  GOLD_PAYMENTS_ENABLED ? [`€${TIER3_FULL_MONTHLY_EUR}/month`, TIER3_FULL_MONTHLY_EUR] : ['On request', null],
 ];
 
 function CellContent({ value }: { value: Cell }) {
@@ -86,9 +88,12 @@ export function PlanComparison({ highlight }: { highlight?: (typeof COLUMNS)[num
             ))}
             <tr className="border-t border-slate-200 bg-slate-50">
               <th scope="row" className="px-3 py-2.5 text-xs font-semibold text-slate-900">Price</th>
-              {PRICES.map((price, index) => (
+              {PRICES.map(([price, egpEur], index) => (
                 <td key={COLUMNS[index]} className="px-2 py-2.5 text-center text-xs font-semibold text-slate-900">
                   {price}
+                  {egpEur !== null && (
+                    <EgpAmount eur={egpEur} className="mt-0.5 block text-[11px] font-normal text-slate-500" />
+                  )}
                 </td>
               ))}
             </tr>
@@ -105,6 +110,7 @@ export function PlanComparison({ highlight }: { highlight?: (typeof COLUMNS)[num
           GOLD_ON_REQUEST_NOTE
         )}
       </p>
+      <EgpNote className="mt-1" />
     </section>
   );
 }

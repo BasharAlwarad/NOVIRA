@@ -1,3 +1,4 @@
+import { CardDeclinedNote } from '@/components/payment-help';
 import {
   getTier1PaymentLink,
   getTier2PaymentLink,
@@ -66,7 +67,10 @@ function Banner({
         expired ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-slate-200 bg-slate-50 text-slate-700'
       }`}
     >
-      <span>{message}</span>
+      <div>
+        <p>{message}</p>
+        {renewal.enabled && <CardDeclinedNote className="mt-1" />}
+      </div>
       {renewal.enabled && (
         <a
           href={renewal.link}

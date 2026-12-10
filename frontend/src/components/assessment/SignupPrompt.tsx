@@ -239,11 +239,13 @@ export function SignupPrompt({
             className="w-full rounded-3xl border border-slate-200 bg-slate-50 px-5 py-3 text-base text-slate-900 shadow-sm shadow-slate-200/50 transition-all duration-200 placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100"
           />
         </label>
-        <div className="flex gap-2">
+        {/* Stacked on phones (row 18, 2026-12-10): side by side, the two
+            no-wrap buttons ran past the card's edge at 375px. */}
+        <div className="flex flex-col gap-2 min-[440px]:flex-row">
           <button
             type="submit"
             disabled={signupStatus === 'submitting'}
-            className="inline-flex h-12 flex-1 items-center justify-center rounded-full bg-emerald-400 px-6 text-sm font-semibold whitespace-nowrap text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+            className="inline-flex h-12 shrink-0 items-center min-[440px]:flex-1 min-[440px]:shrink justify-center rounded-full bg-emerald-400 px-6 text-sm font-semibold whitespace-nowrap text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
           >
             {signupStatus === 'submitting' ? 'Sending…' : 'Send me a sign-in link'}
           </button>
@@ -251,7 +253,7 @@ export function SignupPrompt({
             type="button"
             onClick={handleSave}
             disabled={saveStatus === 'submitting' || saveStatus === 'sent' || !email}
-            className="inline-flex h-12 flex-1 items-center justify-center rounded-full border border-emerald-300 px-5 text-sm font-semibold whitespace-nowrap text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+            className="inline-flex h-12 shrink-0 items-center min-[440px]:flex-1 min-[440px]:shrink justify-center rounded-full border border-emerald-300 px-5 text-sm font-semibold whitespace-nowrap text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
           >
             {saveButtonLabel}
           </button>

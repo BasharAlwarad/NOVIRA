@@ -5,6 +5,7 @@ import { SiteNav } from '@/components/site-nav';
 import { BackToMatchesLink } from '@/components/back-to-matches-link';
 import { PlanComparison, PlansFaq } from '@/components/plans-info';
 import { TierBadge } from '@/components/tier-badge';
+import { CardDeclinedNote, EgpAmount, EgpNote } from '@/components/payment-help';
 import { TIER1_PRICE_EUR, getTier1PaymentLink, isTier1PurchaseEnabled } from '@/lib/tier-pricing';
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
     `Bronze, €${TIER1_PRICE_EUR}/month: every Ausbildung and university match for your profile, each checked against the programme's stated requirements and reviewed by a person.`,
 };
 
-function UnlockButton() {
+function UnlockButton({ tone }: { tone: 'dark' | 'light' }) {
   if (!isTier1PurchaseEnabled()) {
     return (
       <p className="text-sm text-slate-500">
@@ -22,12 +23,15 @@ function UnlockButton() {
     );
   }
   return (
-    <a
-      href={getTier1PaymentLink()}
-      className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
-    >
-      Get Bronze — €{TIER1_PRICE_EUR}/month
-    </a>
+    <>
+      <a
+        href={getTier1PaymentLink()}
+        className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-6 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
+      >
+        Get Bronze — €{TIER1_PRICE_EUR}/month
+      </a>
+      <CardDeclinedNote tone={tone} className="mt-2" />
+    </>
   );
 }
 
@@ -47,9 +51,13 @@ export default function Tier1PlanPage() {
           <div className="bg-linear-to-br from-amber-800 to-amber-700 px-6 pt-10 pb-14 sm:px-10">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-100">Bronze — Tier 1</p>
             <h1 className="mt-2 text-3xl font-bold text-white">Every match, checked against your profile</h1>
-            <p className="mt-2 text-xl font-semibold text-amber-100">€{TIER1_PRICE_EUR}/month</p>
+            <p className="mt-2 text-xl font-semibold text-amber-100">
+              €{TIER1_PRICE_EUR}/month
+              <EgpAmount eur={TIER1_PRICE_EUR} className="ml-2 text-sm font-normal text-amber-100/80" />
+            </p>
+            <EgpNote tone="dark" className="mt-1 max-w-md" />
             <div className="mt-6">
-              <UnlockButton />
+              <UnlockButton tone="dark" />
             </div>
           </div>
 
@@ -133,7 +141,7 @@ export default function Tier1PlanPage() {
             <div className="border-t border-slate-100 pt-8 text-center">
               <p className="text-sm text-slate-600">Ready to see every match, checked against your profile?</p>
               <div className="mt-4">
-                <UnlockButton />
+                <UnlockButton tone="light" />
               </div>
             </div>
           </div>
