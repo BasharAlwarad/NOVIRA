@@ -20,7 +20,7 @@ const ANSWER_LABELS: { value: OfferAnswer; label: string }[] = [
 
 function SourceLink({ name, url }: { name: string; url: string }) {
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">
+    <a href={url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {name}
       <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline" aria-hidden />
     </a>
@@ -203,7 +203,7 @@ export function OfferCheck() {
           <div className="rounded-2xl bg-white p-6 shadow-sm text-sm leading-6 text-slate-700">
             <p>
               For the rules on fees, the official warning signs and official places to ask, see{' '}
-              <Link href="/free-help" className="text-emerald-700 hover:underline">
+              <Link href="/free-help" className="text-emerald-700 underline underline-offset-2">
                 Official help and scam warning signs
               </Link>
               .

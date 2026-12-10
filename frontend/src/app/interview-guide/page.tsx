@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 // facts only. Free for everyone; G15's practice will use the same questions.
 function SourceLink({ source }: { source: Source }) {
   return (
-    <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">
+    <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {source.name}
       <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline" aria-hidden />
     </a>

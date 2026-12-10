@@ -144,7 +144,7 @@ export function FamilyShare({ signedIn, plan }: { signedIn: boolean; plan: Famil
               type="button"
               onClick={create}
               disabled={busy}
-              className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+              className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
               data-testid="family-share-create"
             >
               {status?.active ? 'Make a new link' : 'Make a family link'}

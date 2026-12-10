@@ -1,0 +1,26 @@
+import { expect, expectAccessible, test } from './support/fixtures';
+
+// Journey 10: the public pages load (no error page) and pass the
+// accessibility scan.
+const PAGES: { path: string; heading: RegExp }[] = [
+  { path: '/', heading: /./ },
+  { path: '/plans/tier-1', heading: /Every match, checked against your profile/ },
+  { path: '/plans/tier-2', heading: /./ },
+  { path: '/plans/tier-3', heading: /./ },
+  { path: '/about', heading: /./ },
+  { path: '/free-help', heading: /./ },
+  { path: '/offer-check', heading: /./ },
+  { path: '/funding', heading: /./ },
+  { path: '/interview-guide', heading: /./ },
+  { path: '/signin', heading: /./ },
+];
+
+for (const { path, heading } of PAGES) {
+  test(`public page ${path}`, async ({ page }) => {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByText(/something went wrong|page not found/i)).toHaveCount(0);
+    await expectAccessible(page);
+  });
+}

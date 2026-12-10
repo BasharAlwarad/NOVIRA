@@ -78,8 +78,11 @@ export function StepIndicator({
               <button
                 type="button"
                 onClick={() => onStepSelect(index)}
+                // No aria-label: the visible "2 Age" is the name (a label
+                // that differs from the visible text breaks voice control —
+                // axe label-content-name-mismatch, found by the browser
+                // tests 2026-12-10); aria-current announces the current step.
                 aria-current={isActive ? 'step' : undefined}
-                aria-label={`${index + 1}. ${step.title}. ${isActive ? 'Current step' : 'Go to step'}`}
                 className={[
                   'flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 motion-reduce:transition-none',
                   isActive

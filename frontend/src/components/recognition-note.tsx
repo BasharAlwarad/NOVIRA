@@ -13,7 +13,7 @@ function SourceLink({ href, children }: { href: string; children: React.ReactNod
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-emerald-700 underline-offset-2 hover:underline"
+      className="text-emerald-700 underline-offset-2 underline underline-offset-2"
     >
       {children}
     </a>
@@ -85,7 +85,7 @@ export function RecognitionNote({
                   href={help.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-emerald-700 underline-offset-2 hover:underline"
+                  className="inline-flex items-center gap-1 font-medium text-emerald-700 underline-offset-2 underline underline-offset-2"
                 >
                   {help.name}
                   <ExternalLink className="h-3 w-3" aria-hidden />
@@ -100,7 +100,7 @@ export function RecognitionNote({
         <p className="text-[11px] leading-4 text-slate-500">
           General information, checked {RECOGNITION_CHECKED}. It isn&apos;t an assessment of your qualification:
           the responsible authority decides. NOVIRA isn&apos;t connected to the services above.{' '}
-          <Link href="/free-help" className="text-emerald-700 hover:underline">
+          <Link href="/free-help" className="text-emerald-700 underline underline-offset-2">
             Official help and scam warning signs
           </Link>
         </p>

@@ -15,7 +15,7 @@ import {
 // Blocks with no confirmed data are hidden, never estimated.
 function SourceLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {children}
       <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline" aria-hidden />
     </a>

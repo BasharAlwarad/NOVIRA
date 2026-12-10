@@ -79,7 +79,7 @@ function FundingCard({
           href={option.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+          className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline underline-offset-2"
         >
           Official page and criteria
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />

@@ -12,10 +12,13 @@
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
 
 # next.js
 /.next/
 /.next-verify/
+/.next-e2e/
 /out/
 
 # ad-hoc browser verification scripts (see CLAUDE.md's "Browser verification")

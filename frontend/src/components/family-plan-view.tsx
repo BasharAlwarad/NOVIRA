@@ -32,7 +32,7 @@ const FIT_ORDER: FamilyEvaluablePath[] = ['university', 'ausbildung', 'employmen
 
 function SourceLink({ source }: { source: Source }) {
   return (
-    <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">
+    <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {source.name}
       <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline print:hidden" aria-hidden />
     </a>
@@ -212,7 +212,7 @@ export function FamilyPlanView({ snapshot, createdAt }: { snapshot: FamilyShareS
       <p className="text-xs leading-5 text-slate-500">
         General information from official sources, checked {MY_PLAN_CHECKED}. It is not advice for anyone&apos;s own case.
         Visa rules change: always check the{' '}
-        <a href="https://kairo.diplo.de/eg-de/service/05-visaeinreise" target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">
+        <a href="https://kairo.diplo.de/eg-de/service/05-visaeinreise" target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
           German Embassy Cairo&apos;s pages
         </a>
         . The person who shared this link can turn it off at any time.

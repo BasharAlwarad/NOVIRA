@@ -5,6 +5,7 @@ Part of the architecture docs — index: [README.md](README.md). Section text mo
 ## Frontend conventions
 - Path alias `@/*` → `src/*` (see `tsconfig.json`).
 - Styling is Tailwind v4 (via `@tailwindcss/postcss`) plus DaisyUI components (e.g. `hero`, `btn` classes in `hero.tsx`/`site-nav.tsx`).
+- Accessibility (checked by the browser tests' axe scan since 2026-12-10, `docs/engineering/Testing.md` §6): a link inside running text is underlined (`text-emerald-700 underline underline-offset-2`), not colour-only; white text sits on `bg-emerald-700` or darker; a sideways-scrolling box gets `tabIndex={0}` with a `role="region"` and label; no `aria-label` that differs from a control's visible text.
 - `frontend/AGENTS.md` (imported into `frontend/CLAUDE.md` via `@AGENTS.md`) flags that this Next.js version has breaking changes vs. training data — consult `node_modules/next/dist/docs/` before assuming an API's behavior.
 
 ## Backend conventions

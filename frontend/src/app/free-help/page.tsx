@@ -25,7 +25,7 @@ function SourceLink({ name, url }: { name: string; url: string }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-emerald-700 hover:underline"
+      className="text-emerald-700 underline underline-offset-2"
     >
       {name}
       <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline" aria-hidden />
@@ -66,11 +66,11 @@ export default function FreeHelpPage() {
           </p>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             Have a specific offer in front of you?{' '}
-            <Link href="/offer-check" className="font-semibold text-emerald-700 hover:underline">
+            <Link href="/offer-check" className="font-semibold text-emerald-700 underline underline-offset-2">
               Check it for warning signs
             </Link>
             . Looking for money for your studies or training?{' '}
-            <Link href="/funding" className="font-semibold text-emerald-700 hover:underline">
+            <Link href="/funding" className="font-semibold text-emerald-700 underline underline-offset-2">
               See scholarships and free programmes
             </Link>
             .
@@ -120,7 +120,7 @@ export default function FreeHelpPage() {
             <li>
               NOVIRA matches your profile with listings and helps you prepare your documents and applications. The
               assessment and your free matches cost nothing. Paid plans and their prices are on the{' '}
-              <Link href="/plans/tier-1" className="text-emerald-700 hover:underline">
+              <Link href="/plans/tier-1" className="text-emerald-700 underline underline-offset-2">
                 plans pages
               </Link>
               , and you see the price before you pay.

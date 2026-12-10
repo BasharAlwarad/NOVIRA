@@ -11,6 +11,10 @@ const eslintConfig = defineConfig([
     ".next/**",
     // Isolated verification builds (NOVIRA_VERIFY_DIST_DIR, novira-verify skill).
     ".next-verify/**",
+    // Browser-test builds (playwright.config.ts) and their reports.
+    ".next-e2e/**",
+    "test-results/**",
+    "playwright-report/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

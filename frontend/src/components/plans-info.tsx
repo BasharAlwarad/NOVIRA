@@ -55,7 +55,8 @@ export function PlanComparison({ highlight }: { highlight?: (typeof COLUMNS)[num
   return (
     <section>
       <h2 className="text-lg font-bold text-slate-900">Compare plans</h2>
-      <div className="mt-3 overflow-x-auto rounded-2xl border border-slate-200">
+      {/* Focusable so keyboard users can scroll it sideways on a phone (axe scrollable-region-focusable). */}
+      <div className="mt-3 overflow-x-auto rounded-2xl border border-slate-200" tabIndex={0} role="region" aria-label="Plan comparison table">
         <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
           <thead>
             <tr className="bg-slate-50">

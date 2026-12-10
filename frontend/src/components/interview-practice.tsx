@@ -247,7 +247,7 @@ function Practice({ initialUsed, dailyLimit }: { initialUsed: number; dailyLimit
           type="button"
           onClick={submit}
           disabled={busy || left === 0 || answer.trim().length < 10}
-          className="mt-3 rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+          className="mt-3 rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
           data-testid="practice-submit"
         >
           {busy ? 'Writing feedback…' : 'Get feedback'}

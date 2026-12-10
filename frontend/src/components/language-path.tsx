@@ -41,7 +41,7 @@ function ProviderList({ title, providers }: { title: string; providers: Provider
                 href={provider.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-emerald-700 underline-offset-2 hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-emerald-700 underline-offset-2 underline underline-offset-2"
               >
                 {provider.name}
                 <ExternalLink className="h-3 w-3" aria-hidden />
@@ -109,7 +109,7 @@ export function LanguagePath({
                 href={GERMAN_TIME_SOURCE}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-emerald-700 underline-offset-2 hover:underline"
+                className="text-emerald-700 underline-offset-2 underline underline-offset-2"
               >
                 Source
               </a>
@@ -123,7 +123,7 @@ export function LanguagePath({
         <p className="text-[11px] leading-4 text-slate-500">
           General information, checked {LANGUAGE_PATH_CHECKED}. Courses, dates and fees change, so check with the
           provider. NOVIRA isn&apos;t connected to any of them.{' '}
-          <Link href="/free-help" className="text-emerald-700 hover:underline">
+          <Link href="/free-help" className="text-emerald-700 underline underline-offset-2">
             Official help and scam warning signs
           </Link>
         </p>

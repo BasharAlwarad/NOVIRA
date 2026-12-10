@@ -87,7 +87,7 @@ export default function AboutPage() {
             <li>
               NOVIRA matches your profile with listings and helps you prepare your documents and applications. The
               assessment and your free matches cost nothing. Paid plans and their prices are on the{' '}
-              <Link href="/plans/tier-1" className="text-emerald-700 hover:underline">
+              <Link href="/plans/tier-1" className="text-emerald-700 underline underline-offset-2">
                 plans pages
               </Link>
               , and you see the price before you pay.
@@ -99,7 +99,7 @@ export default function AboutPage() {
             </li>
             <li>
               Official services help for free, without NOVIRA:{' '}
-              <Link href="/free-help" className="text-emerald-700 hover:underline">
+              <Link href="/free-help" className="text-emerald-700 underline underline-offset-2">
                 official help and scam warning signs
               </Link>
               .

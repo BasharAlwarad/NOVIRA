@@ -48,4 +48,37 @@ public class AccountAndAdminApiTests(NoviraApiFactory factory) : ApiTestBase(fac
         var user = await SignUpAsync();
         Assert.Equal(HttpStatusCode.Unauthorized, (await UserAsync(user, HttpMethod.Get, "/admin/opportunities")).StatusCode);
     }
+
+    [TestDbFact]
+    public async Task Test_data_routes_only_touch_example_com_users_and_test_listings()
+    {
+        // A user whose address isn't @example.com (signed up directly, not via SignUpAsync).
+        var email = $"it-{Guid.NewGuid():N}@novira-test.invalid";
+        var entry = await RequestLinkAsync(email);
+        Assert.Equal(HttpStatusCode.OK, (await VerifyCodeAsync(email, entry.Code)).StatusCode);
+        await TrackAsync(email);
+        var otherId = await WithDbAsync(db => db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync());
+
+        var cleanup = await AdminAsync(HttpMethod.Post, "/dev/test-data/cleanup", new { userIds = new[] { otherId } });
+        Assert.Equal(HttpStatusCode.BadRequest, cleanup.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await AdminAsync(HttpMethod.Post, $"/dev/test-data/end-trial/{otherId}")).StatusCode);
+        Assert.True(await WithDbAsync(db => db.Users.AnyAsync(u => u.Id == otherId)));
+
+        // Without the admin key, nothing.
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await AdminAsync(HttpMethod.Post, "/dev/test-data/cleanup", new { userIds = new[] { otherId } }, key: null)).StatusCode);
+
+        // An @example.com user and a [test] listing are removed, archive included.
+        var user = await SignUpAsync();
+        await PayAsync(user, "Tier1");
+        var listing = await CreateListingAsync();
+        var done = await AdminAsync(HttpMethod.Post, "/dev/test-data/cleanup", new { userIds = new[] { user.Id }, opportunityIds = new[] { listing } });
+        Assert.Equal(HttpStatusCode.OK, done.StatusCode);
+        await WithDbAsync(async db =>
+        {
+            Assert.False(await db.Users.AnyAsync(u => u.Id == user.Id));
+            Assert.False(await db.ArchivedPurchases.AnyAsync(a => a.FormerUserId == user.Id));
+            Assert.False(await db.Opportunities.AnyAsync(o => o.Id == listing));
+        });
+    }
 }

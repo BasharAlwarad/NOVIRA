@@ -74,7 +74,7 @@ const euro = (n: number) => `€${n.toLocaleString('en')}`;
 
 function SourceLink({ source }: { source: Source }) {
   return (
-    <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">
+    <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {source.name}
       <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline" aria-hidden />
     </a>
@@ -446,7 +446,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
             <li key={c.id} className="flex justify-between gap-4 py-2">
               <span className="text-slate-700">
                 {c.label}{' '}
-                <a href={c.source.url} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-700 hover:underline">
+                <a href={c.source.url} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-700 underline underline-offset-2">
                   source
                 </a>
               </span>
@@ -569,7 +569,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
           href="https://kairo.diplo.de/eg-de/service/05-visaeinreise"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-emerald-700 hover:underline"
+          className="text-emerald-700 underline underline-offset-2"
         >
           German Embassy Cairo&apos;s pages
         </a>{' '}

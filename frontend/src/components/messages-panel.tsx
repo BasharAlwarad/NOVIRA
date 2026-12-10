@@ -187,7 +187,10 @@ export function MessagesPanel({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="flex items-center gap-2 text-sm font-semibold text-slate-950">
                   {message.readAt === null && message.sender === 'Admin' && (
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-label="Unread" />
+                    <>
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
+                      <span className="sr-only">Unread</span>
+                    </>
                   )}
                   {message.sender === 'Admin' ? message.subject : 'You'}
                 </p>

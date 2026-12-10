@@ -74,7 +74,7 @@ export default async function FundingPage() {
           General information from the providers&apos; official pages, checked {data?.checked ?? 'December 2026'}. Amounts
           and deadlines change, so always check the official page before you apply. Looking for free advice instead?
           See{' '}
-          <Link href="/free-help" className="text-emerald-700 hover:underline">
+          <Link href="/free-help" className="text-emerald-700 underline underline-offset-2">
             official help and scam warning signs
           </Link>
           .
