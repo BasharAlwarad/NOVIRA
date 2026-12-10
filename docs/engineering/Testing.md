@@ -120,3 +120,12 @@ A separate PostgreSQL database for tests and verification, so they stop writing 
   - Stand-in data lives in memory and is gone after a restart.
 - **Verified 2026-12-09:** all migrations applied to the empty database; a sign-in on :5081 created a user in `novira_test` and not in Azure (searched through a separate :5082 instance on Azure: none); a non-local host made the backend refuse to start; the test user was deleted and the deletion confirmed.
 
+## 5. Backend API tests (built 2026-12-10, MVP plan §1.5 item 4)
+
+`tests/Novira.Backend.Tests/Integration/` starts the real backend in memory (`WebApplicationFactory<Program>`) on the local test database with the stand-ins on (§4). They run with the other backend tests: `cd tests/Novira.Backend.Tests && dotnet test -c Release`, and in CI's backend job.
+
+- **Setup** (`TestApp.cs`): sets `NOVIRA_TEST_DB=1`, `Testing:FakeExternalServices=true`, a fixed test `Admin:Key` and `Stripe:WebhookSecret` (as environment variables, so they beat user-secrets); removes the hourly reminder job; gives every request its own client address so the per-IP sign-in limits don't trip. All API tests share one app (one xUnit collection) and run one after another.
+- **Test data:** each test signs up its own `it-<random>@example.com` users through the real API and creates `[test]` listings through the admin API; after the test it deletes the users (admin delete), their archived test payments and the listings, and checks they're gone.
+- **Skipped** with a message when `ConnectionStrings:TestDatabase` isn't set (user-secrets locally, an environment variable in CI). Set but unreachable means the tests fail, on purpose.
+- **Covered:** sign-in by code (email captured by the stand-in), link single use, the 5-attempt code limit; Silver gates refuse Free (also in trial) and Bronze, and let Silver past (CV request, intake submit, AI summary, interview practice); the webhook records a payment once (with retries, before or after the redirect), a wrong signature or unpaid session records nothing; account deletion moves payments to the billing archive; admin routes refuse a missing or wrong key and a user session; a new listing is Pending until approved, then matches; a listing in another field, without a field, or past its deadline doesn't reach the user.
+- **Shown to catch a break (2026-12-10):** opening CV requests to Bronze made the tier-gate test fail.
