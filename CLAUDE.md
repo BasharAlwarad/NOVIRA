@@ -106,6 +106,7 @@ dotnet watch run
 
 # repo root: local test database (docs/engineering/Testing.md §4)
 scripts/test-backend.sh migrate | scripts/test-backend.sh   # backend :5081 on novira_test
+scripts/test-backend.sh seed        # (re)create the 10 personas + 20 listings
 
 # tests/Novira.Backend.Tests (Release: Debug is locked while dotnet run is up)
 dotnet test -c Release

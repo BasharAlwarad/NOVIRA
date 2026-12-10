@@ -11,7 +11,12 @@ Skim this before writing the sentence that says something works. It's short by d
 
 ## 1. Verify against the real, running app — not the code
 
-**Prefer the local test database** (since 2026-12-09, `docs/engineering/Testing.md` §4): `scripts/test-backend.sh` runs the backend on :5081 against `novira_test`, which can never be the Azure database. Use the real database only when the check needs real data (listings, personas) until the persona seed exists.
+**Verify on the local test database, never Azure** (since 2026-12-10, `docs/engineering/Testing.md` §1, §4):
+- `scripts/test-backend.sh` runs the backend on :5081 against `novira_test` (it refuses any non-local host) with stand-ins for email, Blob storage, Stripe and the AI features: no mail, no upload to Azure, no paid call. Sign-in codes: `/admin/dev-links` or `GET /dev/fake-email?to=`.
+- `scripts/test-backend.sh seed` (re)creates the 10 personas (`<slug>@example.com`) and 20 approved `[test] Seed:` listings. Use them for manual checks; leave them in place afterwards. Anything else you create, delete (§3).
+- `scripts/test-backend.sh --real` (test database, real keys) only for the one paid check when the AI call itself is under test (§4).
+- For an automated re-check of the main journeys: `npx playwright test` in `frontend/` (starts its own :5081/:3001).
+- The founder's :5080/:3000 run on Azure: only look at them (never restart), and never create test data there.
 
 Before saying a fix or feature works, confirm it against the actual live dev servers:
 - Backend: `http://localhost:5080` (check it's up: `curl -s -o /dev/null -w "%{http_code}" http://localhost:5080/`)
@@ -21,7 +26,7 @@ Before saying a fix or feature works, confirm it against the actual live dev ser
 
 **Never start or stop the backend on port 5080 yourself** — found live 2026-09-29: the founder runs their own backend in their own terminal and leaves it running across a whole working session, and starting/stopping an instance there on their behalf either silently kills theirs or leaves port 5080 down when they next expect it up, forcing them to notice and restart it by hand every time. Port 5080 is the founder's; treat whatever is bound there as off-limits regardless of whether you recognize it as "yours."
 
-For backend-only verification (a `curl` check against an endpoint), run your own throwaway instance on a separate port instead, against the same database — this is safe, since verification only ever adds/removes real rows through real endpoints and cleans them up (§3). **`dotnet run --urls http://localhost:5090` does NOT work for this** — it still builds to the default `bin/Debug/net9.0` output first, colliding with the founder's locked binary exactly like a plain `dotnet build` does. Use the two-step form instead (confirmed working live 2026-09-29):
+For backend-only verification (a `curl` check against an endpoint), use the test-database backend above. If you really need an instance on Azure data, it runs on a separate port, only reads, or cleans up what it adds (§3). **`dotnet run --urls http://localhost:5090` does NOT work for this** — it still builds to the default `bin/Debug/net9.0` output first, colliding with the founder's locked binary exactly like a plain `dotnet build` does. Use the two-step form instead (confirmed working live 2026-09-29):
 ```
 dotnet build -o bin/verify-build
 ASPNETCORE_ENVIRONMENT=Development dotnet bin/verify-build/Novira.Backend.dll --urls http://localhost:5090

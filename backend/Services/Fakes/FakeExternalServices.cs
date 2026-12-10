@@ -117,28 +117,62 @@ public class FakeStripeClient : IStripeClient
         Task.FromResult(Invoices.TryGetValue(invoiceId, out var i) ? i : null);
 }
 
-// Every upload reads as a legible passport whose name matches the profile.
+// By default every upload reads as a legible passport whose name matches the
+// profile. A test file can say what it is with plain-text lines anywhere in
+// it (the seed command and tests use these; a real file has none):
+//   NOVIRA-TEST-TYPE: EducationCertificate | LanguageCertificate | Passport | Other
+//   NOVIRA-TEST-EDUCATION: Bachelors      (HighSchool, TechnicalDiploma, Bachelors, Masters, Doctorate)
+//   NOVIRA-TEST-FIELD: nursing            (an occupation field key)
+//   NOVIRA-TEST-LANGUAGE: German B2       (German or English, then the level)
+//   NOVIRA-TEST-CONCERN: Passport expired (any number; each becomes a concern)
 public class FakeDocumentVerifier : IDocumentVerifier
 {
-    public Task<DocumentVerificationResult> VerifyAsync(string? profileFullName, byte[] fileBytes, string contentType) =>
-        Task.FromResult(new DocumentVerificationResult(
-            DocumentTypeCategory: nameof(DocumentType.Passport),
-            DocumentTypeDetected: "[test] Passport",
+    public Task<DocumentVerificationResult> VerifyAsync(string? profileFullName, byte[] fileBytes, string contentType)
+    {
+        var markers = ReadMarkers(fileBytes);
+        string Marker(string key) => markers.TryGetValue(key, out var values) ? values[0] : "";
+
+        var type = Enum.TryParse<DocumentType>(Marker("TYPE"), ignoreCase: true, out var parsed) ? parsed : DocumentType.Passport;
+        var language = Marker("LANGUAGE").Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var isEducation = type == DocumentType.EducationCertificate;
+        var isLanguage = type == DocumentType.LanguageCertificate;
+
+        return Task.FromResult(new DocumentVerificationResult(
+            DocumentTypeCategory: type.ToString(),
+            DocumentTypeDetected: $"[test] {type}",
             ExtractedFullName: string.IsNullOrWhiteSpace(profileFullName) ? "[test] Person" : profileFullName,
             IssuerOrInstitution: "[test] Issuer",
-            ExpiryDate: "2030-01-01",
+            ExpiryDate: type == DocumentType.Passport ? "2030-01-01" : "",
             Legible: true,
             NameMatchesProfile: !string.IsNullOrWhiteSpace(profileFullName),
-            Concerns: [],
+            Concerns: markers.TryGetValue("CONCERN", out var concerns) ? concerns : [],
             Summary: "[test] Stand-in document check, no AI call made.",
-            DateOfBirth: "2000-01-01",
-            Nationality: "Egyptian",
+            DateOfBirth: type == DocumentType.Passport ? "2000-01-01" : "",
+            Nationality: type == DocumentType.Passport ? "Egyptian" : "",
             DocumentNumber: "TEST0000",
-            HighestEducationLevel: "",
-            FieldOfStudy: "",
-            OccupationField: "",
-            CertifiedLanguage: "",
-            CertifiedLevel: ""));
+            HighestEducationLevel: isEducation ? Marker("EDUCATION") : "",
+            FieldOfStudy: isEducation && Marker("FIELD") != "" ? $"[test] {Marker("FIELD")}" : "",
+            OccupationField: isEducation ? Marker("FIELD") : "",
+            CertifiedLanguage: isLanguage && language.Length > 0 ? language[0] : "",
+            CertifiedLevel: isLanguage && language.Length > 1 ? language[1] : ""));
+    }
+
+    private static Dictionary<string, List<string>> ReadMarkers(byte[] fileBytes)
+    {
+        var markers = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        var text = System.Text.Encoding.UTF8.GetString(fileBytes);
+        foreach (System.Text.RegularExpressions.Match match in
+                 System.Text.RegularExpressions.Regex.Matches(text, @"NOVIRA-TEST-([A-Z]+):[ \t]*([^\r\n]*)"))
+        {
+            var key = match.Groups[1].Value;
+            if (!markers.TryGetValue(key, out var list))
+            {
+                markers[key] = list = [];
+            }
+            list.Add(match.Groups[2].Value.Trim());
+        }
+        return markers;
+    }
 }
 
 public class FakeCvGenerator : ICvGenerator

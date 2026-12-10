@@ -45,6 +45,8 @@ export default defineConfig({
         Admin__Key: E2E_ADMIN_KEY,
         Stripe__WebhookSecret: E2E_WEBHOOK_SECRET,
         Frontend__BaseUrl: FRONTEND_URL,
+        // All test traffic comes from this one machine (Program.cs).
+        RateLimits__AuthPerMinute: '1000',
       },
     },
     {

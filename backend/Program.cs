@@ -96,6 +96,13 @@ builder.Services.AddHostedService<ReminderBackgroundService>();
 // throttling happens there, where the actual client IP is still visible.
 // This backend limiter exists as defense-in-depth against someone calling
 // the API directly and bypassing the frontend entirely.
+// Sign-in requests per minute per address (auth-request-link and
+// auth-verify below). 20 unless RateLimits:AuthPerMinute says otherwise —
+// only the browser tests and the seed command raise it, because all their
+// traffic comes from one machine (frontend/playwright.config.ts,
+// scripts/test-backend.sh).
+var authPermitLimit = builder.Configuration.GetValue("RateLimits:AuthPerMinute", 20);
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -133,7 +140,7 @@ builder.Services.AddRateLimiter(options =>
             partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 20,
+                PermitLimit = authPermitLimit,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
             }));
@@ -146,7 +153,7 @@ builder.Services.AddRateLimiter(options =>
             partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 20,
+                PermitLimit = authPermitLimit,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
             }));

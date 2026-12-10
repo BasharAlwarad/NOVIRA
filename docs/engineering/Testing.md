@@ -1,39 +1,36 @@
 # NOVIRA — Testing
 
-Split out 2026-10-20, at the founder's own request, specifically so this doesn't get mixed into — or read every time someone touches — `docs/engineering/architecture/README.md` (shipped-feature build history) or `CLAUDE.md` (current phase status). This file is a different, ongoing concern: **test data, fixtures, and methodology**, not a feature and not a business/legal decision. Read before adding new test personas, touching the 10 fake personas already seeded in the real database, or working on the document-verification pipeline's test fixtures.
+Split out 2026-10-20, at the founder's own request, specifically so this doesn't get mixed into — or read every time someone touches — `docs/engineering/architecture/README.md` (shipped-feature build history) or `CLAUDE.md` (current phase status). This file is a different, ongoing concern: **test data, fixtures, and methodology**, not a feature and not a business/legal decision. Read before adding new test personas, changing the persona seed, or working on the document-verification pipeline's test fixtures.
 
 Like every doc here except `CLAUDE.md`, this is read on demand, not auto-loaded.
 
 ---
 
-## 1. The 10 fake test personas (seeded 2026-10-20)
+## 1. The 10 test personas (local test database, seed built 2026-12-10)
 
-Ten synthetic Egyptian personas, spanning 10 different real `OccupationField` values, created to exercise matching, Tier 1–3, and (next) the document-verification pipeline against realistic, varied data instead of one single real account repeatedly.
+Ten synthetic Egyptian personas in 10 different `OccupationField` values, for checking matching, the tiers, documents and Gold cases by hand against varied data.
 
-**Connected to the founder's real inbox via Gmail `+tagging`** — `beelwarad52+<slug>@gmail.com` are all real, deliverable addresses that land in one real inbox, while still being 10 genuinely distinct accounts (`Users.Email` is unique). Sign in to any of them the normal way to test as that persona.
+- **Create or reset them:** `scripts/test-backend.sh seed` (repo root, local test database migrated, §4). It builds the backend, starts its own instance on :5089 with the stand-ins on, runs `scripts/seed-test-data.mjs`, and stops it again (about 10 s). Safe to repeat: it first deletes the earlier seed personas and `[test] Seed:` listings, then creates them again.
+- **Addresses:** `<slug>@example.com` (e.g. `ahmed-nursing@example.com`). No mail is sent: sign in on a :5081 backend with the stand-ins and read the code from `/admin/dev-links` or `GET /dev/fake-email?to=` (§4). Stand-in data is in memory, so stored document files are gone after a restart; the rows stay.
+- **How it's built:** only through the real API: sign-up, assessment, CV details (`PUT /intake`), document upload (synthetic PDFs whose `NOVIRA-TEST-*` lines steer the stand-in document check, see `FakeDocumentVerifier`), admin review, payment through the stand-in Stripe plus a signed webhook, Gold request and admin status change. So the real rules run: approved documents fill the `Verified*` fields, a red flag sets `FraudFlagged`.
+- **Listings:** 20 approved `[test] Seed:` listings, one in Berlin and one in Munich for each persona's field, so every persona has matches.
 
-Each has a full Tier 1 assessment profile (age, education, language levels, passport/financial situation — varied, not copy-pasted) and a complete Tier 2 intake/CV profile (phone, address, summary, work history with bullet points, education, skills, certifications) — genuinely usable for testing CV generation, matching, and the Tier 2/3 flows, not just inert rows.
-
-| Persona (slug) | Full name | Career / `OccupationField` | City | Path | Tier | Documents | Tier 3 case |
+| Persona (slug) | Full name | Career / `OccupationField` | City | Path | Plan | Documents | Gold case |
 |---|---|---|---|---|---|---|---|
-| `ahmed-nursing` | Ahmed Mostafa Hassan | Nursing | Cairo | University | **Tier 2** | Passport + Education cert, both Approved | **Requested** |
-| `mariam-software` | Mariam Youssef Ibrahim | Software Development | Alexandria | University | **Tier 1** | Passport, Approved + 1 QA junk doc (Denied)¹ | — |
-| `omar-mechanical` | Omar Khaled El-Sayed | Mechanical Engineering | Giza | University | **Free** | 1 QA junk doc (Denied)¹ — no longer a clean baseline | — |
-| `nour-finance` | Nour Ahmed Fathy | Accounting & Finance | Mansoura | University | **Tier 2** | Passport **PendingReview**, Education cert Approved + 1 QA junk doc (Denied)¹ | — |
-| `youssef-hotel` | Youssef Tarek Aboul-Fotouh | Hotel Management | Hurghada | Ausbildung | **Tier 1** | Passport + Language cert, both Approved | — |
-| `salma-electrical` | Salma Reda Abdallah | Electrical Engineering | Cairo | University | **Tier 3** | Passport + Education cert, both Approved | **ActiveSearch** |
-| `karim-civil` | Karim Adel Mansour | Civil Engineering | Tanta | University | **Free** | Passport **Denied** (expired) | — |
-| `hana-cybersecurity` | Hana Sherif Zaki | Data & Cybersecurity | Alexandria | University | **Tier 1** | Passport **FlaggedRed** | — |
-| `mohamed-electrician` | Mohamed Ehab Gaber | Electrician | Zagazig | Ausbildung | **Tier 2** | Passport, Approved | — |
-| `dina-culinary` | Dina Walid Fahmy | Culinary Arts | Luxor | Ausbildung | **Tier 3** | Passport, Approved | **Secured** |
+| `ahmed-nursing` | Ahmed Mostafa Hassan | Nursing | Cairo | University | Silver | Passport + Education cert, both Approved | Requested |
+| `mariam-software` | Mariam Youssef Ibrahim | Software Development | Alexandria | University | Bronze | Passport, Approved | — |
+| `omar-mechanical` | Omar Khaled El-Sayed | Mechanical Engineering | Giza | University | Free, in the trial | none | — |
+| `nour-finance` | Nour Ahmed Fathy | Accounting & Finance | Mansoura | University | Silver | Passport **PendingReview**, Education cert Approved | — |
+| `youssef-hotel` | Youssef Tarek Aboul-Fotouh | Hotel Management | Hurghada | Ausbildung | Bronze | Passport + Language cert (German B1), both Approved | — |
+| `salma-electrical` | Salma Reda Abdallah | Electrical Engineering | Cairo | University | Silver | Passport + Education cert, both Approved | ConsultationScheduled |
+| `karim-civil` | Karim Adel Mansour | Civil Engineering | Tanta | University | Free, trial ended | Passport **Denied** (expired) | — |
+| `hana-cybersecurity` | Hana Sherif Zaki | Data & Cybersecurity | Alexandria | University | Bronze | Passport **FlaggedRed** (`FraudFlagged`) | — |
+| `mohamed-electrician` | Mohamed Ehab Gaber | Electrician | Zagazig | Ausbildung | Silver | Passport, Approved | — |
+| `dina-culinary` | Dina Walid Fahmy | Culinary Arts | Luxor | Ausbildung | Silver | Passport, Approved | ConsultationScheduled |
 
-Spread: 2 Free / 3 Tier 1 / 3 Tier 2 / 2 Tier 3, deliberately covering every `Tier3CaseStatus` stage currently reachable (`Requested`, `ActiveSearch`, `Secured`) across the two Tier 3 personas plus Ahmed's in-flight Tier 2→3 case. Hana's `FlaggedRed` document correctly set her real `FraudFlagged = true` — confirmed live, not assumed.
+**Differences from the 2026-10-20 set:** Gold can't be paid in the MVP ("Request a call" only), so Salma and Dina are Silver payers with a Gold case at `ConsultationScheduled` instead of paid Gold at `ActiveSearch`/`Secured`. The old QA junk documents aren't recreated.
 
-¹ **Permanent, not cleanable — added live 2026-11-26 during a full-app QA pass** (`CLAUDE.md`'s "Known issues from full-app QA pass"). Two of five parallel QA agents mutated these three standing personas directly with a real test document upload instead of using disposable accounts — each has since been marked `Denied` with an explanatory review note so it doesn't sit in the "Needs review" queue misleadingly, but the row itself is permanent (this app has no document-delete capability by design, see `docs/engineering/architecture/README.md`). Real, small paid Claude vision costs were incurred (~$0.03–0.15 each). Separately, `ahmed-nursing` now also has one permanent stray "QA test message" in his real conversation thread, left by a different QA agent (no message-delete endpoint exists either) — not reflected in the table above since it isn't a document, but worth knowing if his message history is ever reviewed.
-
-**How this was built**: a temporary, admin-key-gated endpoint (`TestSeedEndpoints.cs`) wrote `Purchase` and `UserDocument` rows directly — no real Stripe charge, no real paid Claude vision call — then the actual review decisions (Approve/Deny/FlagRed) and Tier 3 status changes were routed through the real admin endpoints, so the genuine promotion logic (`Verified*` field writes, fraud-flagging) ran exactly as it would for a real case. **The temporary endpoint was removed immediately after use** — `git status` confirms zero trace left in the codebase; leaving a "grant free Tier 3 / fabricate verified documents" capability sitting in the app would be a real risk once this ships, especially with `Admin:Key` still the literal `"123"` (see `CLAUDE.md`'s Pre-deployment blockers).
-
-**A real bug found and fixed during this exact seeding pass**: the first attempt serialized the fake AI-extraction JSON with camelCase keys; the real pipeline (`DocumentsEndpoints.cs`) serializes with PascalCase (`JsonSerializer.Serialize(new { result.DocumentTypeDetected, ... })`, an anonymous object, no case conversion), and `ApplyVerifiedDataFromDocument`'s deserializer is case-sensitive with no options passed — so every `Verified*` field except the name (a separate DB column, not from this JSON) silently failed to promote. Caught by actually checking Salma's `Verified*` fields after seeding rather than trusting the 200 OK responses; fixed the casing, re-ran the batch clean. Documented here so the exact failure mode doesn't need rediscovering if this pattern gets reused.
+**The old set on Azure (history):** the original personas were seeded 2026-10-20 into the real Azure database on the founder's own Gmail `+tag` addresses, through a temporary admin endpoint that was removed right after. They're still there with some QA leftovers (Denied junk documents on Mariam, Omar and Nour; one "QA test message" on Ahmed). Don't use them for new checks; use the local seed above. The casing bug found during that pass (fake extraction JSON in camelCase, so `Verified*` fields didn't promote) is why the new seed goes through the real upload pipeline instead of writing rows.
 
 ---
 
@@ -100,7 +97,7 @@ The remaining 14 files (Mariam's mislabeled upload, Nour's blurry passport, Yous
 
 ## 3. General testing conventions (pointer, not duplicated)
 
-The throwaway-script convention (`frontend/verify/`, gitignored, deleted after each use), the `novira-verify` skill's "verify for real" checklist, and the isolated-instance pattern (`:5090`/`:3001` sharing the real database, never touching the founder's own `:5080`/`:3000`) are already fully documented in `CLAUDE.md`'s "Browser verification" section and `.claude/skills/novira-verify/` — not restated here to avoid two copies drifting apart. This file is specifically about *persistent* test data/fixtures (the 10 personas, the document-fixture folder), which is a different thing from the *throwaway* scripts that convention covers.
+The throwaway-script convention (`frontend/verify/`, gitignored, deleted after each use), the `novira-verify` skill's "verify for real" checklist, and the isolated-instance pattern (:5081/:3001 on the local test database, never touching the founder's own :5080/:3000) are documented in `.claude/skills/novira-verify/` — not restated here to avoid two copies drifting apart. This file is specifically about *persistent* test data/fixtures (the persona seed, the document-fixture folder), which is a different thing from the *throwaway* scripts that convention covers.
 
 ## 4. Local test database (built 2026-12-09, MVP plan §1.5 item 1)
 
@@ -112,7 +109,8 @@ A separate PostgreSQL database for tests and verification, so they stop writing 
 - **Safety check:** both commands set `NOVIRA_TEST_DB=1`. The backend then reads `ConnectionStrings:TestDatabase` and refuses to start unless its host is `localhost`/`127.0.0.1`/`::1` (`backend/Data/DatabaseConnection.cs`, tests in `DatabaseConnectionTests.cs`). Without the variable nothing changes.
 - **Reset it:** `DROP DATABASE novira_test` as `postgres`, run the create script again, then migrate.
 - **CI:** the backend job starts a Postgres 17 service and applies every migration to it before the tests, so a migration that can't build the schema from scratch fails the push.
-- **Starts empty:** no listings, no personas. Seeding the 10 personas into it is §1.5 item 7; never copy real data from Azure.
+- **Test data:** starts empty; `scripts/test-backend.sh seed` adds the 10 personas and 20 listings (§1). Never copy real data from Azure.
+- **Sign-in rate limit:** the backend allows 20 sign-in requests per minute per address by default; `RateLimits:AuthPerMinute` raises it for the seed and the browser tests (both set 1000), since all their traffic comes from one machine.
 - **Stand-ins for the outside services (built 2026-12-10, testing track Stage 1):** `scripts/test-backend.sh` runs with `Testing:FakeExternalServices=true`, so email, Blob storage, Stripe and the three AI features (document check, CV/summary, interview feedback) are replaced by in-memory stand-ins in `backend/Services/Fakes/`: no mail sent, nothing uploaded to Azure, no paid call. AI results start with "[test]".
   - The setting only works in Development with `NOVIRA_TEST_DB=1`; anywhere else the backend refuses to start (`TestingMode.cs`, tests in `TestingModeTests.cs`). It replaces the G15-only `InterviewPractice:FakeAi`.
   - Dev-only routes that exist only with the stand-ins on (`Endpoints/FakeServicesEndpoints.cs`): `GET /dev/fake-email?to=` (mail "sent" to an address), `POST /dev/fake-stripe/sessions|payment-links|invoices` (register a Stripe object, snake_case JSON as Stripe returns it), both behind `X-Admin-Key`; `GET /dev/fake-storage/{blob}` serves stored files (what the document links point to).
