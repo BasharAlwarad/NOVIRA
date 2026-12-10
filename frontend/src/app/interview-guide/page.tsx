@@ -126,6 +126,13 @@ export default function InterviewGuidePage() {
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-sm leading-6 text-slate-700" data-testid="guide-practice-link">
+            With Silver you can{' '}
+            <Link href="/interview-practice" className="font-semibold text-emerald-700 underline underline-offset-2">
+              practise these questions
+            </Link>{' '}
+            and get feedback on your German answers.
+          </p>
           <p className="mt-4 text-sm leading-6 text-slate-700">
             Near the end you will usually be asked whether you have questions. Prepare a few about the training and the
             company.

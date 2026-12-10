@@ -1316,6 +1316,10 @@ function MatchesPageContent() {
               : your steps worked back from your start month, and what it costs. Invited to an interview? Read the{' '}
               <Link href="/interview-guide" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-guide-link">
                 interview guide
+              </Link>{' '}
+              or{' '}
+              <Link href="/interview-practice" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-practice-link">
+                practise in German
               </Link>
               .
             </p>

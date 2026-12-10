@@ -25,6 +25,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<SentReminder> SentReminders => Set<SentReminder>();
     public DbSet<FundingReminder> FundingReminders => Set<FundingReminder>();
     public DbSet<FamilyShare> FamilyShares => Set<FamilyShare>();
+    public DbSet<InterviewPracticeUsage> InterviewPracticeUsages => Set<InterviewPracticeUsage>();
     // Billing records kept after account deletion (Models/BillingArchive.cs).
     // No FK to User on purpose.
     public DbSet<ArchivedPurchase> ArchivedPurchases => Set<ArchivedPurchase>();
@@ -87,6 +88,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             entity.HasIndex(r => new { r.UserId, r.Kind, r.DueAt }).IsUnique();
             entity.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // G15: counted per user over the last 24 hours on every practice answer.
+        modelBuilder.Entity<InterviewPracticeUsage>(entity =>
+        {
+            entity.HasIndex(u => new { u.UserId, u.CreatedAt });
+            entity.Property(u => u.QuestionId).HasMaxLength(40);
+            entity.Property(u => u.EstimatedCostUsd).HasPrecision(10, 6);
+            entity.HasOne<User>().WithMany().HasForeignKey(u => u.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // G14: looked up by token hash on every family-page view.

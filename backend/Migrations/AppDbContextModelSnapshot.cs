@@ -396,6 +396,40 @@ namespace Novira.Backend.Migrations
                     b.ToTable("IntakeProfiles");
                 });
 
+            modelBuilder.Entity("Novira.Backend.Models.InterviewPracticeUsage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("EstimatedCostUsd")
+                        .HasPrecision(10, 6)
+                        .HasColumnType("numeric(10,6)");
+
+                    b.Property<long>("InputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("OutputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("QuestionId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("InterviewPracticeUsages");
+                });
+
             modelBuilder.Entity("Novira.Backend.Models.MagicLinkToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1177,6 +1211,15 @@ namespace Novira.Backend.Migrations
                 });
 
             modelBuilder.Entity("Novira.Backend.Models.IntakeProfile", b =>
+                {
+                    b.HasOne("Novira.Backend.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Novira.Backend.Models.InterviewPracticeUsage", b =>
                 {
                     b.HasOne("Novira.Backend.Models.User", null)
                         .WithMany()

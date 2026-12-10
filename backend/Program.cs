@@ -51,6 +51,11 @@ builder.Services.AddHttpClient<BundesagenturJobsucheClient>(client =>
 builder.Services.AddScoped<UniversityResearchService>();
 builder.Services.AddScoped<CvGenerationService>();
 builder.Services.AddScoped<ProfileSummaryGenerationService>();
+// G15: the stand-in makes no paid call and is only possible in Development.
+if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("InterviewPractice:FakeAi"))
+    builder.Services.AddScoped<IInterviewFeedbackGenerator, FakeInterviewFeedbackGenerator>();
+else
+    builder.Services.AddScoped<IInterviewFeedbackGenerator, AnthropicInterviewFeedbackGenerator>();
 builder.Services.AddScoped<OpportunitySyncService>();
 builder.Services.AddSingleton<ApprovedOpportunityCache>();
 
@@ -180,6 +185,7 @@ app.MapMatchAnalyticsAdminEndpoints();
 app.MapOpportunityCountsEndpoints();
 app.MapFundingEndpoints();
 app.MapFamilyShareEndpoints();
+app.MapInterviewPracticeEndpoints();
 app.MapAuthEndpoints();
 app.MapDocumentsEndpoints();
 app.MapDocumentsAdminEndpoints();
