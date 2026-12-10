@@ -22,6 +22,7 @@ Every project document, by area, with when to read it. Read on demand; nothing h
 | [MVP-Launch-Plan.md](product/MVP-Launch-Plan.md) | Picking the next piece of work. The approved plan (2026-12-07): Part 1 MVP, Part 2 Production, founder tasks |
 | [Plan.md](product/Plan.md) | Business and product reasoning: the funnel, why a rules engine and not an LLM, English-first, roadmap, risks |
 | [Monetization-Strategy.md](product/Monetization-Strategy.md) | Prices, tiers, trial, carry-up credits (§4 is the source of truth for pricing) |
+| [Running-Costs.xlsx](product/Running-Costs.xlsx) | Running costs and break-even sheet (edit the blue cells on Inputs): fixed costs, cost per paying user, users needed, payback of one-off costs |
 | [App-Review.md](product/App-Review.md) | The whole-app best-practices review (2026-12-06) and its phases |
 
 ## Research — `research/`
@@ -37,6 +38,7 @@ Every project document, by area, with when to read it. Read on demand; nothing h
 | [My-Plan-Study.md](research/My-Plan-Study.md) | G12 plan and costs: Cairo embassy visa rules (B1, €1,048 pay threshold, €11,904 blocked account, timings), document legalisation, uni-assist/ZAB/recognition fees, which prices stay user-entered |
 | [Funding-Finder-Study.md](research/Funding-Finder-Study.md) | G16 funding finder: ~28 scholarships and programmes open to Egyptians (DAAD, foundations, Deutschlandstipendium, Erasmus Mundus, university grants, THAMM Plus, BAMF courses), "from Egypt" vs "after arrival", what's left out and why |
 | [Interview-Guide-Study.md](research/Interview-Guide-Study.md) | D-C interview guide: Ausbildung interview phases and typical questions (BA, IHK), university interviews are the exception (DAAD, Studienkolleg tests), video interviews from abroad, questions employers may not ask and Arabic advice (ADS), money and travel costs |
+| [Running-Costs-Study.md](research/Running-Costs-Study.md) | P7 running costs and break-even: EU hosting (Azure, Vercel, Hetzner), Stripe fees for Egyptian cards, small tools, German registration/IHK, § 19 and Egyptian VAT, AI cost per user, users needed to cover the costs |
 | [reports/](research/reports/) | Longer research reports: Egypt–Germany agency pricing, Egyptian pricing psychology, the employer-funded Ausbildung model |
 | [notes/](research/notes/) | Raw research notes behind those reports (sources per sub-question) |
 

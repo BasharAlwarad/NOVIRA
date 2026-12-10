@@ -22,6 +22,8 @@ The one caution: don't let this become a multi-week strategy exercise instead of
 
 ## 1. NOVIRA's actual cost drivers today (the "deep look")
 
+> **Newer figures (2026-12-10):** `docs/research/Running-Costs-Study.md` and the sheet `docs/product/Running-Costs.xlsx` replace the estimates below for EU hosting, Stripe fees and break-even. Note: Vercel Hobby (assumed below) is non-commercial only.
+
 Reasoned from the real architecture (`CLAUDE.md`), not guessed. Where a dollar figure isn't something I have direct visibility into (I can't see your Azure/Anthropic billing dashboards), it's marked as an estimate with the reasoning shown — check the real numbers there before trusting these.
 
 | Driver | What it is | Cost shape |
