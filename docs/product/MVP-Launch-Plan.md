@@ -116,25 +116,25 @@ AI calls in tests are always stubbed (no paid calls in CI). One manual paid chec
 
 ## 1.6 SEO
 
-**Today:**
-- per-page titles, `robots.txt`, a 6-page sitemap, a share image;
+**Today** (checked 2026-12-12 in a production build):
+- per-page titles and descriptions, `robots.txt`, an 11-page sitemap, a share image;
 - private pages marked `noindex`;
-- the homepage is server-rendered.
+- every public page has its full text in the server HTML (140–1,100 words each, one H1);
+- a canonical URL on every public page (2026-12-12).
 
 Gaps:
 - No real content for people searching ("Ausbildung in Germany for Egyptians", "nursing Ausbildung requirements").
 - No structured data.
-- `/plans/tier-2` and other public pages render on the client.
 - No Arabic pages for Arabic searches.
 
 | Order | Item | Days | Notes |
 |---|---|---|---|
-| 1 | **Keyword research** (English + Egyptian Arabic) for the target searches | 0.5 | Decides which pages to write |
-| 2 | **Server-render every public page** (plans pages, signin shell, guides) so the content is in the HTML | 0.5 | |
+| 1 | **Keyword research** (English + Egyptian Arabic) for the target searches. **Done 2026-12-12** (`docs/research/SEO-Keyword-Study.md`): guide-page order, target phrases, nursing as the first field page. **Open:** founder runs the Google Trends check (study §4), since no volumes could be measured | 0.5 | Decides which pages to write |
+| 2 | **Server-render every public page** (plans pages, signin shell, guides) so the content is in the HTML. **Done (found 2026-12-12)**: the production build already puts each public page's text, title, description and H1 in the HTML; `/` and `/funding` render per request, the rest are static | 0.5 | |
 | 3 | **Guide pages**: "Ausbildung in Germany for Egyptians", "Studying in Germany from Egypt", "German level you need", "Recognition of Egyptian qualifications", "How to spot a fake Germany job offer" | 2 | Reuses §1.4 items 7–11; informational only (legal check) |
 | 4 | **Field pages**: one public page per popular field ("Nursing Ausbildung in Germany") built on the **Career outlook** (§1.4 item 3): requirements, pay, demand, outlook and the live number of real matching listings | 0.5 (on top of §1.4 item 3) | Counts only, like the public counts endpoint |
 | 5 | **Structured data**: Organization, FAQPage (plans FAQ, guides), BreadcrumbList | 0.3 | No JobPosting markup: the listings belong to the Bundesagentur |
-| 6 | **Sitemap includes every guide and field page; canonical URLs; internal links** from the homepage, result page and footer | 0.3 | |
+| 6 | **Sitemap includes every guide and field page; canonical URLs; internal links** from the homepage, result page and footer. Canonical URLs **done 2026-12-12** (`alternates.canonical` per public page, never in the root layout, which every route would inherit) | 0.3 | |
 | 7 | **Page speed**: Core Web Vitals check (Lighthouse) on phone, fix the worst issues (images, map script loaded only when needed) | 0.5 | |
 | 8 | **hreflang** English/Arabic once §1.7 exists | 0.2 | |
 

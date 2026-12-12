@@ -6,6 +6,7 @@ import { SiteNav } from '@/components/site-nav';
 import { CONTACT_EMAIL, FOUNDER_BIO, FOUNDER_NAME, FOUNDER_PHOTO, hasFounderText } from '@/lib/about';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/about' },
   title: 'About NOVIRA',
   // Only promises "who is behind NOVIRA" once that section is filled in.
   description: `${hasFounderText() ? 'Who is behind NOVIRA, w' : 'W'}here its Ausbildung and university listings come from, and what NOVIRA does and doesn’t do for people from Egypt on their way to Germany.`,

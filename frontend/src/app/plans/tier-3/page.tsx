@@ -9,6 +9,7 @@ import { TierBadge } from '@/components/tier-badge';
 import { GOLD_PAYMENTS_ENABLED, TIER3_FULL_MONTHLY_EUR, TIER3_UNIVERSITY_SUCCESS_FEE_EUR } from '@/lib/tier-pricing';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/plans/tier-3' },
   title: 'Gold — full application help',
   description:
     "Gold: full help with completing and submitting your applications, under a signed agreement, with ongoing case support.",

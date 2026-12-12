@@ -14,6 +14,7 @@ import {
 } from '@/lib/interview-guide';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/interview-guide' },
   title: 'Interview guide for an Ausbildung or university in Germany',
   description:
     'How an Ausbildung interview in Germany works, the questions companies typically ask (in German and English), video interviews from Egypt, university entrance tests, and the questions an employer may not ask.',

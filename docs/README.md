@@ -39,6 +39,7 @@ Every project document, by area, with when to read it. Read on demand; nothing h
 | [Funding-Finder-Study.md](research/Funding-Finder-Study.md) | G16 funding finder: ~28 scholarships and programmes open to Egyptians (DAAD, foundations, Deutschlandstipendium, Erasmus Mundus, university grants, THAMM Plus, BAMF courses), "from Egypt" vs "after arrival", what's left out and why |
 | [Interview-Guide-Study.md](research/Interview-Guide-Study.md) | D-C interview guide: Ausbildung interview phases and typical questions (BA, IHK), university interviews are the exception (DAAD, Studienkolleg tests), video interviews from abroad, questions employers may not ask and Arabic advice (ADS), money and travel costs |
 | [Running-Costs-Study.md](research/Running-Costs-Study.md) | P7 running costs and break-even: EU hosting (Azure, Vercel, Hetzner), Stripe fees for Egyptian cards, small tools, German registration/IHK, § 19 and Egyptian VAT, AI cost per user, users needed to cover the costs |
+| [SEO-Keyword-Study.md](research/SEO-Keyword-Study.md) | §1.6 SEO: which guide and field pages to write first, target searches in English and Egyptian Arabic, who ranks today (no measured volumes; Trends check pending) |
 | [reports/](research/reports/) | Longer research reports: Egypt–Germany agency pricing, Egyptian pricing psychology, the employer-funded Ausbildung model |
 | [notes/](research/notes/) | Raw research notes behind those reports (sources per sub-question) |
 

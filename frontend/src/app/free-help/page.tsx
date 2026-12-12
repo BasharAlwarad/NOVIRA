@@ -14,6 +14,7 @@ import {
 import { RECOGNITION_HELP } from '@/lib/recognition';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/free-help' },
   title: 'Official help and scam warning signs',
   description:
     'Fees German law says you should not pay, official warning signs of visa and job scams, and official places to ask for help on your way to Germany.',

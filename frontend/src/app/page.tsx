@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Hero } from '@/components/hero';
@@ -20,6 +21,12 @@ import {
   TIER2_PRICE_EUR,
   TIER3_FULL_MONTHLY_EUR,
 } from '@/lib/tier-pricing';
+
+// The root layout's title and description apply; only the canonical URL is
+// set here, per page, so it isn't inherited by every other route.
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 // Added 2026-11-01 — the founder noticed the homepage was thin right after
 // the cards, straight into the footer. Describes the real flow step by

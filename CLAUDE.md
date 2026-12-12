@@ -72,7 +72,7 @@ Helps people from the Middle East/North Africa (Egypt first) find a pathway to G
 
 ## Current phase
 
-**Now:** `docs/product/MVP-Launch-Plan.md` Part 1 (approved 2026-12-07). First, the process setup from `docs/process/Working-Process-Review.md` §5 (this file was step 1); then G1 listings and the test database.
+**Now:** `docs/product/MVP-Launch-Plan.md` Part 1 (approved 2026-12-07). §1.4 product build and §1.5 testing are built, except D-B (waits for the legal check). G1 waits on the founder's review of the Pending listings, then a check of the 4 personas' matches. Current: §1.6 SEO (keyword study, then guide and field pages).
 
 **Still deferred** (don't build unless asked): opening document upload to real users (waits for the legal review of consent wording); paid Gold at launch (MVP has "Request a call" only); company formation and lawyer work (founder, parallel).
 

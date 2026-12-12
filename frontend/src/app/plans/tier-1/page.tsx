@@ -9,6 +9,7 @@ import { CardDeclinedNote, EgpAmount, EgpNote } from '@/components/payment-help'
 import { TIER1_PRICE_EUR, getTier1PaymentLink, isTier1PurchaseEnabled } from '@/lib/tier-pricing';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/plans/tier-1' },
   title: 'Bronze — every match, checked against your profile',
   description:
     `Bronze, €${TIER1_PRICE_EUR}/month: every Ausbildung and university match for your profile, each checked against the programme's stated requirements and reviewed by a person.`,

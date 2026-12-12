@@ -8,6 +8,7 @@ import type { FundingListResponse } from '@/lib/contracts/funding';
 const API_BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:5080';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/funding' },
   title: 'Scholarships and funding for Egyptians in Germany',
   description:
     'Scholarships and free public programmes people from Egypt can use for a degree, a doctorate or an Ausbildung in Germany: amounts, who applies, whether you can apply from Egypt, and deadlines, with official links.',

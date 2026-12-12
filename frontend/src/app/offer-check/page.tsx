@@ -4,6 +4,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/offer-check' },
   title: 'Is this offer real? Check for warning signs',
   description:
     'Answer a few questions about a job, Ausbildung or agency offer to see which official scam warning signs it shows. Nothing you type leaves your device.',

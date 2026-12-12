@@ -5,6 +5,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/assessment' },
   title: 'Free Assessment',
   description:
     'Answer a few questions about your background and goals to see how your profile fits studying, training, or working in Germany.',
