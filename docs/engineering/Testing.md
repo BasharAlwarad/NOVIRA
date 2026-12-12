@@ -150,6 +150,6 @@ Playwright in `frontend/e2e/` (config `frontend/playwright.config.ts`), on a pho
 ## 8. Dependency security (checked 2026-12-11)
 
 - **Fixed:** Next.js 16.2.9 → 16.5.1 (25 advisories, incl. remote code execution in image optimization), `eslint-config-next` with it, `npm audit fix` for `ws`, `nanoid`, `source-map-js`, `baseline-browser-mapping`; backend `System.Text.Json` pinned to 10.0.16 (two denial-of-service advisories in the 10.0.6 that Anthropic/Azure.Storage pull in). After: `npm audit --omit=dev` 0, `dotnet list package --vulnerable --include-transitive` none; build, lint, type check, 273 backend + 112 frontend tests and 42 browser runs pass.
-- **Open (test tooling only, never shipped):** Vitest 3 has 3 advisories (`vitest`, `@vitest/mocker`, `tinypool`); the fix is Vitest 5, a major upgrade (jest-dom 8 would then also fit). Do it as its own change.
+- **Fixed 2026-12-12 (test tooling only, never shipped):** Vitest 3 → 5.1.2 cleared its 3 advisories (`vitest`, `@vitest/mocker`, `tinypool`). Vitest 5 needs `@types/node` 22+, so that moved from 20 to `^22` (CI runs Node 22). No config change was needed. Full `npm audit` (dev included): 0. jest-dom 8 would now fit, but isn't added: the plain assertions work.
 - **Note:** Next 16.5 moved its bundled docs from `docs/01-app/02-guides/…` to `docs/app/guides/…`.
 - **How to check:** `npm audit --omit=dev` in `frontend/`, `dotnet list package --vulnerable --include-transitive` in `backend/`. Dependabot also runs weekly.
