@@ -88,6 +88,14 @@ export const GERMAN_LESSONS_TO_B1 = 600;
 export const AUSBILDUNG_SEARCH_FUNDS_PER_MONTH_EUR = 1091;
 export const AUSBILDUNG_SEARCH_MONTHS = 6;
 export const AUSBILDUNG_SEARCH_AGE_BELOW = 35;
+// Study: visa to look for a study place (Cairo study page), and DAAD's cost figures.
+export const STUDY_SEARCH_FUNDS_PER_MONTH_EUR = 1091;
+export const SEMESTER_CONTRIBUTION_MIN_EUR = 70;
+export const SEMESTER_CONTRIBUTION_MAX_EUR = 430;
+export const STUDENT_LIVING_COSTS_MIN_EUR = 900;
+export const STUDENT_LIVING_COSTS_MAX_EUR = 1200;
+// Public universities are tuition-free except in Baden-Württemberg (non-EU students) and possibly Bavaria (DAAD).
+export const BW_NON_EU_TUITION_PER_SEMESTER_EUR = 1500;
 
 // ---- Months -------------------------------------------------------------
 
@@ -441,7 +449,13 @@ export function fixedCosts(path: PlanPath, counts: CostCounts): FixedCost[] {
         max: uniAssist,
         source: SOURCES.uniAssistFees,
       },
-      { id: 'semester', label: 'First semester contribution', min: 70, max: 430, source: SOURCES.daadCosts },
+      {
+        id: 'semester',
+        label: 'First semester contribution',
+        min: SEMESTER_CONTRIBUTION_MIN_EUR,
+        max: SEMESTER_CONTRIBUTION_MAX_EUR,
+        source: SOURCES.daadCosts,
+      },
     );
   }
   return lines;

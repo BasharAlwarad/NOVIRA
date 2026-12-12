@@ -18,4 +18,9 @@ export const GUIDES: GuideLink[] = [
     title: 'The German level you need',
     summary: 'Who asks for which level (visa, company, university, nursing licence), accepted certificates, and where to learn and test in Egypt.',
   },
+  {
+    path: '/guides/study-from-egypt',
+    title: 'Studying in Germany from Egypt',
+    summary: 'The Thanaweya Amma and the Studienkolleg, applying through uni-assist, tuition and living costs, the blocked account and the student visa.',
+  },
 ];

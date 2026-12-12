@@ -261,3 +261,16 @@ Placement fixed during verification: the first version sat inside the Free "has 
 **Verified 2026-12-12** with a production build on :3001: canonical, one H1, sitemap, two guides on the home page and in the footer; at 375 and 1280 px no sideways scroll, 7 rows (screenshots checked); guide 1 shows the Thanaweya Amma line, the search-visa paragraph and the link. Frontend tests 122, Playwright 46/46, lint and type check clean.
 
 **Legal check:** passed: each level is a published requirement attributed to who sets it; no statement about a reader's own level or outcome; no data collected.
+
+## SEO guide 3 — "Studying in Germany from Egypt" (2026-12-12)
+
+**Why:** §1.6 item 3, guide 3 (`docs/research/SEO-Keyword-Study.md` §1: official pages rank but are PDFs or generic; blocked-account amounts conflict across agency pages).
+
+**What it does:**
+- **Page** `/guides/study-from-egypt` on the shared guide template: university access (Thanaweya Amma usually no direct access, Studienkolleg Ägypten with B1, "decided by uni-assist or the university"), language per programme (links guide 2), applying (deadlines per programme, given as no dates; uni-assist 4–6 weeks and €75/€30; document legalisation), costs (tuition-free except Baden-Württemberg €1,500 a semester for non-EU students and possibly Bavaria; semester contribution €70–430; DAAD living costs €900–1,200 a month; the embassy's €992 a month = €11,904 for one year, and the ways to show it), visa and arrival (incl. the study-place search visa at €1,091 a month), a link to the funding finder, and the assessment box. In `GUIDES`; guide 2 links it.
+- **Constants:** the study cost figures are now named in `my-plan.ts` (`SEMESTER_CONTRIBUTION_*`, `STUDENT_LIVING_COSTS_*`, `BW_NON_EU_TUITION_PER_SEMESTER_EUR`, `STUDY_SEARCH_FUNDS_PER_MONTH_EUR`); `/my-plan`'s cost line and DAAD sentence read them (same values, no wording change).
+- **Tests:** the page in `e2e/public-pages.spec.ts`; the existing `my-plan.test.ts` still pins the semester-contribution range.
+
+**Verified 2026-12-12** with a production build on :3001: canonical, one H1, €11,904 / €900 / €1,500 in the server HTML, sitemap, three guides on the home page; at 375 and 1280 px no sideways scroll, all six sections (screenshot checked); `/my-plan` loads. Frontend tests 122, Playwright 48/48, lint and type check clean.
+
+**Legal check:** passed: published amounts and rules only, attributed to the embassy, DAAD and uni-assist; university access is left to uni-assist or the university; no data collected. Not used: the "15 July / 15 January" deadlines `/my-plan` mentions (only a search snippet backs them; the guide says each programme sets its own).

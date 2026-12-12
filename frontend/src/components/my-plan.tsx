@@ -18,6 +18,8 @@ import {
   SOURCES,
   STUDENT_FUNDS_PER_MONTH_EUR,
   STUDENT_FUNDS_PER_YEAR_EUR,
+  STUDENT_LIVING_COSTS_MAX_EUR,
+  STUDENT_LIVING_COSTS_MIN_EUR,
   buildPlan,
   defaultStartMonth,
   enteredCosts,
@@ -538,7 +540,8 @@ function PlanBody({ initial }: { initial: Loaded }) {
           )}
           {path === 'university' && (
             <p className="mt-2">
-              DAAD puts students&apos; living costs at about €900–1,200 a month. <SourceLink source={SOURCES.daadCosts} />
+              DAAD puts students&apos; living costs at about €{STUDENT_LIVING_COSTS_MIN_EUR}–
+              {STUDENT_LIVING_COSTS_MAX_EUR.toLocaleString('en')} a month. <SourceLink source={SOURCES.daadCosts} />
             </p>
           )}
           <p className="mt-2">

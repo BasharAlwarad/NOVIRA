@@ -146,6 +146,12 @@ export default function GermanLevelGuidePage() {
           </Link>{' '}
           · the steps, documents and money the embassy asks for.
         </p>
+        <p className="mt-1">
+          <Link href="/guides/study-from-egypt" className={link}>
+            Studying in Germany from Egypt
+          </Link>{' '}
+          · Studienkolleg, uni-assist, costs and the student visa.
+        </p>
       </section>
     </GuideShell>
   );
