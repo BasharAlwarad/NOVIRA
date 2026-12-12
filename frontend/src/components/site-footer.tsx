@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CONTACT_EMAIL } from '@/lib/about';
+import { GUIDES } from '@/lib/guides';
 
 // Rewritten 2026-12-06 (docs/product/App-Review.md B1): the old copy said NOVIRA helps
 // "people in Germany" (the users are in Egypt and the Middle East), promised
@@ -80,6 +81,13 @@ export function SiteFooter() {
                 Interview guide
               </Link>
             </li>
+            {GUIDES.map((g) => (
+              <li key={g.path}>
+                <Link href={g.path} className="hover:text-emerald-700 hover:underline">
+                  {g.title}
+                </Link>
+              </li>
+            ))}
             <li>
               <Link href="/about" className="hover:text-emerald-700 hover:underline">
                 About NOVIRA

@@ -13,6 +13,7 @@ const PAGES: { path: string; heading: RegExp }[] = [
   { path: '/funding', heading: /./ },
   { path: '/interview-guide', heading: /./ },
   { path: '/signin', heading: /./ },
+  { path: '/guides/ausbildung-from-egypt', heading: /Ausbildung in Germany from Egypt/ },
 ];
 
 for (const { path, heading } of PAGES) {

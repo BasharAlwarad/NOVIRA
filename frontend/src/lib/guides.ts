@@ -1,0 +1,16 @@
+// The public guide pages (MVP plan §1.6 item 3, order and target searches
+// from docs/research/SEO-Keyword-Study.md). One list for the home page,
+// the footer and the sitemap, so a new guide only needs adding here.
+export interface GuideLink {
+  path: string;
+  title: string;
+  summary: string;
+}
+
+export const GUIDES: GuideLink[] = [
+  {
+    path: '/guides/ausbildung-from-egypt',
+    title: 'Ausbildung in Germany from Egypt',
+    summary: 'The steps, the German level, the documents, the money the embassy asks for, and training pay by field.',
+  },
+];

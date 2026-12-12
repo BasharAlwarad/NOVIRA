@@ -13,6 +13,7 @@ import {
   GOLD_BULLETS,
   FREE_BULLETS,
 } from '@/components/tier-card';
+import { GUIDES } from '@/lib/guides';
 import { SESSION_COOKIE_NAME } from '@/lib/session-cookie';
 import {
   GOLD_ON_REQUEST_LABEL,
@@ -178,6 +179,20 @@ export default async function Home() {
                 More about NOVIRA
               </Link>
             </p>
+          </section>
+
+          <section className="mx-auto mt-12 w-full max-w-3xl" data-testid="home-guides">
+            <h2 className="text-xl font-semibold text-slate-950">Guides</h2>
+            <ul className="mt-3 space-y-3">
+              {GUIDES.map((g) => (
+                <li key={g.path} className="rounded-3xl border border-slate-200 bg-white p-5">
+                  <Link href={g.path} className="font-semibold text-emerald-700 underline underline-offset-2">
+                    {g.title}
+                  </Link>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">{g.summary}</p>
+                </li>
+              ))}
+            </ul>
           </section>
 
           <div className="mx-auto mt-12 w-full max-w-3xl space-y-10">
