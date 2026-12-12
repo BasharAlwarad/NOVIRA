@@ -96,6 +96,8 @@ export const STUDENT_LIVING_COSTS_MIN_EUR = 900;
 export const STUDENT_LIVING_COSTS_MAX_EUR = 1200;
 // Public universities are tuition-free except in Baden-Württemberg (non-EU students) and possibly Bavaria (DAAD).
 export const BW_NON_EU_TUITION_PER_SEMESTER_EUR = 1500;
+// ZAB statement of comparability for a foreign university degree (Anerkennung in Deutschland).
+export const ZAB_EVALUATION_EUR = 208;
 
 // ---- Months -------------------------------------------------------------
 
@@ -321,7 +323,8 @@ export function buildPlan(input: PlanInput): PlanStep[] {
 
   // University. Deadlines vary by university; uni-assist needs 4–6 weeks,
   // so we place the submission 2 months before a typical deadline
-  // (15 July for October, 15 January for April) and say "check each programme".
+  // (15 July for October, 15 January for April; only a search snippet backs
+  // these, so the user-facing text says each programme sets its own).
   // October start -> July deadline, April start -> January deadline.
   const deadline = addMonths(start, -3);
   const submitBy = addMonths(deadline, -2);
@@ -353,7 +356,7 @@ export function buildPlan(input: PlanInput): PlanStep[] {
       doneBy: deadline,
       summary: `Deadlines vary by university. uni-assist takes 4 to 6 weeks to check an application, so submit well before the deadline.`,
       detail: [
-        'Many universities have their deadline about 15 July for the October start and 15 January for the April start, but each programme sets its own. Check it on the programme page.',
+        'Each programme sets its own deadline. Check it on the programme page. The month shown here is a planning estimate worked back from your start month, not a deadline.',
         'uni-assist usually needs 4 to 6 weeks (4 to 5 for Africa and the Middle East).',
         `uni-assist charges €${UNI_ASSIST_FIRST_EUR} for the first programme in a semester and €${UNI_ASSIST_FURTHER_EUR} for each further one. Some universities pay this for you.`,
       ],

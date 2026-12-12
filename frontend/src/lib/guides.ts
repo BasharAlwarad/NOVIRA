@@ -23,4 +23,9 @@ export const GUIDES: GuideLink[] = [
     title: 'Studying in Germany from Egypt',
     summary: 'The Thanaweya Amma and the Studienkolleg, applying through uni-assist, tuition and living costs, the blocked account and the student visa.',
   },
+  {
+    path: '/guides/recognition',
+    title: 'Recognition of Egyptian qualifications',
+    summary: 'When a qualification from Egypt needs recognition to work in Germany, the regulated health professions, steps, time and cost, nurses, and free advice.',
+  },
 ];

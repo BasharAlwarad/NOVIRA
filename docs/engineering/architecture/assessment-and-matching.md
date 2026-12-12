@@ -274,3 +274,15 @@ Placement fixed during verification: the first version sat inside the Free "has 
 **Verified 2026-12-12** with a production build on :3001: canonical, one H1, €11,904 / €900 / €1,500 in the server HTML, sitemap, three guides on the home page; at 375 and 1280 px no sideways scroll, all six sections (screenshot checked); `/my-plan` loads. Frontend tests 122, Playwright 48/48, lint and type check clean.
 
 **Legal check:** passed: published amounts and rules only, attributed to the embassy, DAAD and uni-assist; university access is left to uni-assist or the university; no data collected. Not used: the "15 July / 15 January" deadlines `/my-plan` mentions (only a search snippet backs them; the guide says each programme sets its own).
+
+## SEO guide 4 — "Recognition of Egyptian qualifications" (2026-12-12)
+
+**Why:** §1.6 item 3, guide 4 (`docs/research/SEO-Keyword-Study.md` §1: the official portal ranks, but there is no short Egypt-focused "where do I start" page).
+
+**What it does:**
+- **Page** `/guides/recognition` on the shared guide template, facts from `docs/research/Recognition-Study.md` and the G3 note's wording: when recognition is needed (to work in a regulated profession; not for non-regulated ones; not after a German Ausbildung); the 11 federally regulated health professions from `REGULATED_FIELDS` (BMG list), with other professions marked "may follow rules that differ by state" and not covered; the three steps, receipt within a month, usually 3–4 months, the employer's accelerated procedure (about 2 months), "several hundred euros", the § 16d permit for measures; nurses (exam or adaptation course up to 3 years, B2 normally, the 3-year Ausbildung); the ZAB statement for university degrees (€208, up to 3 months, `ZAB_EVALUATION_EUR` in `my-plan.ts`); free official advice (ProRecognition, ZSBA, the portal, the hotline). New source URLs in `RECOGNITION_SOURCES`. In `GUIDES`; guide 1 links it.
+- **`/my-plan` fix:** the university "Apply" step no longer gives "about 15 July / 15 January" (only a search snippet backed it). It now says each programme sets its own deadline, and that the month shown is a planning estimate worked back from the start month.
+
+**Verified 2026-12-12** with a production build on :3001: canonical, one H1, the €208 figure in the server HTML, sitemap, four guides on the home page, guide 1 links guide 4; at 375 and 1280 px no sideways scroll, 11 professions listed (screenshot checked). Frontend tests 122, Playwright 50/50, lint and type check clean.
+
+**Legal check:** passed: the closest guide to the legal line, so every rule is attributed to the ministry, the portal or the law, the intro and sections say the authority decides each case, and the free official advisers are named for anyone's own situation; § 16d is mentioned only as a general fact, in the G3 note's wording. No data collected.

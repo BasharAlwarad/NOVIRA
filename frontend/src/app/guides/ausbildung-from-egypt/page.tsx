@@ -235,7 +235,11 @@ export default function AusbildungFromEgyptPage() {
         </ul>
         <p>
           Already trained in Egypt in a regulated job, such as nursing? Recognition of that qualification is a different
-          route. Free advice:{' '}
+          route (see{' '}
+          <Link href="/guides/recognition" className={link}>
+            Recognition of Egyptian qualifications
+          </Link>
+          ). Free advice:{' '}
           {RECOGNITION_HELP.slice(0, 2).map((h, i) => (
             <span key={h.url}>
               {i > 0 && ' · '}

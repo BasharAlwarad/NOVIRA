@@ -72,6 +72,12 @@ export const RECOGNITION_HELP: RecognitionLink[] = [
 ];
 
 export const RECOGNITION_SOURCES = {
+  regulatedList: 'https://www.bundesgesundheitsministerium.de/themen/gesundheitswesen/gesundheitsberufe/gesundheitsberufe-allgemein',
+  whenNeeded: 'https://www.anerkennung-in-deutschland.de/html/de/ag/berufliche-anerkennung.php',
+  faq: 'https://www.anerkennung-in-deutschland.de/html/de/service/faq.php',
+  hotline: 'https://www.anerkennung-in-deutschland.de/html/de/hotline.php',
+  nursingAusbildung: 'https://www.gesetze-im-internet.de/pflbg/__6.html',
+  zab: 'https://www.anerkennung-in-deutschland.de/html/de/pro/bewertung-hochschulabschluesse.php',
   procedure: 'https://www.anerkennung-in-deutschland.de/html/de/pro/anerkennungsverfahren.php',
   residencePermit: 'https://www.gesetze-im-internet.de/aufenthg_2004/__16d.html',
   nursingMeasures: 'https://www.gesetze-im-internet.de/pflbg/__40.html',
