@@ -245,3 +245,19 @@ Placement fixed during verification: the first version sat inside the Free "has 
 **Verified 2026-12-12** with a production build on :3001: one H1 and the €1,048 figure in the server HTML, canonical URL, sitemap entry, home and footer links; at 375 and 1280 px no sideways scroll on the page or the table, 20 pay rows (screenshots checked). The axe scan caught the table scrolling sideways at 375 px without keyboard access; fixed as above. Frontend tests 117, Playwright 44/44, lint and type check clean.
 
 **Legal check:** passed: general facts from the embassy, BIBB and the law, the same for everyone, with "doesn't assess anyone's own case"; the pay table shows figures next to the embassy's threshold with no verdict; no scores, no promises, no data collected. Two sentences were dropped during the build because only an unconfirmed snippet supported them (a final exam at the end, exams in German).
+
+## SEO guide 2 — "The German level you need" (2026-12-12)
+
+**Why:** §1.6 item 3, guide 2 (`docs/research/SEO-Keyword-Study.md` §1: search results mix the visa's legal minimum with what employers ask).
+
+**What it does:**
+- **Data** (`frontend/src/lib/guide-german-level.ts`): `LEVEL_RULES`, seven "who asks" rows (Ausbildung visa B1; search visa B1 plus under 35 and €1,091 a month for 6 months; the company's own listing; Studienkolleg Ägypten B1; German- and English-taught degrees set per programme; the nursing licence normally B2), the embassy's certificate list as written on its leaflet (Goethe-Institut, telc, ÖSD, TestDaF, "ELC"), and the IELTS/TOEFL CEFR facts from the test makers. Search-visa figures are new constants in `my-plan.ts` (`AUSBILDUNG_SEARCH_*`).
+- **Page** `/guides/german-level` on the shared guide template: who asks for which level, accepted certificates, time (600 lesson hours to B1, GUC's 150 hours per level), courses and exams in Egypt (names and links, no prices), English tests, related guides. In `GUIDES`, so home, footer and sitemap list it.
+- **Guide 1 additions** (from reading the embassy leaflet itself, 2026-12-12): the school-leaving certificate with university access (Thanaweya Amma) and grade sheet, translated, recognised and legalised, in the documents step; a "No training place yet?" paragraph on the search visa; a link to guide 2.
+- **Tests:** `guide-german-level.test.ts` (unique ids, https sources, B1 visa and B2 nursing rows sourced, search amount read from `my-plan.ts`, the five certificates, no prediction wording); the page in `e2e/public-pages.spec.ts`.
+
+**Source check:** the Cairo Ausbildung leaflet (August 2026) was read directly this time (PDF): B1 for both visas, certificates "Goethe-Institut, telc GmbH, ÖSD, TestDaF, ELC Prüfungszentrum", search visa under 35 with €1,091 a month for 6 months, Thanaweya Amma for both. During the build two lines were corrected: "every match card shows the level" (the G2 box only appears when the listing asks for more than the profile) and an unsourced "some English programmes also ask for German".
+
+**Verified 2026-12-12** with a production build on :3001: canonical, one H1, sitemap, two guides on the home page and in the footer; at 375 and 1280 px no sideways scroll, 7 rows (screenshots checked); guide 1 shows the Thanaweya Amma line, the search-visa paragraph and the link. Frontend tests 122, Playwright 46/46, lint and type check clean.
+
+**Legal check:** passed: each level is a published requirement attributed to who sets it; no statement about a reader's own level or outcome; no data collected.

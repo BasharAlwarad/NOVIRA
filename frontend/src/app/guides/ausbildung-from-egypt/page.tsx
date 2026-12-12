@@ -7,6 +7,9 @@ import { formatEur, trainingPayRows } from '@/lib/guide-ausbildung';
 import { GERMAN_COURSES, GERMAN_EXAMS } from '@/lib/language-path';
 import {
   AUSBILDUNG_PAY_THRESHOLD_EUR,
+  AUSBILDUNG_SEARCH_AGE_BELOW,
+  AUSBILDUNG_SEARCH_FUNDS_PER_MONTH_EUR,
+  AUSBILDUNG_SEARCH_MONTHS,
   GERMAN_LESSONS_TO_B1,
   LEGALISATION_FEE_EUR,
   LEGALISATION_TLS_FEE_EUR,
@@ -81,7 +84,9 @@ export default function AusbildungFromEgyptPage() {
             <a href="#german" className={link}>German level</a>.
           </li>
           <li>
-            <strong>Get your Egyptian documents stamped, translated and legalised.</strong> First the Egyptian Ministry
+            <strong>Get your Egyptian documents stamped, translated and legalised.</strong> The embassy asks for your
+            school-leaving certificate with university access (Thanaweya Amma) and its grade sheet, translated,
+            recognised and legalised. First the Egyptian Ministry
             of Foreign Affairs stamps the original (the stamp should be less than a year old). Then a German
             translation, by a translator the embassy recognises or a sworn translator in Germany. Then the embassy
             legalises it: {eur(LEGALISATION_FEE_EUR)} per document, plus {eur(LEGALISATION_TLS_FEE_EUR)} when handed
@@ -111,6 +116,12 @@ export default function AusbildungFromEgyptPage() {
             {eur(RESIDENCE_PERMIT_FEE_EUR)}.
           </li>
         </ol>
+        <p>
+          <strong>No training place yet?</strong> The embassy also issues a visa to look for one in Germany. Its leaflet
+          asks for B1 German, the same school certificate, an age under {AUSBILDUNG_SEARCH_AGE_BELOW} when you apply,
+          and a blocked account with at least {eur(AUSBILDUNG_SEARCH_FUNDS_PER_MONTH_EUR)} a month for{' '}
+          {AUSBILDUNG_SEARCH_MONTHS} months.
+        </p>
         <p>
           Want these steps as dates worked back from your own start month? The free{' '}
           <Link href="/my-plan" className={link}>
@@ -152,6 +163,13 @@ export default function AusbildungFromEgyptPage() {
             </ul>
           </div>
         </div>
+        <p>
+          Who asks for which level, from the visa to the nursing licence:{' '}
+          <Link href="/guides/german-level" className={link}>
+            The German level you need
+          </Link>
+          .
+        </p>
         <GuideSources list={[SOURCES.ausbildungLeaflet, SOURCES.germanHours]} />
       </GuideSection>
 

@@ -23,6 +23,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [D-C — interview guide (2026-12-09)](assessment-and-matching.md#d-c--interview-guide-2026-12-09)
 - [Row 18 — small fixes: EGP, card declined, passed start dates, profile page (2026-12-10)](assessment-and-matching.md#row-18--small-fixes-egp-card-declined-passed-start-dates-profile-page-2026-12-10)
 - [SEO guide 1 — "Ausbildung in Germany from Egypt" (2026-12-12)](assessment-and-matching.md#seo-guide-1--ausbildung-in-germany-from-egypt-2026-12-12)
+- [SEO guide 2 — "The German level you need" (2026-12-12)](assessment-and-matching.md#seo-guide-2--the-german-level-you-need-2026-12-12)
 
 ## [Email capture, sign-up and sign-in](auth-and-signup.md)
 

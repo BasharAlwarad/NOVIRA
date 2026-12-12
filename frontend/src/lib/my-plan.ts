@@ -84,6 +84,10 @@ export const STUDENT_FUNDS_PER_YEAR_EUR = 11904;
 export const AUSBILDUNG_PAY_THRESHOLD_EUR = 1048;
 export const SCHOOL_BASED_FUNDS_NET_EUR = 959;
 export const GERMAN_LESSONS_TO_B1 = 600;
+// Visa to look for a training place (Ausbildung leaflet, August 2026, read 2026-12-12).
+export const AUSBILDUNG_SEARCH_FUNDS_PER_MONTH_EUR = 1091;
+export const AUSBILDUNG_SEARCH_MONTHS = 6;
+export const AUSBILDUNG_SEARCH_AGE_BELOW = 35;
 
 // ---- Months -------------------------------------------------------------
 

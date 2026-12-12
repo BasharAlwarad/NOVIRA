@@ -13,4 +13,9 @@ export const GUIDES: GuideLink[] = [
     title: 'Ausbildung in Germany from Egypt',
     summary: 'The steps, the German level, the documents, the money the embassy asks for, and training pay by field.',
   },
+  {
+    path: '/guides/german-level',
+    title: 'The German level you need',
+    summary: 'Who asks for which level (visa, company, university, nursing licence), accepted certificates, and where to learn and test in Egypt.',
+  },
 ];
