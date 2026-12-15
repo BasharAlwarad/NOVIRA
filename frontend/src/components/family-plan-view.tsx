@@ -34,7 +34,7 @@ function SourceLink({ source }: { source: Source }) {
   return (
     <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {source.name}
-      <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline print:hidden" aria-hidden />
+      <ExternalLink className="ms-0.5 inline h-3 w-3 align-baseline print:hidden" aria-hidden />
     </a>
   );
 }

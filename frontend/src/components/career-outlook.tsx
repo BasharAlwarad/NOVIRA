@@ -19,7 +19,7 @@ function SourceLink({ href, children }: { href: string; children: React.ReactNod
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {children}
-      <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline" aria-hidden />
+      <ExternalLink className="ms-0.5 inline h-3 w-3 align-baseline" aria-hidden />
     </a>
   );
 }
@@ -51,7 +51,7 @@ export function CareerOutlookCard({
       data-testid="career-outlook"
     >
       <summary className="cursor-pointer list-none text-sm font-semibold text-slate-900 marker:hidden">
-        <span className="mr-1 inline-block transition group-open:rotate-90" aria-hidden>
+        <span className="me-1 inline-block transition group-open:rotate-90" aria-hidden>
           ›
         </span>
         Career outlook: {label}

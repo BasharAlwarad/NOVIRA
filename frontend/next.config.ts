@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
+  // Two root layouts, app/(en) and app/(ar) (Arabic, MVP plan §1.7): a 404
+  // for an address that matches no route comes from app/global-not-found.tsx.
+  experimental: {
+    globalNotFound: true,
+  },
 };
 
 export default nextConfig;

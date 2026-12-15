@@ -38,7 +38,7 @@ function FeedbackView({ feedback, example = false }: { feedback: InterviewFeedba
       {feedback.strengths.length > 0 && (
         <div>
           <h3 className="font-semibold text-slate-900">What works</h3>
-          <ul className="mt-1 list-disc pl-5 text-slate-700">
+          <ul className="mt-1 list-disc ps-5 text-slate-700">
             {feedback.strengths.map((s) => (
               <li key={s}>{s}</li>
             ))}
@@ -48,7 +48,7 @@ function FeedbackView({ feedback, example = false }: { feedback: InterviewFeedba
       {feedback.toAdd.length > 0 && (
         <div>
           <h3 className="font-semibold text-slate-900">What an interviewer may still want to hear</h3>
-          <ul className="mt-1 list-disc pl-5 text-slate-700">
+          <ul className="mt-1 list-disc ps-5 text-slate-700">
             {feedback.toAdd.map((s) => (
               <li key={s}>{s}</li>
             ))}

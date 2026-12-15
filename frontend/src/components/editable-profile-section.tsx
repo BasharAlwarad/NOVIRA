@@ -90,7 +90,7 @@ function computeAgeFromDob(dob: string): number | null {
 }
 
 const verifiedTagClass =
-  'ml-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700';
+  'ms-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700';
 
 // G8 / App-Review C1 (2026-12-10): the occupation list (110 fields) used to
 // sit fully open on /account, about a phone screen tall on its own. Now it
@@ -601,7 +601,7 @@ function PhotoSection({
             aria-label="CV photo (JPEG or PNG)"
             accept="image/jpeg,image/png"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="text-xs text-slate-600 file:mr-3 file:rounded-full file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950"
+            className="text-xs text-slate-600 file:me-3 file:rounded-full file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950"
           />
           <button
             type="button"
@@ -1006,21 +1006,21 @@ export function EditableProfileSection({ account }: { account: Account }) {
           green on a successful save (fading back to hidden after a couple
           seconds), red on a real failure, amber when blocked pending a CV
           update. `z-30` — one notch below SiteNav's FloatingContactButton
-          (`z-40`, bottom-5 right-5) and the sticky nav itself (`z-50`), so
+          (`z-40`, bottom-5 inset-e-5) and the sticky nav itself (`z-50`), so
           the FAB always floats visually above this bar rather than fighting
           it for stacking order; the bar's own content reserves extra right
-          padding (`pr-20`/`sm:pr-24`) so the Save button itself never sits
+          padding (`pe-20`/`sm:pe-24`) so the Save button itself never sits
           directly under the FAB's own footprint — verified live, not
           guessed (see CLAUDE.md). */}
       {showSaveButton && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] backdrop-blur-sm">
-          <div className="mx-auto flex w-full max-w-2xl flex-col items-stretch gap-2 px-4 py-3 pr-20 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:pr-24">
+          <div className="mx-auto flex w-full max-w-2xl flex-col items-stretch gap-2 px-4 py-3 pe-20 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:pe-24">
             {saveDetail && <p className={`text-xs font-medium ${saveDetailClass}`}>{saveDetail}</p>}
             <button
               type="button"
               onClick={handleSaveAll}
               disabled={saveStatus === 'saving' || submitting}
-              className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg transition disabled:cursor-not-allowed disabled:opacity-70 sm:ml-auto ${saveButtonClass}`}
+              className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg transition disabled:cursor-not-allowed disabled:opacity-70 sm:ms-auto ${saveButtonClass}`}
             >
               {saveButtonLabel}
             </button>
@@ -1100,7 +1100,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
           onClick={() => setCvGroupOpen((open) => !open)}
           aria-expanded={cvGroupVisible}
           data-testid="cv-details-toggle"
-          className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
+          className="flex w-full items-center justify-between gap-3 px-5 py-4 text-start"
         >
           <div>
             <h2 className="text-sm font-semibold text-slate-900">CV details</h2>

@@ -37,7 +37,7 @@ export function RecognitionNote({
   return (
     <details open={defaultOpen} className={`group rounded-2xl ${className} border border-slate-200 bg-slate-50 px-4 py-3`}>
       <summary className="cursor-pointer list-none text-sm font-semibold text-slate-900 marker:hidden">
-        <span className="mr-1 inline-block transition group-open:rotate-90" aria-hidden>
+        <span className="me-1 inline-block transition group-open:rotate-90" aria-hidden>
           ›
         </span>
         Recognition of your qualification (Anerkennung)
@@ -49,7 +49,7 @@ export function RecognitionNote({
           regulated profession in Germany ({regulated.germanName}), so you need official recognition to work in it.
         </p>
 
-        <ol className="list-decimal space-y-1 pl-5">
+        <ol className="list-decimal space-y-1 ps-5">
           <li>Find the matching German profession and the authority responsible for it.</li>
           <li>Apply to that authority. You can apply from abroad.</li>
           <li>

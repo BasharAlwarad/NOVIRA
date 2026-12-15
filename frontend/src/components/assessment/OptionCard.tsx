@@ -24,7 +24,7 @@ export function OptionCard({
       type={type}
       aria-pressed={selected}
       className={[
-        'group relative flex min-h-20 w-full items-center justify-between gap-4 rounded-3xl border px-5 py-4 text-left transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white motion-reduce:transition-none',
+        'group relative flex min-h-20 w-full items-center justify-between gap-4 rounded-3xl border px-5 py-4 text-start transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white motion-reduce:transition-none',
         selected
           ? 'border-emerald-500 bg-emerald-50/90 shadow-lg shadow-emerald-100/70 ring-1 ring-emerald-500/20'
           : 'border-slate-200 bg-white shadow-sm shadow-slate-200/60 hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50/40 hover:shadow-md hover:shadow-slate-200/70',

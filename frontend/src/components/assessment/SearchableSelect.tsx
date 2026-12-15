@@ -194,7 +194,7 @@ export function SearchableSelect({
                 onClick={() => onChange(option.value)}
                 onMouseEnter={() => setHighlightedIndex(index)}
                 className={[
-                  'flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left text-sm font-medium transition-colors sm:text-base',
+                  'flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl px-4 py-3 text-start text-sm font-medium transition-colors sm:text-base',
                   isSelected
                     ? 'bg-emerald-50 text-emerald-950 ring-1 ring-emerald-200'
                     : isHighlighted

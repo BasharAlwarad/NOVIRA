@@ -4,11 +4,12 @@ import { Award, CheckCircle2, Crown, Medal, Sparkles } from 'lucide-react';
 import { TierBadge } from '@/components/tier-badge';
 import type { TierVariant } from '@/components/tier-badge';
 import { GOLD_PAYMENTS_ENABLED } from '@/lib/tier-pricing';
+import type { Lang } from '@/lib/i18n';
+import { PLANS_MESSAGES } from '@/lib/i18n/messages/plans';
 
 const VARIANT_CONFIG: Record<
   TierVariant,
   {
-    label: string;
     icon: typeof Sparkles;
     gradient: string;
     nameTextColor: string;
@@ -17,7 +18,6 @@ const VARIANT_CONFIG: Record<
   }
 > = {
   free: {
-    label: 'Free',
     icon: Sparkles,
     gradient: 'from-slate-300 to-slate-200',
     nameTextColor: 'text-slate-800',
@@ -25,7 +25,6 @@ const VARIANT_CONFIG: Record<
     checkColor: 'text-slate-500',
   },
   bronze: {
-    label: 'Bronze',
     icon: Medal,
     gradient: 'from-amber-800 to-amber-700',
     nameTextColor: 'text-white',
@@ -33,7 +32,6 @@ const VARIANT_CONFIG: Record<
     checkColor: 'text-amber-700',
   },
   silver: {
-    label: 'Silver',
     icon: Award,
     gradient: 'from-slate-600 to-slate-500',
     nameTextColor: 'text-white',
@@ -41,7 +39,6 @@ const VARIANT_CONFIG: Record<
     checkColor: 'text-slate-500',
   },
   gold: {
-    label: 'Gold',
     icon: Crown,
     gradient: 'from-yellow-600 to-yellow-500',
     nameTextColor: 'text-white',
@@ -62,18 +59,29 @@ const VARIANT_CONFIG: Record<
 // B2 (2026-12-09, docs/research/Competitor-Study.md weakness 1): Bronze is
 // sold as matching and checking, never as "access to listings" — the
 // listings themselves are public (Bundesagentur Jobsuche, university pages).
-export const BRONZE_BULLETS_TAIL = ['Each checked against its requirements', 'Every listing reviewed by a person'];
+// The wording itself lives in lib/i18n/messages/plans.ts (English and Arabic, §1.7).
+export const BRONZE_BULLETS_TAIL = bulletsFor('en').bronzeTail;
 // 'Interview preparation' and 'Priority match alerts' dropped 2026-12-02
 // (full user-journey QA pass) — neither had any real feature behind it
 // anywhere in the codebase (confirmed via a full grep of both frontend and
 // backend), so they were pure marketing copy sold as concrete deliverables
 // to a paying Tier2 customer. Revisit if/when either is actually built.
-export const SILVER_BULLETS = ['CV & cover letter per application', 'Direct team messaging'];
+export const SILVER_BULLETS = bulletsFor('en').silver;
 // M1: while Gold payments are off, the card says what actually happens next.
-export const GOLD_BULLETS = GOLD_PAYMENTS_ENABLED
-  ? ['Full application help', 'Signed agreement first', 'Ongoing case support']
-  : ['Full application help', 'Starts with a call, no payment', 'Under a signed agreement'];
-export const FREE_BULLETS = ['Personalized verdict', 'One real match', 'No signup required'];
+export const GOLD_BULLETS = bulletsFor('en').gold;
+export const FREE_BULLETS = bulletsFor('en').free;
+
+// The four cards' bullet lists in one language.
+export function bulletsFor(lang: Lang) {
+  const m = PLANS_MESSAGES[lang];
+  return {
+    free: [...m.freeBullets],
+    bronze: [m.bronzeFirstBullet, ...m.bronzeBulletsTail],
+    bronzeTail: [...m.bronzeBulletsTail],
+    silver: [...m.silverBullets],
+    gold: [...(GOLD_PAYMENTS_ENABLED ? m.goldBullets : m.goldBulletsOnRequest)],
+  };
+}
 
 // One shared tile for every Free/Bronze/Silver/Gold card in the app — the
 // homepage's /#services strip, the compact upgrade cards on /matches and
@@ -94,8 +102,9 @@ export function TierCard({
   priceEgpEur,
   bullets,
   href,
-  ctaLabel = 'Read more',
+  ctaLabel,
   fixedWidth = false,
+  lang = 'en',
 }: {
   variant: TierVariant;
   // Omitted for Free, which has no price line.
@@ -127,6 +136,7 @@ export function TierCard({
   // of slack under the ~560px ceiling) rather than sitting right at the
   // edge of fitting.
   fixedWidth?: boolean;
+  lang?: Lang;
 }) {
   const config = VARIANT_CONFIG[variant];
   // Phones (2026-12-06, docs/product/App-Review.md A5): the compact cards sit in a
@@ -140,11 +150,11 @@ export function TierCard({
     >
       <div className={`bg-linear-to-br ${config.gradient} px-5 pt-5 pb-9`}>
         <p className={`text-sm font-semibold ${config.nameTextColor}`}>
-          <span className={`uppercase tracking-[0.2em] ${config.labelColor}`}>{config.label}</span>
+          <span className={`uppercase tracking-[0.2em] ${config.labelColor}`}>{PLANS_MESSAGES[lang].tierLabel[variant]}</span>
           {price ? ` — ${price}` : null}
         </p>
         {priceEgpEur !== undefined && (
-          <EgpAmount eur={priceEgpEur} className={`mt-0.5 block text-xs ${config.nameTextColor} opacity-80`} />
+          <EgpAmount eur={priceEgpEur} lang={lang} className={`mt-0.5 block text-xs ${config.nameTextColor} opacity-80`} />
         )}
       </div>
       <div className="flex flex-1 flex-col p-4 pt-0">
@@ -162,7 +172,7 @@ export function TierCard({
             href={href}
             className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full bg-emerald-500 px-4 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
           >
-            {ctaLabel}
+            {ctaLabel ?? PLANS_MESSAGES[lang].readMore}
           </Link>
         </div>
       </div>

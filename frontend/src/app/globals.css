@@ -44,6 +44,29 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
+/* Arabic pages (§1.7). Geist draws Latin letters and digits, Noto Sans
+   Arabic the Arabic script (--font-arabic is set only by (ar)/layout.tsx).
+   Arabic letters join, so letter-spacing (the tracking-* classes) would
+   break words apart: switched off for Arabic text. */
+html[lang='ar'] body {
+  font-family: var(--font-geist-sans), var(--font-arabic), Arial, sans-serif;
+}
+
+:lang(ar) {
+  letter-spacing: normal !important;
+}
+
+/* Table header cells are centred by the browser unless an ancestor sets an
+   explicit alignment. text-left counted; text-start (used since §1.7 so
+   tables follow the reading direction) doesn't, so header cells under a
+   text-start element inherit it again. In the base layer, so a text-center
+   class on a cell still wins. */
+@layer base {
+  :where(.text-start) th {
+    text-align: inherit;
+  }
+}
+
 body::before {
   content: '';
   position: fixed;

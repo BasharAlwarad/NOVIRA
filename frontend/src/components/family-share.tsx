@@ -94,7 +94,7 @@ export function FamilyShare({ signedIn, plan }: { signedIn: boolean; plan: Famil
         </p>
       ) : (
         <>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-5 text-slate-600" data-testid="family-share-consent">
+          <ul className="mt-3 list-disc space-y-1 ps-5 text-xs leading-5 text-slate-600" data-testid="family-share-consent">
             <li>
               The link shows your path, start month, German level, school certificate choice, field, the numbers and
               prices you typed in above, and how your profile compares with each path (if you took the assessment on

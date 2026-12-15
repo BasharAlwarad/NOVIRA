@@ -57,7 +57,7 @@ export function StepIndicator({
       {showLeftFade && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-white to-transparent"
+          className="pointer-events-none absolute inset-y-0 inset-s-0 z-10 w-10 bg-gradient-to-r from-white to-transparent"
         />
       )}
       <ol
@@ -84,7 +84,7 @@ export function StepIndicator({
                 // tests 2026-12-10); aria-current announces the current step.
                 aria-current={isActive ? 'step' : undefined}
                 className={[
-                  'flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 motion-reduce:transition-none',
+                  'flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-start transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 motion-reduce:transition-none',
                   isActive
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-950 shadow-sm shadow-emerald-100/80'
                     : isCompleted
@@ -118,7 +118,7 @@ export function StepIndicator({
       {showRightFade && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-white to-transparent"
+          className="pointer-events-none absolute inset-y-0 inset-e-0 z-10 w-10 bg-gradient-to-l from-white to-transparent"
         />
       )}
     </nav>

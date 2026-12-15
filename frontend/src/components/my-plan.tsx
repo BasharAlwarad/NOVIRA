@@ -78,7 +78,7 @@ function SourceLink({ source }: { source: Source }) {
   return (
     <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {source.name}
-      <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline" aria-hidden />
+      <ExternalLink className="ms-0.5 inline h-3 w-3 align-baseline" aria-hidden />
     </a>
   );
 }
@@ -349,7 +349,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
                         max={60}
                         value={lessonsPerWeek ?? ''}
                         onChange={(e) => setLessonsPerWeek(e.target.value === '' ? null : Number(e.target.value))}
-                        className="ml-2 w-20 rounded-lg border border-slate-300 px-2 py-1 text-sm"
+                        className="ms-2 w-20 rounded-lg border border-slate-300 px-2 py-1 text-sm"
                         data-testid="plan-lessons"
                       />
                       {lessonsPerWeek != null && lessonsPerWeek > 0 && (
@@ -372,7 +372,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
 
                   {canSeeDetail && (
                     <ul
-                      className="mt-3 list-disc space-y-1 border-t border-slate-100 pt-3 pl-5 text-sm leading-6 text-slate-700"
+                      className="mt-3 list-disc space-y-1 border-t border-slate-100 pt-3 ps-5 text-sm leading-6 text-slate-700"
                       data-testid="plan-step-detail"
                     >
                       {step.detail.map((d) => (
@@ -425,7 +425,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
               max={20}
               value={documents}
               onChange={(e) => setDocuments(Math.max(0, Number(e.target.value) || 0))}
-              className="ml-2 w-16 rounded-lg border border-slate-300 px-2 py-1"
+              className="ms-2 w-16 rounded-lg border border-slate-300 px-2 py-1"
               data-testid="plan-documents"
             />
           </label>
@@ -438,7 +438,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
                 max={20}
                 value={applications}
                 onChange={(e) => setApplications(Math.max(0, Number(e.target.value) || 0))}
-                className="ml-2 w-16 rounded-lg border border-slate-300 px-2 py-1"
+                className="ms-2 w-16 rounded-lg border border-slate-300 px-2 py-1"
               />
             </label>
           )}

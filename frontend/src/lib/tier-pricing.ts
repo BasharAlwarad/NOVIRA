@@ -50,11 +50,17 @@ export const TIER2_PRICE_EUR = 20;
 // together when the pound moves noticeably.
 export const EGP_PER_EUR = 59;
 export const EGP_RATE_DATE = '9 December 2026';
+// The same date for the Arabic pages (§1.7): change both together.
+export const EGP_RATE_DATE_AR = '9 ديسمبر 2026';
 
 // "EGP 300" — rounded to the nearest 10 so it never reads as an exact quote.
 export function formatEgp(eur: number): string {
-  const rounded = Math.round((eur * EGP_PER_EUR) / 10) * 10;
-  return `EGP ${rounded.toLocaleString('en')}`;
+  return `EGP ${egpRounded(eur).toLocaleString('en')}`;
+}
+
+// The pound amount alone, rounded to 10 (the Arabic pages write it as "… جنيه").
+export function egpRounded(eur: number): number {
+  return Math.round((eur * EGP_PER_EUR) / 10) * 10;
 }
 
 export const EGP_NOTE =

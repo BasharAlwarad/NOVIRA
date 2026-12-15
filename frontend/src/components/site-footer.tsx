@@ -2,6 +2,10 @@ import Link from 'next/link';
 import { CONTACT_EMAIL } from '@/lib/about';
 import { FIELD_PAGE_LINKS } from '@/lib/field-pages';
 import { GUIDES, GUIDES_INDEX } from '@/lib/guides';
+import type { Lang } from '@/lib/i18n';
+import { leadsToEnglish, localizedHref } from '@/lib/i18n';
+import { ARABIC_LINK_TEXT, FOOTER_MESSAGES } from '@/lib/i18n/messages/chrome';
+import { PLANS_MESSAGES } from '@/lib/i18n/messages/plans';
 
 // Rewritten 2026-12-06 (docs/product/App-Review.md B1): the old copy said NOVIRA helps
 // "people in Germany" (the users are in Egypt and the Middle East), promised
@@ -9,7 +13,10 @@ import { GUIDES, GUIDES_INDEX } from '@/lib/guides';
 // "advice" is exactly the wording docs/legal/Legal.md §1 avoids), and ended with the
 // tech stack. Everything here describes what the app actually does today.
 // The contact email (lib/about.ts) shows here once the founder sets it (docs/product/App-Review.md D5).
-export function SiteFooter() {
+// Text: lib/i18n/messages/chrome.ts (English and Arabic, §1.7).
+export function SiteFooter({ lang = 'en' }: { lang?: Lang }) {
+  const m = FOOTER_MESSAGES[lang];
+  const tiers = PLANS_MESSAGES[lang].tierLabel;
   return (
     <footer
       id="contact"
@@ -21,83 +28,58 @@ export function SiteFooter() {
             NOVIRA
           </p>
           <p className="text-sm leading-6 text-slate-600">
-            NOVIRA helps people from Egypt and the Middle East find their path
-            to Germany — Ausbildung, university, or work — with a free
-            assessment, real matches, and help with applications.
+            {m.about}
           </p>
         </div>
 
         <div className="space-y-3 text-sm leading-6 text-slate-600">
-          <p className="font-semibold text-slate-900">Where our matches come from</p>
+          <p className="font-semibold text-slate-900">{m.sourcesTitle}</p>
           <p>
-            Ausbildung places from the Federal Employment Agency (Bundesagentur
-            für Arbeit) and university programs from official sources — each
-            one reviewed by a person before it&apos;s shown to you.
+            {m.sources}
           </p>
           <p className="text-slate-500">
-            General information, not legal or immigration advice. Visa and
-            residence questions belong with a licensed immigration lawyer.
+            {m.disclaimer}
           </p>
         </div>
 
         <div className="space-y-3 text-sm text-slate-600">
-          <p className="font-semibold text-slate-900">Get started</p>
+          <p className="font-semibold text-slate-900">{m.getStarted}</p>
           <ul className="space-y-2">
             <li>
-              <Link href="/assessment" className="hover:text-emerald-700 hover:underline">
-                Free assessment
-              </Link>
+              <FooterLink lang={lang} path="/assessment">{m.freeAssessment}</FooterLink>
             </li>
             <li>
-              Plans:{' '}
-              <Link href="/plans/tier-1" className="hover:text-emerald-700 hover:underline">
-                Bronze
-              </Link>
+              {m.plans}{' '}
+              <FooterLink lang={lang} path="/plans/tier-1">{tiers.bronze}</FooterLink>
               {' · '}
-              <Link href="/plans/tier-2" className="hover:text-emerald-700 hover:underline">
-                Silver
-              </Link>
+              <FooterLink lang={lang} path="/plans/tier-2">{tiers.silver}</FooterLink>
               {' · '}
-              <Link href="/plans/tier-3" className="hover:text-emerald-700 hover:underline">
-                Gold
-              </Link>
+              <FooterLink lang={lang} path="/plans/tier-3">{tiers.gold}</FooterLink>
             </li>
             <li>
-              <Link href="/free-help" className="hover:text-emerald-700 hover:underline">
-                Official help and scam warning signs
-              </Link>
+              <FooterLink lang={lang} path="/free-help">{m.freeHelp}</FooterLink>
             </li>
             <li>
-              <Link href="/offer-check" className="hover:text-emerald-700 hover:underline">
-                Is this offer real?
-              </Link>
+              <FooterLink lang={lang} path="/offer-check">{m.offerCheck}</FooterLink>
             </li>
             <li>
-              <Link href="/funding" className="hover:text-emerald-700 hover:underline">
-                Scholarships and funding
-              </Link>
+              <FooterLink lang={lang} path="/funding">{m.funding}</FooterLink>
             </li>
             <li>
-              <Link href="/interview-guide" className="hover:text-emerald-700 hover:underline">
-                Interview guide
-              </Link>
+              <FooterLink lang={lang} path="/interview-guide">{m.interviewGuide}</FooterLink>
             </li>
             <li>
-              <Link href={GUIDES_INDEX.path} className="hover:text-emerald-700 hover:underline">
-                All guides
-              </Link>
+              <FooterLink lang={lang} path={GUIDES_INDEX.path}>{m.allGuides}</FooterLink>
             </li>
             {[...GUIDES, ...FIELD_PAGE_LINKS].map((g) => (
               <li key={g.path}>
-                <Link href={g.path} className="hover:text-emerald-700 hover:underline">
-                  {g.title}
-                </Link>
+                <FooterLink lang={lang} path={g.path}>
+                  {lang === 'ar' ? (ARABIC_LINK_TEXT[g.path]?.title ?? g.title) : g.title}
+                </FooterLink>
               </li>
             ))}
             <li>
-              <Link href="/about" className="hover:text-emerald-700 hover:underline">
-                About NOVIRA
-              </Link>
+              <FooterLink lang={lang} path="/about">{m.aboutNovira}</FooterLink>
             </li>
             {CONTACT_EMAIL && (
               <li>
@@ -107,13 +89,24 @@ export function SiteFooter() {
               </li>
             )}
             <li>
-              <Link href="/signin" className="hover:text-emerald-700 hover:underline">
-                Sign in
-              </Link>
+              <FooterLink lang={lang} path="/signin">{m.signIn}</FooterLink>
             </li>
           </ul>
         </div>
       </div>
     </footer>
+  );
+}
+
+// A footer link: to the Arabic page when there is one, otherwise the English
+// page, marked "(English)" on Arabic pages.
+function FooterLink({ path, lang, children }: { path: string; lang: Lang; children: React.ReactNode }) {
+  return (
+    <>
+      <Link href={localizedHref(path, lang)} className="hover:text-emerald-700 hover:underline">
+        {children}
+      </Link>
+      {leadsToEnglish(path, lang) && <span className="ms-1 text-xs text-slate-500">{FOOTER_MESSAGES[lang].inEnglish}</span>}
+    </>
   );
 }

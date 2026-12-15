@@ -145,7 +145,25 @@ Arabic for the pages a new visitor sees:
 - guide and field pages;
 - legal pages (once their text exists).
 
-Right-to-left layout is checked in the end-to-end suite. F checks the wording. About 3–4 days, depending on how many guide pages exist by then.
+**Plan (approved 2026-12-15).** About 7 days (the earlier 3–4 didn't count the guide pages and the signed-in interface). Four stages, each its own commit:
+
+| Stage | What | Days | Status |
+|---|---|---|---|
+| A | Groundwork: Arabic under `/ar/...` (English addresses unchanged), language switch remembered in a cookie (no browser-language redirect), right-to-left layout, text in one typed dictionary per area with a test that fails on a missing translation; the Arabic home page | 1.5 | **Built 2026-12-15** (`docs/engineering/architecture/languages.md`) |
+| B | Assessment, result, sign-in, the three plan pages; a full Arabic assessment run in the end-to-end suite | 2 | |
+| C | Guides, `/guides`, nursing page; hreflang (§1.6 item 8), sitemap, Arabic breadcrumbs; `/ar` pages indexable | 2 | |
+| D | Signed-in pages, interface text only; storing the user's language on the account is a DB change (ask first) | 1.5 | |
+
+- **Wording:** Modern Standard Arabic plus the Egyptian search terms (`docs/research/SEO-Keyword-Study.md` §3). I draft; F checks the Arabic before stage C makes it indexable.
+- **Out of scope:** the listings (stay German), emails and `MessageTemplates`, admin, legal pages, AI CVs.
+- **Checks per stage:**
+  - English pixel comparison (16 pages × 2 widths);
+  - all unit and browser tests;
+  - `lang`/`dir`, no overflow at 375/1280 px, axe, screenshots viewed;
+  - legal check on the Arabic wording.
+- **Open from stage A:**
+  - F checks the Arabic home page;
+  - the `novira_lang` cookie goes into the privacy notice (L2).
 
 ## 1.8 Founder tasks during the MVP (the build depends on these)
 

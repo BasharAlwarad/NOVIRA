@@ -20,7 +20,7 @@ export function GuideSourceLink({ source }: { source: GuideSource }) {
   return (
     <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {source.name}
-      <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline" aria-hidden />
+      <ExternalLink className="ms-0.5 inline h-3 w-3 align-baseline" aria-hidden />
     </a>
   );
 }
@@ -65,7 +65,7 @@ function MoreGuides({ current }: { current: string }) {
       <h2 id="h-more-guides" className="text-lg font-bold text-slate-900">
         More guides
       </h2>
-      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6">
+      <ul className="mt-3 list-disc space-y-2 ps-5 text-sm leading-6">
         {GUIDES.filter((g) => g.path !== current).map((g) => (
           <li key={g.path}>
             <Link href={g.path} className="font-semibold text-emerald-700 underline underline-offset-2">

@@ -74,7 +74,7 @@ export function PaymentsList() {
               <p className="font-medium text-slate-800">{describe(purchase)}</p>
               <p className="text-xs text-slate-500">
                 {formatDate(purchase.paidAt)} · €{purchase.amountEur.toLocaleString('en-US')}
-                {purchase.status === 'Refunded' && <span className="ml-1 text-amber-700">· Refunded</span>}
+                {purchase.status === 'Refunded' && <span className="ms-1 text-amber-700">· Refunded</span>}
               </p>
             </div>
             {purchase.hasInvoice ? (

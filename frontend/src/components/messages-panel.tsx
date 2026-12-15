@@ -180,8 +180,8 @@ export function MessagesPanel({
               key={message.id}
               className={`rounded-2xl p-4 ${
                 message.sender === 'User'
-                  ? 'ml-6 bg-emerald-50 sm:ml-12'
-                  : 'mr-6 border border-slate-200 bg-slate-50 sm:mr-12'
+                  ? 'ms-6 bg-emerald-50 sm:ms-12'
+                  : 'me-6 border border-slate-200 bg-slate-50 sm:me-12'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">

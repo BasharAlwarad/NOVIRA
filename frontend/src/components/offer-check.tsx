@@ -22,7 +22,7 @@ function SourceLink({ name, url }: { name: string; url: string }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {name}
-      <ExternalLink className="ml-0.5 inline h-3 w-3 align-baseline" aria-hidden />
+      <ExternalLink className="ms-0.5 inline h-3 w-3 align-baseline" aria-hidden />
     </a>
   );
 }
@@ -192,7 +192,7 @@ export function OfferCheck() {
                 <HelpCircle className="h-5 w-5 text-sky-600" aria-hidden />
                 Find out before you go further
               </h2>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700">
+              <ul className="mt-2 list-disc space-y-1 ps-5 text-sm leading-6 text-slate-700">
                 {unsure.map((q) => (
                   <li key={q.id}>{q.question}</li>
                 ))}

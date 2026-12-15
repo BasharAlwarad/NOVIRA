@@ -1,4 +1,6 @@
-import { EGP_NOTE, formatEgp } from '@/lib/tier-pricing';
+import type { Lang } from '@/lib/i18n';
+import { PLANS_MESSAGES } from '@/lib/i18n/messages/plans';
+import { EGP_PER_EUR, EGP_RATE_DATE, EGP_RATE_DATE_AR, egpRounded } from '@/lib/tier-pricing';
 
 // Row 18 (2026-12-10, docs/product/MVP-Launch-Plan.md): two small notes
 // shown next to prices and pay buttons.
@@ -15,27 +17,43 @@ const TONE_CLASS: Record<Tone, string> = {
   light: 'text-slate-500',
 };
 
-export function CardDeclinedNote({ tone = 'light', className = '' }: { tone?: Tone; className?: string }) {
+export function CardDeclinedNote({
+  tone = 'light',
+  className = '',
+  lang = 'en',
+}: {
+  tone?: Tone;
+  className?: string;
+  lang?: Lang;
+}) {
   return (
     <p className={`text-xs leading-5 ${TONE_CLASS[tone]} ${className}`} data-testid="card-declined-note">
-      Card declined? Turn on international online payments in your bank app, or try another card.
+      {PLANS_MESSAGES[lang].cardDeclined}
     </p>
   );
 }
 
 // P2: "about EGP 300" next to a euro price (display only, see tier-pricing.ts).
-export function EgpAmount({ eur, className = '' }: { eur: number; className?: string }) {
+export function EgpAmount({ eur, className = '', lang = 'en' }: { eur: number; className?: string; lang?: Lang }) {
   return (
     <span className={className} data-testid="egp-amount">
-      about {formatEgp(eur)}
+      {PLANS_MESSAGES[lang].egpAbout(eur, egpRounded(eur))}
     </span>
   );
 }
 
-export function EgpNote({ tone = 'light', className = '' }: { tone?: Tone; className?: string }) {
+export function EgpNote({
+  tone = 'light',
+  className = '',
+  lang = 'en',
+}: {
+  tone?: Tone;
+  className?: string;
+  lang?: Lang;
+}) {
   return (
     <p className={`text-xs leading-5 ${TONE_CLASS[tone]} ${className}`} data-testid="egp-note">
-      {EGP_NOTE}
+      {PLANS_MESSAGES[lang].egpNote(EGP_PER_EUR, lang === 'ar' ? EGP_RATE_DATE_AR : EGP_RATE_DATE)}
     </p>
   );
 }

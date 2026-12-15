@@ -10,6 +10,7 @@ Loaded only when working on frontend files. Full background: `docs/engineering/a
 ## Framework
 - This Next.js version differs from training data: read `frontend/AGENTS.md` and the guide in `node_modules/next/dist/docs/` before using a framework API. Heed deprecation notices.
 - Path alias `@/*` → `src/*`. Styling: Tailwind v4 utilities plus DaisyUI structural classes.
+- Two languages (§1.7, `docs/engineering/architecture/languages.md`): English pages live in `src/app/(en)/`, Arabic in `src/app/(ar)/ar/` (separate root layouts). Use direction-neutral classes only: `ms-`/`me-`, `ps-`/`pe-`, `inset-s-`/`inset-e-`, `text-start`/`text-end`, `border-s`/`border-e`, never `ml`/`mr`/`pl`/`pr`/`left`/`right`/`text-left`/`text-right`. Text on a page that has an Arabic version goes in `src/lib/i18n/messages/*.ts` (English and Arabic together); internal links use `localizedHref(path, lang)`.
 - Public pages are server components where possible (SEO). Client pages get a metadata-only `layout.tsx` for their title; private pages are `noindex`.
 
 ## Talking to the backend

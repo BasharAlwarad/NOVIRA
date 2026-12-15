@@ -32,6 +32,10 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [Internal links and the guides page (2026-12-15)](assessment-and-matching.md#internal-links-and-the-guides-page-2026-12-15)
 - [Page speed (2026-12-15)](assessment-and-matching.md#page-speed-2026-12-15)
 
+## [Languages (English and Arabic)](languages.md)
+
+- [Stage A — groundwork and the Arabic home page (2026-12-15)](languages.md#stage-a--groundwork-and-the-arabic-home-page-2026-12-15)
+
 ## [Email capture, sign-up and sign-in](auth-and-signup.md)
 
 - [Email capture & result email](auth-and-signup.md#email-capture--result-email)

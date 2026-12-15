@@ -11,13 +11,17 @@ import { useLiveMessages } from '@/hooks/useLiveMessages';
 import { MessagesPanel } from '@/components/messages-panel';
 import { TierBadge } from '@/components/tier-badge';
 import { EFFECTIVE_TIER_ICON_CONFIG } from '@/components/current-tier-badge';
+import type { Lang } from '@/lib/i18n';
+import { arabicPath, englishPath, hasArabic, isArabicPath, localizedHref } from '@/lib/i18n';
+import { NAV_MESSAGES } from '@/lib/i18n/messages/chrome';
 
+// Labels: lib/i18n/messages/chrome.ts (English and Arabic, §1.7).
 const navLinks = [
-  { label: 'Services', href: '/#services' },
-  { label: 'Guides', href: '/guides' },
-  { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/#contact' },
-];
+  { key: 'services', href: '/#services' },
+  { key: 'guides', href: '/guides' },
+  { key: 'about', href: '/about' },
+  { key: 'contact', href: '/#contact' },
+] as const;
 
 // Slower than the account page's own poll (SiteNav renders on every page,
 // so this fires far more often across a session) — the badge just needs to
@@ -30,8 +34,12 @@ const UNREAD_POLL_INTERVAL_MS = 45_000;
 // controls once auth exists" slot the component originally called out.
 // Kept simple: three states (unknown while loading, signed-out, signed-in),
 // no flash of the wrong state is worth engineering around yet at this scale.
-export function SiteNav() {
+// lang: the page's language; when left out it follows the address (/ar... is Arabic).
+export function SiteNav({ lang: langProp }: { lang?: Lang } = {}) {
   const pathname = usePathname();
+  const lang: Lang = langProp ?? (isArabicPath(pathname) ? 'ar' : 'en');
+  const m = NAV_MESSAGES[lang];
+  const href = (path: string) => localizedHref(path, lang);
   const router = useRouter();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [hasUnread, setHasUnread] = useState(false);
@@ -110,7 +118,7 @@ export function SiteNav() {
   // just from within /account itself.
   const handleLogout = async () => {
     await logout();
-    router.push('/');
+    router.push(href('/'));
   };
 
   return (
@@ -132,7 +140,7 @@ export function SiteNav() {
             is dropped entirely rather than just truncated. Desktop (sm:+)
             is untouched — full-size icon, side-by-side, subtitle shown. */}
         <Link
-          href="/"
+          href={href('/')}
           className="group flex min-w-0 flex-col items-start gap-1 text-white sm:flex-row sm:items-center sm:gap-3"
         >
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-xs font-black text-emerald-300 ring-1 ring-emerald-400/30 transition group-hover:bg-emerald-400/25 sm:h-11 sm:w-11 sm:rounded-2xl sm:text-lg">
@@ -143,39 +151,39 @@ export function SiteNav() {
               NOVIRA
             </p>
             <p className="hidden truncate text-xs text-slate-300 sm:block">
-              Study and work guidance in Germany
+              {m.tagline}
             </p>
           </div>
         </Link>
 
-        <nav aria-label="Primary" className="hidden shrink-0 items-center gap-6 md:flex">
+        <nav aria-label={m.primaryLabel} className="hidden shrink-0 items-center gap-6 md:flex">
           {/* Doesn't make sense to keep inviting a retake once a profile
               already exists (point 4) — signed-out visitors and fresh
               signups with no profile yet still see it. */}
           {!hasProfile && (
             <Link
-              href="/assessment"
+              href={href('/assessment')}
               className="text-sm font-medium text-slate-300 transition hover:text-white"
             >
-              Assessment
+              {m.assessment}
             </Link>
           )}
           {navLinks.map((link) => (
             <Link
-              key={link.label}
-              href={link.href}
+              key={link.key}
+              href={href(link.href)}
               className="text-sm font-medium text-slate-300 transition hover:text-white"
             >
-              {link.label}
+              {m.links[link.key]}
             </Link>
           ))}
           {signedIn && effectiveTier && (
             <>
               <Link
-                href="/matches"
+                href={href('/matches')}
                 className="text-sm font-medium text-slate-300 transition hover:text-white"
               >
-                My matches
+                {m.myMatches}
               </Link>
               <AccountNavMenu
                 effectiveTier={effectiveTier}
@@ -183,34 +191,37 @@ export function SiteNav() {
                 hasUnread={hasUnread}
                 onLogout={handleLogout}
                 variant="desktop"
+                lang={lang}
               />
             </>
           )}
           {signedIn === false && (
             <Link
-              href="/signin"
+              href={href('/signin')}
               className="text-sm font-medium text-slate-300 transition hover:text-white"
             >
-              Sign in
+              {m.signIn}
             </Link>
           )}
+          <LanguageSwitch pathname={pathname} lang={lang} />
         </nav>
 
         <div className="flex shrink-0 items-center gap-3 md:hidden">
+          <LanguageSwitch pathname={pathname} lang={lang} />
           {signedIn === false && (
             <Link
-              href="/signin"
+              href={href('/signin')}
               className="text-sm font-medium text-slate-300 transition hover:text-white"
             >
-              Sign in
+              {m.signIn}
             </Link>
           )}
           {signedIn && (
             <Link
-              href="/matches"
+              href={href('/matches')}
               className="text-sm font-medium text-slate-300 transition hover:text-white"
             >
-              My matches
+              {m.myMatches}
             </Link>
           )}
           {signedIn && effectiveTier ? (
@@ -220,15 +231,16 @@ export function SiteNav() {
               hasUnread={hasUnread}
               onLogout={handleLogout}
               variant="mobile"
+              lang={lang}
             />
-          ) : !pathname.startsWith('/assessment') ? (
+          ) : !englishPath(pathname).startsWith('/assessment') ? (
             // Hidden on the assessment itself — a button to start what
             // you're already doing (docs/product/App-Review.md C4, 2026-12-06).
             <Link
-              href="/assessment"
+              href={href('/assessment')}
               className="btn btn-sm rounded-full border-0 bg-emerald-400 text-slate-950 hover:bg-emerald-300"
             >
-              Free assessment
+              {m.freeAssessment}
             </Link>
           ) : null}
         </div>
@@ -237,6 +249,7 @@ export function SiteNav() {
       {signedIn && effectiveTier && pathname !== '/account/messages' && (
         <FloatingContactButton
           effectiveTier={effectiveTier}
+          lang={lang}
           hasUnread={hasUnread}
           onOpen={() => setHasUnread(false)}
         />
@@ -262,6 +275,7 @@ function AccountNavMenu({
   hasUnread,
   onLogout,
   variant,
+  lang,
 }: {
   effectiveTier: EffectiveTier;
   email: string | null;
@@ -271,7 +285,9 @@ function AccountNavMenu({
   // the existing solid-emerald pill button styling — same visual treatment
   // each already had as a plain link, just now a dropdown trigger instead.
   variant: 'desktop' | 'mobile';
+  lang: Lang;
 }) {
+  const m = NAV_MESSAGES[lang];
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const config = EFFECTIVE_TIER_ICON_CONFIG[effectiveTier];
@@ -301,11 +317,11 @@ function AccountNavMenu({
         }
       >
         <TierBadge icon={config.icon} variant={config.variant} size="xs" />
-        My account
+        {m.myAccount}
         {hasUnread && (
           <span
             className={`h-2 w-2 rounded-full ${variant === 'desktop' ? 'bg-emerald-400' : 'bg-slate-950/60'}`}
-            aria-label="New message"
+            aria-label={m.newMessage}
           />
         )}
         <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5 opacity-70" aria-hidden="true">
@@ -320,7 +336,7 @@ function AccountNavMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-10 mt-2 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1.5 shadow-[0_16px_48px_rgba(15,23,42,0.12)]"
+          className="absolute inset-e-0 top-full z-10 mt-2 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1.5 shadow-[0_16px_48px_rgba(15,23,42,0.12)]"
         >
           <div className="flex items-start gap-2 border-b border-slate-100 px-4 py-3">
             <TierBadge icon={config.icon} variant={config.variant} size="xs" />
@@ -330,28 +346,28 @@ function AccountNavMenu({
             </div>
           </div>
           <Link
-            href="/account"
+            href={localizedHref('/account', lang)}
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+            className="block w-full px-4 py-2 text-start text-sm text-slate-700 hover:bg-slate-50"
           >
-            My account
+            {m.myAccount}
           </Link>
           <button
             type="button"
             role="menuitem"
             onClick={onLogout}
-            className="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+            className="block w-full px-4 py-2 text-start text-sm text-slate-700 hover:bg-slate-50"
           >
-            Sign out
+            {m.signOut}
           </button>
           <Link
-            href="/account/delete"
+            href={localizedHref('/account/delete', lang)}
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+            className="block w-full px-4 py-2 text-start text-sm text-red-600 hover:bg-red-50"
           >
-            Delete account
+            {m.deleteAccount}
           </Link>
         </div>
       )}
@@ -366,13 +382,16 @@ function AccountNavMenu({
 // in; messaging has no meaning for an anonymous visitor.
 function FloatingContactButton({
   effectiveTier,
+  lang,
   hasUnread,
   onOpen,
 }: {
   effectiveTier: EffectiveTier;
   hasUnread: boolean;
   onOpen: () => void;
+  lang: Lang;
 }) {
+  const m = NAV_MESSAGES[lang];
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -425,9 +444,9 @@ function FloatingContactButton({
           setOpen(true);
           onOpen();
         }}
-        aria-label="Contact us"
+        aria-label={m.contactUs}
         aria-haspopup="dialog"
-        className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-300"
+        className="fixed bottom-5 inset-e-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-300"
       >
         <svg viewBox="0 0 20 20" fill="currentColor" className="h-6 w-6" aria-hidden="true">
           <path
@@ -438,8 +457,8 @@ function FloatingContactButton({
         </svg>
         {hasUnread && (
           <span
-            className="absolute right-0 top-0 h-3.5 w-3.5 rounded-full bg-red-500 ring-2 ring-white"
-            aria-label="New message"
+            className="absolute inset-e-0 top-0 h-3.5 w-3.5 rounded-full bg-red-500 ring-2 ring-white"
+            aria-label={m.newMessage}
           />
         )}
       </button>
@@ -453,7 +472,7 @@ function FloatingContactButton({
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Messages"
+            aria-label={m.messages}
             tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
             className="w-full max-w-sm focus:outline-none"
@@ -463,5 +482,31 @@ function FloatingContactButton({
         </div>
       )}
     </>
+  );
+}
+
+// The language switch (§1.7): shown only on pages that exist in both
+// languages, written in the language it leads to. A plain <a>, not <Link>:
+// the two languages have separate root layouts (<html lang dir>), so this
+// is a full page load anyway. Going to English adds ?lang=en, which
+// src/proxy.ts turns into the language cookie before redirecting to the
+// clean address; visiting an /ar page sets the cookie to Arabic.
+function LanguageSwitch({ pathname, lang }: { pathname: string; lang: Lang }) {
+  const english = englishPath(pathname);
+  if (!hasArabic(english)) return null;
+  const m = NAV_MESSAGES[lang];
+  const target = lang === 'ar' ? `${english}?lang=en` : arabicPath(english);
+  const targetLang: Lang = lang === 'ar' ? 'en' : 'ar';
+  return (
+    <a
+      href={target}
+      hrefLang={targetLang}
+      lang={targetLang}
+      title={m.otherLanguageLabel}
+      className="text-sm font-medium text-slate-300 transition hover:text-white"
+      data-testid="language-switch"
+    >
+      {m.otherLanguage}
+    </a>
   );
 }

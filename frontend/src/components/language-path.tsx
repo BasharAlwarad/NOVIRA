@@ -75,7 +75,7 @@ export function LanguagePath({
   return (
     <details open={defaultOpen} className="group rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
       <summary className="cursor-pointer list-none text-sm font-semibold text-slate-900 marker:hidden">
-        <span className="mr-1 inline-block transition group-open:rotate-90" aria-hidden>
+        <span className="me-1 inline-block transition group-open:rotate-90" aria-hidden>
           ›
         </span>
         Language path
