@@ -36,4 +36,31 @@ public class FieldListingCountTests
     [InlineData("  ")]
     public void No_field_gives_null(string? field) =>
         Assert.Null(OpportunityCountsEndpoints.FieldListingCount(field, Approved));
+
+    // §1.6 item 4 field pages: open listings in the field only.
+    [Fact]
+    public void Open_listings_leave_out_a_passed_deadline_and_other_fields()
+    {
+        var today = new DateOnly(2026, 12, 15);
+        var passed = Listing("nursing");
+        passed.ApplicationDeadline = today.AddDays(-1);
+        var lastDay = Listing("nursing");
+        lastDay.ApplicationDeadline = today;
+        var noDeadline = Listing("nursing", OpportunityPath.University);
+
+        var open = OpportunityCountsEndpoints.OpenListingsInField(
+            "nursing", [passed, lastDay, noDeadline, Listing("electrician")], today);
+
+        Assert.Equal([lastDay, noDeadline], open);
+    }
+
+    [Theory]
+    [InlineData("nursing", true)]
+    [InlineData("pediatric-nursing", true)]
+    [InlineData("", false)]
+    [InlineData("Nursing", false)]
+    [InlineData("nursing/../x", false)]
+    [InlineData("nurs1ng", false)]
+    public void Field_slug_check(string field, bool expected) =>
+        Assert.Equal(expected, OpportunityCountsEndpoints.IsFieldSlug(field));
 }

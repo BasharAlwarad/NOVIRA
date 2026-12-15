@@ -13,6 +13,7 @@ import {
   GOLD_BULLETS,
   FREE_BULLETS,
 } from '@/components/tier-card';
+import { FIELD_PAGE_LINKS } from '@/lib/field-pages';
 import { GUIDES } from '@/lib/guides';
 import { SESSION_COOKIE_NAME } from '@/lib/session-cookie';
 import {
@@ -190,6 +191,17 @@ export default async function Home() {
                     {g.title}
                   </Link>
                   <p className="mt-1 text-sm leading-6 text-slate-600">{g.summary}</p>
+                </li>
+              ))}
+            </ul>
+            <h2 className="mt-8 text-xl font-semibold text-slate-950">Fields</h2>
+            <ul className="mt-3 space-y-3" data-testid="home-fields">
+              {FIELD_PAGE_LINKS.map((f) => (
+                <li key={f.path} className="rounded-3xl border border-slate-200 bg-white p-5">
+                  <Link href={f.path} className="font-semibold text-emerald-700 underline underline-offset-2">
+                    {f.title}
+                  </Link>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">{f.summary}</p>
                 </li>
               ))}
             </ul>

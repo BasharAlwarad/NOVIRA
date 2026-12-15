@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
+import { fieldPage, fieldPagePath } from '@/lib/field-pages';
 import { occupationFieldLabel } from '@/lib/occupation-field-label';
 import {
   BERUFENET_URL,
@@ -107,6 +109,14 @@ export function CareerOutlookCard({
           <p>
             Where you can work and next steps after the training:{' '}
             <SourceLink href={BERUFENET_URL(outlook.berufenetId)}>BERUFENET (Federal Employment Agency)</SourceLink>
+          </p>
+        )}
+
+        {fieldPage(occupationField) && (
+          <p>
+            <Link href={fieldPagePath(occupationField)} className="font-semibold text-emerald-700 underline underline-offset-2">
+              More about {label.toLowerCase()} in Germany
+            </Link>
           </p>
         )}
 

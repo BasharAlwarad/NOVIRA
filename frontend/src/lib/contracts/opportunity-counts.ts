@@ -25,3 +25,11 @@ export interface OpportunityCountsResponse {
   // G11: approved listings in the visitor's own field (all paths); null when no field.
   fieldListingCount?: number | null;
 }
+
+// §1.6 item 4 field pages: open approved listings in one field, per path.
+// Mirrors FieldCountsResponse in OpportunityCountsEndpoints.cs.
+export interface FieldCountsResponse {
+  field: string;
+  ausbildungCount: number;
+  universityCount: number;
+}

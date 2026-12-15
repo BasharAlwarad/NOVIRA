@@ -299,3 +299,20 @@ Placement fixed during verification: the first version sat inside the Free "has 
 **Verified 2026-12-12** with a production build on :3001: canonical, one H1, the embassy facts and the `/offer-check` link in the server HTML, sitemap, five guides on the home page and in the footer; at 375 and 1280 px no sideways scroll, 13 list items (screenshot checked). Frontend tests 123, Playwright 52/52, lint and type check clean.
 
 **Legal check:** passed: no company named, signs and rules only, "doesn't judge any particular company or offer"; "free help" in the link line changed to "official help" (not every service there says it's free). For the founder: the embassy warns about third parties charging for visa information; NOVIRA's paid tiers sell matching, CVs and application help, never visa information, and must stay that way.
+
+## Field page 1 — "Nursing in Germany from Egypt" (2026-12-15)
+
+**Why:** §1.6 item 4, nursing first (`docs/research/SEO-Keyword-Study.md` §2: the only field with strong official evidence).
+
+**What it does:**
+- **Page** `/fields/[field]` (`app/fields/[field]/page.tsx`, shared guide template), one static page per entry in `lib/field-pages.ts`; anything else is 404 (`dynamicParams = false`). A new field is a new entry, not a new file.
+- **Nursing content:** two routes, each fact with its source: the 3-year Ausbildung (§ 6 PflBG; B1 for the Ausbildung visa, embassy leaflet) and recognition with the § 16d visa, from the German Embassy Cairo's nurse sheet (read in full 2026-12-15: recognition decision with adaptation course or knowledge exam, 18 months, work only alongside, B2 from an ALTE provider not older than 12 months, the three ways to show funding incl. €1,091/month blocked account, BA approval, about 3 months, €75 fee). The sheet's header says "Stand: März 2022" but the file is from February 2025 and carries the 2025 amount, so it is cited without a date. Training pay, outlook sentence and BERUFENET from `career-outlook.ts`.
+- **Live count:** new public backend route `GET /opportunity-counts/by-field/{field}` (`OpportunityCountsEndpoints.cs`): approved listings in the field whose deadline hasn't passed, per path, from `ApprovedOpportunityCache`; lowercase slugs only (400 otherwise), same rate limit as the other counts. The page fetches it on the server (like `/funding`), at most once an hour (`revalidate = 3600`); no data or 0 open listings hides the line.
+- **Links:** home page "Fields" list (`data-testid="home-fields"`), footer, sitemap (`FIELD_PAGE_LINKS`), and "More about … in Germany" on the career outlook card when a field page exists.
+- **Tests:** `field-pages.test.ts` (sources, related guides exist, no outcome wording, count line); backend unit tests for the open-listing filter and slug check; integration test: only an approved, open listing in the field raises the count; the page in `e2e/public-pages.spec.ts`.
+
+**Verified 2026-12-15** with the test backend on :5081 and a production build on :3001: the route returns `{"field":"nursing","ausbildungCount":0,"universityCount":2}` and 400 for `Nursing`; the page has the canonical URL, one H1, the embassy figures and "2 nursing listings on NOVIRA right now" in the server HTML; `/fields/welding` is 404; sitemap and home link present; no sideways scroll at 375 and 1280 px (screenshot checked). Backend tests 281, frontend tests 131, Playwright 54/54, lint and type check clean. The hidden count line when the backend is down is covered by the unit test only (the built page caches the count for an hour).
+
+**Legal check:** passed; count line changed from "every one checked" to "each reviewed by NOVIRA before it is shown". General embassy requirements only, nothing about one person.
+
+**Open:** typical salary after qualifying is still missing for nursing (`medianSalaryEur` null until the Entgeltatlas step, Career Outlook study recommendation 2).

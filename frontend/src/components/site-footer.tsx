@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CONTACT_EMAIL } from '@/lib/about';
+import { FIELD_PAGE_LINKS } from '@/lib/field-pages';
 import { GUIDES } from '@/lib/guides';
 
 // Rewritten 2026-12-06 (docs/product/App-Review.md B1): the old copy said NOVIRA helps
@@ -81,7 +82,7 @@ export function SiteFooter() {
                 Interview guide
               </Link>
             </li>
-            {GUIDES.map((g) => (
+            {[...GUIDES, ...FIELD_PAGE_LINKS].map((g) => (
               <li key={g.path}>
                 <Link href={g.path} className="hover:text-emerald-700 hover:underline">
                   {g.title}

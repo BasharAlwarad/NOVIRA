@@ -26,6 +26,10 @@ public record OpportunityCountsResponse(
     // own occupation field, all paths, before any profile filter.
     int? FieldListingCount = null);
 
+// §1.6 item 4 field pages (2026-12-15): open approved listings in one
+// occupation field, per path. Counts only, nothing about any listing.
+public record FieldCountsResponse(string Field, int AusbildungCount, int UniversityCount);
+
 /// <summary>
 /// The public, count-only counterpart to /admin/match-preview — this is
 /// what the result page's real "matching opportunities" numbers call.
@@ -95,7 +99,34 @@ public static class OpportunityCountsEndpoints
                 FieldListingCount: FieldListingCount(profile.OccupationField, approvedOpportunities)));
         })
         .RequireRateLimiting("opportunity-counts");
+
+        // Public field pages (/fields/<slug>): the Next.js server fetches this
+        // at most once an hour per page. Any slug-shaped value is accepted
+        // (the backend keeps no field list); an unknown field counts 0.
+        app.MapGet("/opportunity-counts/by-field/{field}", async (string field, AppDbContext db, ApprovedOpportunityCache approvedCache) =>
+        {
+            if (!IsFieldSlug(field))
+            {
+                return Results.Json(new { message = "Unknown occupation field." }, statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            var open = OpenListingsInField(field, await approvedCache.GetAsync(db), DateOnly.FromDateTime(DateTime.UtcNow));
+            return Results.Ok(new FieldCountsResponse(
+                field,
+                open.Count(o => o.Path == OpportunityPath.Ausbildung),
+                open.Count(o => o.Path == OpportunityPath.University)));
+        })
+        .RequireRateLimiting("opportunity-counts");
     }
+
+    public static bool IsFieldSlug(string field) =>
+        field.Length is > 0 and <= 60 && field.All(c => c is (>= 'a' and <= 'z') or '-');
+
+    // Same rule as MatchingService's hard filter: a passed deadline is never counted.
+    public static List<Opportunity> OpenListingsInField(string field, IEnumerable<Opportunity> approvedOpportunities, DateOnly today) =>
+        approvedOpportunities
+            .Where(o => o.OccupationField == field && !(o.ApplicationDeadline is { } deadline && deadline < today))
+            .ToList();
 
     // G11: how many approved listings carry this occupation field. Null
     // when the field is unknown, so the card shows nothing rather than 0.

@@ -53,4 +53,33 @@ public class ListingApiTests(NoviraApiFactory factory) : ApiTestBase(factory)
         Assert.DoesNotContain(passed, matches);
         Assert.Contains(open, matches);
     }
+
+    // §1.6 item 4 field pages: only approved, open listings in the field count.
+    [TestDbFact]
+    public async Task The_field_count_counts_only_approved_open_listings_in_that_field()
+    {
+        var before = await FieldCountAsync("nursing");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var approved = await CreateListingAsync(occupationField: "nursing", deadline: today.AddDays(30));
+        await CreateListingAsync(occupationField: "nursing"); // stays Pending
+        var passed = await CreateListingAsync(occupationField: "nursing", deadline: today.AddDays(-1));
+        var otherField = await CreateListingAsync(occupationField: "welding");
+        foreach (var id in new[] { approved, passed, otherField })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await SetListingStatusAsync(id, "Approved")).StatusCode);
+        }
+
+        Assert.Equal(before + 1, await FieldCountAsync("nursing"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client.GetAsync("/opportunity-counts/by-field/Nursing")).StatusCode);
+    }
+
+    private async Task<int> FieldCountAsync(string field)
+    {
+        var response = await Client.GetAsync($"/opportunity-counts/by-field/{field}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await ReadJsonAsync(response);
+        Assert.Equal(field, body["field"]!.GetValue<string>());
+        return body["ausbildungCount"]!.GetValue<int>();
+    }
 }
