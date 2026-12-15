@@ -11,6 +11,15 @@ import {
   type LanguageGap,
   type Provider,
 } from '@/lib/language-path';
+import { localizedHref, type Lang } from '@/lib/i18n';
+import { EnglishNote } from '@/components/english-note';
+import {
+  CHECKED_AR,
+  GERMAN_TIME_NOTE_AR,
+  LANGUAGE_PATH_MESSAGES,
+  LEVEL_WORDS_AR,
+  PROVIDERS_AR,
+} from '@/lib/i18n/messages/cards';
 
 // G2 language path (2026-12-09, docs/research/Language-Path-Study.md): the
 // level asked vs the user's, one general time figure, and where to learn and
@@ -18,18 +27,31 @@ import {
 // personal estimate of when the user will be ready.
 type LanguagePathContext = 'listing' | 'ausbildung' | 'university';
 
-function askedLine(context: LanguagePathContext, gap: LanguageGap): string {
-  const required = levelLabel(gap.required);
-  if (context === 'ausbildung') return 'An Ausbildung visa asks for a German B1 certificate.';
-  return `This listing asks for ${gap.language} ${required}.`;
+function levelIn(level: string | null, lang: Lang): string | null {
+  const label = levelLabel(level);
+  return label && lang === 'ar' ? (LEVEL_WORDS_AR[label] ?? label) : label;
 }
 
-function yoursLine(gap: LanguageGap): string {
-  const yours = levelLabel(gap.yours);
-  return yours ? `Your ${gap.language} level: ${yours}.` : `You haven't given a ${gap.language} level yet.`;
+function languageName(gap: LanguageGap, lang: Lang): string {
+  const m = LANGUAGE_PATH_MESSAGES[lang];
+  return gap.language === 'German' ? m.german : m.english;
 }
 
-function ProviderList({ title, providers }: { title: string; providers: Provider[] }) {
+function askedLine(context: LanguagePathContext, gap: LanguageGap, lang: Lang): string {
+  const m = LANGUAGE_PATH_MESSAGES[lang];
+  if (context === 'ausbildung') return m.ausbildungAsks;
+  // English keeps the capitalised name ("German B1"), as before.
+  return m.listingAsks(lang === 'en' ? gap.language : languageName(gap, lang), levelIn(gap.required, lang) ?? '');
+}
+
+function yoursLine(gap: LanguageGap, lang: Lang): string {
+  const m = LANGUAGE_PATH_MESSAGES[lang];
+  const name = lang === 'en' ? gap.language : languageName(gap, lang);
+  const yours = levelIn(gap.yours, lang);
+  return yours ? m.yours(name, yours) : m.noLevel(name);
+}
+
+function ProviderList({ title, providers, lang }: { title: string; providers: Provider[]; lang: Lang }) {
   return (
     <div>
       <p className="text-xs font-semibold text-slate-900">{title}</p>
@@ -50,7 +72,9 @@ function ProviderList({ title, providers }: { title: string; providers: Provider
               <span className="font-medium text-slate-800">{provider.name}</span>
             )}
             {' — '}
-            {provider.where}. {provider.what}.
+            {lang === 'ar' ? PROVIDERS_AR[provider.name]?.where ?? provider.where : provider.where}
+            {lang === 'ar' ? '، ' : '. '}
+            {lang === 'ar' ? PROVIDERS_AR[provider.name]?.what ?? provider.what : provider.what}.
           </li>
         ))}
       </ul>
@@ -62,12 +86,15 @@ export function LanguagePath({
   gaps,
   context,
   defaultOpen = false,
+  lang = 'en',
 }: {
   gaps: LanguageGap[];
   context: LanguagePathContext;
   defaultOpen?: boolean;
+  lang?: Lang;
 }) {
   if (gaps.length === 0) return null;
+  const m = LANGUAGE_PATH_MESSAGES[lang];
 
   const german = gaps.find((gap) => gap.language === 'German');
   const english = gaps.find((gap) => gap.language === 'English');
@@ -78,24 +105,21 @@ export function LanguagePath({
         <span className="me-1 inline-block transition group-open:rotate-90" aria-hidden>
           ›
         </span>
-        Language path
+        {m.title}
       </summary>
 
       <div className="mt-3 space-y-4">
         {context === 'university' ? (
           <div className="space-y-1 text-sm leading-6 text-slate-700">
-            <p>
-              German-taught programmes usually ask for German B1. English-taught ones ask for strong English
-              instead, which each university sets as an IELTS or TOEFL score.
-            </p>
-            {german && <p>{yoursLine(german)}</p>}
-            {english && <p>{yoursLine(english)}</p>}
+            <p>{m.university}</p>
+            {german && <p>{yoursLine(german, lang)}</p>}
+            {english && <p>{yoursLine(english, lang)}</p>}
           </div>
         ) : (
           <div className="space-y-1 text-sm leading-6 text-slate-700">
             {gaps.map((gap) => (
               <p key={gap.language}>
-                {askedLine(context, gap)} {yoursLine(gap)}
+                {askedLine(context, gap, lang)} {yoursLine(gap, lang)}
               </p>
             ))}
           </div>
@@ -104,28 +128,28 @@ export function LanguagePath({
         {german && (
           <>
             <p className="text-xs leading-5 text-slate-600">
-              {GERMAN_TIME_NOTE}{' '}
+              {lang === 'ar' ? GERMAN_TIME_NOTE_AR : GERMAN_TIME_NOTE}{' '}
               <a
                 href={GERMAN_TIME_SOURCE}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-emerald-700 underline-offset-2 underline underline-offset-2"
               >
-                Source
+                {m.source}
               </a>
             </p>
-            <ProviderList title="Where to learn German in Egypt" providers={GERMAN_COURSES} />
-            <ProviderList title="Recognised German exams in Egypt" providers={GERMAN_EXAMS} />
+            <ProviderList title={m.learnGerman} providers={GERMAN_COURSES} lang={lang} />
+            <ProviderList title={m.germanExams} providers={GERMAN_EXAMS} lang={lang} />
           </>
         )}
-        {english && <ProviderList title="English tests in Egypt" providers={ENGLISH_TESTS} />}
+        {english && <ProviderList title={m.englishTests} providers={ENGLISH_TESTS} lang={lang} />}
 
         <p className="text-[11px] leading-4 text-slate-500">
-          General information, checked {LANGUAGE_PATH_CHECKED}. Courses, dates and fees change, so check with the
-          provider. NOVIRA isn&apos;t connected to any of them.{' '}
-          <Link href="/free-help" className="text-emerald-700 underline underline-offset-2">
-            Official help and scam warning signs
+          {m.footer(lang === 'ar' ? (CHECKED_AR[LANGUAGE_PATH_CHECKED] ?? LANGUAGE_PATH_CHECKED) : LANGUAGE_PATH_CHECKED)}{' '}
+          <Link href={localizedHref('/free-help', lang)} className="text-emerald-700 underline underline-offset-2">
+            {m.freeHelp}
           </Link>
+          <EnglishNote path="/free-help" lang={lang} />
         </p>
       </div>
     </details>

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import { PAGE_META } from '@/lib/i18n/messages/page-meta';
 
 // Tab title for this client-rendered route (a client page can't export
 // metadata itself, so it lives in a server layout around it).
 export const metadata: Metadata = {
   alternates: { canonical: '/signin' },
-  title: 'Sign in',
+  title: PAGE_META.en.signinTitle,
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

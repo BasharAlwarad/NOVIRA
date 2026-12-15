@@ -1,5 +1,8 @@
 'use client';
 
+import { useLang } from '@/lib/i18n/lang-context';
+import { WIZARD_MESSAGES } from '@/lib/i18n/messages/assessment';
+
 interface ProgressBarProps {
   answeredCount: number;
   totalQuestions: number;
@@ -14,13 +17,14 @@ export function ProgressBar({
     Math.max(answeredCount, 0),
     safeTotalQuestions
   );
+  const m = WIZARD_MESSAGES[useLang()];
   const percentage = Math.round((safeAnsweredCount / safeTotalQuestions) * 100);
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
         <p className="font-medium text-slate-700">
-          Answered {safeAnsweredCount} of {safeTotalQuestions}
+          {m.answered(safeAnsweredCount, safeTotalQuestions)}
         </p>
         <p className="font-semibold text-emerald-600">{percentage}%</p>
       </div>

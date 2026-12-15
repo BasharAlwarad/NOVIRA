@@ -4,6 +4,7 @@ import { Hero } from '@/components/hero';
 import { SiteFooter } from '@/components/site-footer';
 import { JsonLd } from '@/components/json-ld';
 import { SiteNav } from '@/components/site-nav';
+import { EnglishNote } from '@/components/english-note';
 import { PlanComparison, PlansFaq } from '@/components/plans-info';
 import { EgpNote } from '@/components/payment-help';
 import { TierCard, bulletsFor } from '@/components/tier-card';
@@ -12,9 +13,9 @@ import { GUIDES, GUIDES_INDEX } from '@/lib/guides';
 import { organizationJsonLd } from '@/lib/structured-data';
 import { SESSION_COOKIE_NAME } from '@/lib/session-cookie';
 import type { Lang } from '@/lib/i18n';
-import { leadsToEnglish, localizedHref } from '@/lib/i18n';
+import { localizedHref } from '@/lib/i18n';
 import { HOME_MESSAGES } from '@/lib/i18n/messages/home';
-import { ARABIC_LINK_TEXT, FOOTER_MESSAGES } from '@/lib/i18n/messages/chrome';
+import { ARABIC_LINK_TEXT } from '@/lib/i18n/messages/chrome';
 import { PLANS_MESSAGES } from '@/lib/i18n/messages/plans';
 import {
   GOLD_PAYMENTS_ENABLED,
@@ -214,10 +215,4 @@ export async function HomePage({ lang }: { lang: Lang }) {
       <SiteFooter lang={lang} />
     </main>
   );
-}
-
-// " (English)" after a link from an Arabic page to an English-only page.
-function EnglishNote({ path, lang }: { path: string; lang: Lang }) {
-  if (!leadsToEnglish(path, lang)) return null;
-  return <span className="ms-1 text-xs text-slate-500">{FOOTER_MESSAGES[lang].inEnglish}</span>;
 }

@@ -17,6 +17,11 @@ import { ProfileImprovementAdvice } from '@/components/assessment/ProfileImprove
 import { SignupPrompt } from '@/components/assessment/SignupPrompt';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { EnglishNote } from '@/components/english-note';
+import { localizedHref, type Lang } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { ARABIC_LINK_TEXT } from '@/lib/i18n/messages/chrome';
+import { RESULT_MESSAGES } from '@/lib/i18n/messages/result';
 import {
   computeVerdict,
   getImprovementAdvice,
@@ -35,10 +40,10 @@ import {
 } from '@/lib/result-display';
 import { DesiredPath, type AssessmentAnswers } from '@/types/assessment';
 
-const PATH_LABELS: Record<EvaluablePath, string> = {
-  [DesiredPath.University]: 'studying at a university',
-  [DesiredPath.Ausbildung]: 'an Ausbildung (vocational training)',
-  [DesiredPath.Employment]: 'direct employment',
+const PATH_KEYS: Record<EvaluablePath, 'university' | 'ausbildung' | 'employment'> = {
+  [DesiredPath.University]: 'university',
+  [DesiredPath.Ausbildung]: 'ausbildung',
+  [DesiredPath.Employment]: 'employment',
 };
 
 function getHighlightedPath(verdict: VerdictOutcome): EvaluablePath | null {
@@ -68,32 +73,28 @@ function getRelevantScore(verdict: VerdictOutcome): PathScore {
   );
 }
 
-function describeVerdict(verdict: VerdictOutcome): {
+function describeVerdict(
+  verdict: VerdictOutcome,
+  lang: Lang,
+): {
   heading: string;
   body: string;
 } {
+  const { verdict: v, pathInSentence } = RESULT_MESSAGES[lang];
+  const path = (p: EvaluablePath) => pathInSentence[PATH_KEYS[p]];
   switch (verdict.kind) {
     case 'confirmed':
-      return {
-        heading: 'Good sign — your chosen path looks like a strong fit',
-        body: `Based on your answers, ${PATH_LABELS[verdict.path]} looks like a strong fit for your profile.`,
-      };
+      return { heading: v.confirmedHeading, body: v.confirmedBody(path(verdict.path)) };
     case 'suggested':
-      return {
-        heading: 'Here is what stands out in your profile',
-        body: `You weren't sure which path to choose — based on your answers, ${PATH_LABELS[verdict.suggestedPath]} looks like the strongest fit for your profile right now.`,
-      };
+      return { heading: v.suggestedHeading, body: v.suggestedBody(path(verdict.suggestedPath)) };
     case 'alternative':
       return {
-        heading: 'Worth considering a different path',
-        body: `You're interested in ${PATH_LABELS[verdict.statedPath]}, but based on your answers, ${PATH_LABELS[verdict.suggestedPath]} may actually be a better fit for your profile right now.`,
+        heading: v.alternativeHeading,
+        body: v.alternativeBody(path(verdict.statedPath), path(verdict.suggestedPath)),
       };
     case 'unclear':
     default:
-      return {
-        heading: "It's not clear yet — and that's okay",
-        body: "Your answers don't clearly point to one path yet. That's common, and it just means your case is worth a closer, personal look.",
-      };
+      return { heading: v.unclearHeading, body: v.unclearBody };
   }
 }
 
@@ -102,6 +103,9 @@ interface LoadedAnswers {
 }
 
 export default function AssessmentResultPage() {
+  const lang = useLang();
+  const m = RESULT_MESSAGES[lang];
+  const href = (path: string) => localizedHref(path, lang);
   const [loaded, setLoaded] = useState<LoadedAnswers | null>(null);
   const [fieldListingCount, setFieldListingCount] = useState<number | null | undefined>(undefined);
 
@@ -131,35 +135,37 @@ export default function AssessmentResultPage() {
       // plain min-h-screen since real results routinely fill the viewport
       // on their own.
       <main className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-        <SiteNav />
+        <SiteNav lang={lang} />
         <section className="mx-auto w-full max-w-2xl flex-1 px-4 py-16 text-center sm:px-6">
           <h1 className="text-2xl font-semibold text-slate-950">
-            We couldn&apos;t find a saved assessment
+            {m.empty.title}
           </h1>
           <p className="mt-3 text-slate-600">
-            Looks like you haven&apos;t completed the assessment yet, or your
-            answers aren&apos;t saved on this device.
+            {m.empty.body}
           </p>
           <Link
-            href="/assessment"
+            href={href('/assessment')}
             className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-emerald-400 px-6 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
           >
-            Start the assessment
+            {m.empty.start}
           </Link>
           <p className="mt-4 text-sm text-slate-500">
-            Already have an account?{' '}
-            <Link href="/signin" className="font-semibold text-emerald-700 underline underline-offset-2">
-              Sign in
+            {m.empty.haveAccount}{' '}
+            <Link href={href('/signin')} className="font-semibold text-emerald-700 underline underline-offset-2">
+              {m.empty.signIn}
             </Link>
           </p>
         </section>
-        <SiteFooter />
+        <SiteFooter lang={lang} />
       </main>
     );
   }
 
   const verdict = computeVerdict(answers);
-  const { heading, body } = describeVerdict(verdict);
+  const { heading, body } = describeVerdict(verdict, lang);
+  // The emailed copy of the result stays English (emails are English-only,
+  // docs/engineering/architecture/languages.md), whatever the page language.
+  const emailVerdict = describeVerdict(verdict, 'en');
   const highlightedPath = getHighlightedPath(verdict);
   const relevantScore = getRelevantScore(verdict);
   const advice = getImprovementAdvice(relevantScore);
@@ -181,11 +187,11 @@ export default function AssessmentResultPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      <SiteNav />
+      <SiteNav lang={lang} />
       <section className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-6">
         <div className="rounded-4xl border border-slate-200 bg-white p-8 shadow-[0_24px_80px_rgba(15,23,42,0.08)] sm:p-10">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">
-            Your result
+            {m.eyebrow}
           </p>
           <h1 className="mt-3 text-2xl font-semibold text-slate-950 sm:text-3xl">
             {heading}
@@ -194,7 +200,7 @@ export default function AssessmentResultPage() {
 
           <div className="mt-8 border-t border-slate-100 pt-6">
             <p className="mb-4 text-sm font-semibold text-slate-900">
-              How you compare across paths
+              {m.compareTitle}
             </p>
             <PathFitChart
               scores={verdict.scores}
@@ -210,6 +216,7 @@ export default function AssessmentResultPage() {
                   <LanguagePath
                     context={evaluatedPath === DesiredPath.University ? 'university' : 'ausbildung'}
                     gaps={languageGaps}
+                    lang={lang}
                     defaultOpen
                   />
                 </div>
@@ -219,7 +226,7 @@ export default function AssessmentResultPage() {
 
           {regulatedField(answers.occupationField) && (
             <div className="mt-8 border-t border-slate-100 pt-6">
-              <RecognitionNote occupationField={answers.occupationField} defaultOpen />
+              <RecognitionNote occupationField={answers.occupationField} lang={lang} defaultOpen />
             </div>
           )}
 
@@ -228,52 +235,63 @@ export default function AssessmentResultPage() {
               <CareerOutlookCard
                 occupationField={answers.occupationField}
                 listingCount={fieldListingCount}
+                lang={lang}
                 defaultOpen
               />
             </div>
           )}
 
           <div className="mt-8 border-t border-slate-100 pt-6" data-testid="my-plan-link">
-            <p className="text-sm font-semibold text-slate-900">Your plan and costs</p>
-            <p className="mt-1 text-sm leading-6 text-slate-600">
-              See the usual steps worked back from the month you want to start, the official fees, and the money
-              the embassy asks you to show.
-            </p>
+            <p className="text-sm font-semibold text-slate-900">{m.plan.title}</p>
+            <p className="mt-1 text-sm leading-6 text-slate-600">{m.plan.body}</p>
             <Link
-              href="/my-plan"
+              href={href('/my-plan')}
               className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-emerald-500 px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50"
             >
-              Open my plan to Germany
+              {m.plan.open}
             </Link>
+            <EnglishNote path="/my-plan" lang={lang} />
             <p className="mt-3 text-sm text-slate-600">
-              Looking for money?{' '}
-              <Link href="/funding" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="funding-link">
-                See scholarships and funding for Egyptians
+              {m.plan.moneyQuestion}{' '}
+              <Link
+                href={href('/funding')}
+                className="font-semibold text-emerald-700 underline underline-offset-2"
+                data-testid="funding-link"
+              >
+                {m.plan.moneyLink}
               </Link>
+              <EnglishNote path="/funding" lang={lang} />
             </p>
             <p className="mt-2 text-sm text-slate-600">
-              Invited to an interview?{' '}
-              <Link href="/interview-guide" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-guide-link">
-                Read the interview guide
+              {m.plan.interviewQuestion}{' '}
+              <Link
+                href={href('/interview-guide')}
+                className="font-semibold text-emerald-700 underline underline-offset-2"
+                data-testid="interview-guide-link"
+              >
+                {m.plan.interviewLink}
               </Link>
+              <EnglishNote path="/interview-guide" lang={lang} />
             </p>
           </div>
 
           <div className="mt-8 border-t border-slate-100 pt-6" data-testid="result-guides">
-            <p className="text-sm font-semibold text-slate-900">Guides for your path</p>
+            <p className="text-sm font-semibold text-slate-900">{m.guidesTitle}</p>
             <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-slate-600">
               {guidesForProfile(evaluatedPath, regulatedField(answers.occupationField) !== null).map((g) => (
                 <li key={g.path}>
-                  <Link href={g.path} className="font-semibold text-emerald-700 underline underline-offset-2">
-                    {g.title}
+                  <Link href={href(g.path)} className="font-semibold text-emerald-700 underline underline-offset-2">
+                    {lang === 'ar' ? (ARABIC_LINK_TEXT[g.path]?.title ?? g.title) : g.title}
                   </Link>
+                  <EnglishNote path={g.path} lang={lang} />
                 </li>
               ))}
             </ul>
             <p className="mt-2 text-sm">
-              <Link href={GUIDES_INDEX.path} className="font-semibold text-emerald-700 underline underline-offset-2">
-                All guides
+              <Link href={href(GUIDES_INDEX.path)} className="font-semibold text-emerald-700 underline underline-offset-2">
+                {m.allGuides}
               </Link>
+              <EnglishNote path={GUIDES_INDEX.path} lang={lang} />
             </p>
           </div>
 
@@ -301,8 +319,8 @@ export default function AssessmentResultPage() {
           <div className="mt-8 border-t border-slate-100 pt-6">
             <SignupPrompt
               profile={profile}
-              verdictHeading={heading}
-              verdictBody={body}
+              verdictHeading={emailVerdict.heading}
+              verdictBody={emailVerdict.body}
               adviceFactorLabel={advice?.factorLabel ?? null}
               adviceText={advice?.advice ?? null}
               pathFit={pathFit}
@@ -312,7 +330,7 @@ export default function AssessmentResultPage() {
           </div>
         </div>
       </section>
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </main>
   );
 }

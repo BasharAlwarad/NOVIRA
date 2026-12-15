@@ -3,6 +3,7 @@ import { Noto_Sans_Arabic } from 'next/font/google';
 import '../globals.css';
 import { geistMono, geistSans } from '../fonts';
 import { Analytics } from '@/components/analytics';
+import { LangProvider } from '@/lib/i18n/lang-context';
 import { SITE_URL } from '@/lib/structured-data';
 
 // Root layout of the Arabic pages (/ar/..., MVP plan §1.7). The English
@@ -53,7 +54,7 @@ export default function ArabicRootLayout({
       data-theme="emerald"
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <LangProvider lang="ar">{children}</LangProvider>
         <Analytics />
       </body>
     </html>

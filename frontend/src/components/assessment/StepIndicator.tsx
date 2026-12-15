@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLang } from '@/lib/i18n/lang-context';
+import { WIZARD_MESSAGES } from '@/lib/i18n/messages/assessment';
 
 interface StepIndicatorProps {
   currentStepIndex: number;
@@ -13,6 +15,7 @@ export function StepIndicator({
   steps,
   onStepSelect,
 }: StepIndicatorProps) {
+  const lang = useLang();
   const activeTileRef = useRef<HTMLLIElement | null>(null);
   const listRef = useRef<HTMLOListElement | null>(null);
   // Same left/right scroll-fade cue as the admin nav strip
@@ -27,8 +30,11 @@ export function StepIndicator({
   const updateFades = useCallback(() => {
     const el = listRef.current;
     if (!el) return;
-    setShowLeftFade(el.scrollLeft > 4);
-    setShowRightFade(el.scrollWidth - el.scrollLeft - el.clientWidth > 4);
+    // "Left"/"right" mean start/end: right to left (Arabic), scrollLeft
+    // runs from 0 down to negative values, so its size is what counts.
+    const scrolled = Math.abs(el.scrollLeft);
+    setShowLeftFade(scrolled > 4);
+    setShowRightFade(el.scrollWidth - scrolled - el.clientWidth > 4);
   }, []);
 
   useEffect(() => {
@@ -53,11 +59,11 @@ export function StepIndicator({
   }, [currentStepIndex, updateFades]);
 
   return (
-    <nav aria-label="Assessment steps" className="relative w-full">
+    <nav aria-label={WIZARD_MESSAGES[lang].stepsLabel} className="relative w-full">
       {showLeftFade && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 inset-s-0 z-10 w-10 bg-gradient-to-r from-white to-transparent"
+          className="pointer-events-none absolute inset-y-0 inset-s-0 z-10 w-10 bg-gradient-to-r from-white to-transparent rtl:bg-gradient-to-l"
         />
       )}
       <ol
@@ -118,7 +124,7 @@ export function StepIndicator({
       {showRightFade && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 inset-e-0 z-10 w-10 bg-gradient-to-l from-white to-transparent"
+          className="pointer-events-none absolute inset-y-0 inset-e-0 z-10 w-10 bg-gradient-to-l from-white to-transparent rtl:bg-gradient-to-r"
         />
       )}
     </nav>

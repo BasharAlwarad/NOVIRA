@@ -9,6 +9,9 @@ import type { ProfileSnapshot } from '@/lib/contracts/leads';
 import { SiteFooter } from '@/components/site-footer';
 import { SignInCodeForm } from '@/components/sign-in-code-form';
 import { SiteNav } from '@/components/site-nav';
+import { localizedHref } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { SIGNIN_MESSAGES } from '@/lib/i18n/messages/signin';
 
 type PageState =
   | 'checking-session'
@@ -49,6 +52,8 @@ type PageState =
 // one is actually provided, so an existing account's real data is never
 // touched by a profile-less sign-in).
 export default function SignInPage() {
+  const lang = useLang();
+  const m = SIGNIN_MESSAGES[lang];
   const [state, setState] = useState<PageState>('checking-session');
   const [email, setEmail] = useState('');
   const [emailSent, setEmailSent] = useState(true);
@@ -106,29 +111,29 @@ export default function SignInPage() {
     // rest of the viewport after the footer instead of the footer sitting
     // at the bottom. This pins it there properly (classic sticky footer).
     <main className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <SiteNav />
+      <SiteNav lang={lang} />
       <section className="mx-auto w-full max-w-md flex-1 px-4 py-20 sm:px-6">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">
-          Sign in or sign up
+          {m.eyebrow}
         </p>
         <h1 className="mt-2 text-2xl font-semibold text-slate-950 sm:text-3xl">
-          One email, no password
+          {m.title}
         </h1>
 
         {state === 'checking-session' && (
-          <p className="mt-6 text-sm text-slate-500">Checking your session…</p>
+          <p className="mt-6 text-sm text-slate-500">{m.checking}</p>
         )}
 
         {state === 'already-signed-in' && (
           <div className="mt-6 rounded-3xl border border-emerald-100 bg-emerald-50/60 p-5">
             <p className="text-sm font-semibold text-emerald-900">
-              You&apos;re already signed in.
+              {m.alreadySignedIn}
             </p>
             <Link
               href={hasProfile ? '/matches' : '/account'}
               className="mt-3 inline-flex h-11 items-center justify-center rounded-full bg-emerald-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
             >
-              {hasProfile ? 'View my matches' : 'Go to my account'}
+              {hasProfile ? m.viewMatches : m.goToAccount}
             </Link>
           </div>
         )}
@@ -136,12 +141,10 @@ export default function SignInPage() {
         {state === 'sent' && (
           <div className="mt-6 rounded-3xl border border-emerald-100 bg-emerald-50/60 p-5">
             <p className="text-sm font-semibold text-emerald-900">
-              {emailSent ? 'Check your inbox' : "We couldn't send that email"}
+              {emailSent ? m.checkInbox : m.couldNotSend}
             </p>
             <p className="mt-1 text-sm leading-6 text-emerald-800">
-              {emailSent
-                ? `We sent a sign-in link to ${email}. Click it to continue — it expires in 15 minutes.`
-                : 'Something went wrong sending that email — please try again in a moment.'}
+              {emailSent ? m.sentToContinue(email) : m.sendFailed}
             </p>
             {emailSent && <SignInCodeForm email={email} />}
           </div>
@@ -150,19 +153,19 @@ export default function SignInPage() {
         {(state === 'idle' || state === 'submitting' || state === 'error' || state === 'rate-limited') && (
           <>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Enter your email and we&apos;ll send you a secure sign-in link —
-              new here or coming back, it works the same way either time.
+              {m.intro}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3">
               <label>
-                <span className="sr-only">Email address</span>
+                <span className="sr-only">{m.emailLabel}</span>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={m.emailPlaceholder}
+                  dir="ltr"
                   className="w-full rounded-3xl border border-slate-200 bg-slate-50 px-5 py-3 text-base text-slate-900 shadow-sm shadow-slate-200/50 transition-all duration-200 placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100"
                 />
               </label>
@@ -171,33 +174,36 @@ export default function SignInPage() {
                 disabled={state === 'submitting'}
                 className="inline-flex h-12 items-center justify-center rounded-full bg-emerald-400 px-6 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {state === 'submitting' ? 'Sending…' : 'Send me a sign-in link'}
+                {state === 'submitting' ? m.sending : m.sendLink}
               </button>
             </form>
 
             {state === 'error' && (
               <p className="mt-2 text-sm text-red-600">
-                Something went wrong — please try again.
+                {m.error}
               </p>
             )}
 
             {state === 'rate-limited' && (
               <p className="mt-2 text-sm text-red-600">
-                Too many attempts — please wait a few minutes and try again.
+                {m.rateLimited}
               </p>
             )}
 
             <p className="mt-6 text-sm text-slate-500">
-              Prefer some guidance first?{' '}
-              <Link href="/assessment" className="font-semibold text-emerald-700 underline underline-offset-2">
-                Take our free assessment
+              {m.guidanceBefore}{' '}
+              <Link
+                href={localizedHref('/assessment', lang)}
+                className="font-semibold text-emerald-700 underline underline-offset-2"
+              >
+                {m.guidanceLink}
               </Link>{' '}
-              to see how your profile fits.
+              {m.guidanceAfter}
             </p>
           </>
         )}
       </section>
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </main>
   );
 }

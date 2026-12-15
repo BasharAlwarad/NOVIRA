@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/api/auth';
+import type { Lang } from '@/lib/i18n';
+import { PLAN_PAGE_COMMON } from '@/lib/i18n/messages/plan-pages';
 
 // "← Back to matches" on the plans pages, only for signed-in users with
 // a profile (docs/product/App-Review.md B2) — a visitor arriving from the homepage or
 // a shared link has no matches to go back to.
-export function BackToMatchesLink() {
+export function BackToMatchesLink({ lang = 'en' }: { lang?: Lang } = {}) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function BackToMatchesLink() {
       href="/matches"
       className="mb-4 inline-flex h-5 items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900"
     >
-      ← Back to matches
+      {PLAN_PAGE_COMMON[lang].backToMatches}
     </Link>
   );
 }

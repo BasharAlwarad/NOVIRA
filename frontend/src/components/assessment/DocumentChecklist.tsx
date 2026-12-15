@@ -1,3 +1,7 @@
+'use client';
+
+import { useLang } from '@/lib/i18n/lang-context';
+import { RESULT_MESSAGES, translateEngineText } from '@/lib/i18n/messages/result';
 import type { EvaluablePath } from '@/lib/assessment-verdict';
 import { getDocumentChecklistItems } from '@/lib/result-display';
 
@@ -7,12 +11,14 @@ interface DocumentChecklistProps {
 }
 
 export function DocumentChecklist({ highlightedPath, country }: DocumentChecklistProps) {
+  const lang = useLang();
+  const m = RESULT_MESSAGES[lang].documents;
   const items = getDocumentChecklistItems(highlightedPath, country);
 
   return (
     <div>
       <p className="mb-2 text-sm font-semibold text-slate-900">
-        Documents you&apos;ll likely need
+        {m.title}
       </p>
       <ul className="space-y-2">
         {items.map((item) => (
@@ -24,14 +30,12 @@ export function DocumentChecklist({ highlightedPath, country }: DocumentChecklis
               aria-hidden="true"
               className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300"
             />
-            <span>{item}</span>
+            <span>{translateEngineText(item, lang)}</span>
           </li>
         ))}
       </ul>
       <p className="mt-3 text-xs text-slate-500">
-        General information based on typical requirements, not personalized
-        legal or immigration advice. A licensed advisor can confirm exactly
-        what applies to your situation.
+        {m.note}
       </p>
     </div>
   );

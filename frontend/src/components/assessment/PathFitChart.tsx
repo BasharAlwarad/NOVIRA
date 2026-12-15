@@ -1,3 +1,7 @@
+'use client';
+
+import { useLang } from '@/lib/i18n/lang-context';
+import { translateEngineText } from '@/lib/i18n/messages/result';
 import type { EvaluablePath, PathScore } from '@/lib/assessment-verdict';
 import { FIT_LABELS, FIT_WIDTH, PATH_NAMES } from '@/lib/result-display';
 
@@ -7,6 +11,7 @@ interface PathFitChartProps {
 }
 
 export function PathFitChart({ scores, highlightedPath }: PathFitChartProps) {
+  const lang = useLang();
   const sortedScores = [...scores].sort((a, b) => b.ratio - a.ratio);
 
   return (
@@ -18,7 +23,7 @@ export function PathFitChart({ scores, highlightedPath }: PathFitChartProps) {
           <div key={score.path}>
             <div className="mb-1.5 flex items-baseline justify-between gap-3">
               <span className="text-sm font-semibold text-slate-900">
-                {PATH_NAMES[score.path]}
+                {translateEngineText(PATH_NAMES[score.path], lang)}
               </span>
               <span
                 className={[
@@ -26,7 +31,7 @@ export function PathFitChart({ scores, highlightedPath }: PathFitChartProps) {
                   isHighlighted ? 'text-emerald-700' : 'text-slate-500',
                 ].join(' ')}
               >
-                {FIT_LABELS[score.fit]}
+                {translateEngineText(FIT_LABELS[score.fit], lang)}
               </span>
             </div>
             <div

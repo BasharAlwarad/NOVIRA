@@ -15,6 +15,8 @@ import {
 import { TierCard, GOLD_BULLETS } from '@/components/tier-card';
 import type { Tier3Case, Tier3CaseStatus } from '@/lib/contracts/tier3';
 import type { EffectiveTier } from '@/lib/contracts/account';
+import type { Lang } from '@/lib/i18n';
+import { TIER3_REQUEST_MESSAGES } from '@/lib/i18n/messages/plan-pages';
 
 const TIER3_STATUS_LABELS: Record<Tier3CaseStatus, string> = {
   Requested: "We've received your request — we'll reach out here to schedule a conversation.",
@@ -132,8 +134,12 @@ export function Tier3RequestCard({
   effectiveTier,
   compact = false,
   placement = 'combined',
+  lang = 'en',
 }: {
   effectiveTier: EffectiveTier;
+  // Arabic covers only what a visitor without a case sees (the request box
+  // and the "Requested" status); the other case states are signed-in pages.
+  lang?: Lang;
   // Same opt-in tight-card style TierUpgradeOptions gained alongside this
   // (see its own comment for the full reasoning) — only applies to this
   // component's idle "want full-service help?" pitch state, the common
@@ -166,6 +172,7 @@ export function Tier3RequestCard({
   // conversation") stays on the Plan tab, via 'standalone'.
   placement?: 'combined' | 'standalone' | 'action-only';
 }) {
+  const m = TIER3_REQUEST_MESSAGES[lang];
   const [tier3Case, setTier3Case] = useState<Tier3Case | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -267,9 +274,11 @@ export function Tier3RequestCard({
       <div className={`rounded-2xl border border-yellow-200 bg-yellow-50/60 p-4 ${fullWidthIfCompact}`}>
         <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
           <Crown className="h-4 w-4 shrink-0 text-yellow-600" aria-hidden="true" />
-          Your full-service request
+          {m.statusTitle}
         </p>
-        <p className="mt-1 text-sm text-slate-600">{TIER3_STATUS_LABELS[tier3Case.status]}</p>
+        <p className="mt-1 text-sm text-slate-600">
+          {lang === 'ar' && tier3Case.status === 'Requested' ? m.requested : TIER3_STATUS_LABELS[tier3Case.status]}
+        </p>
         {tier3Case.targetOpportunityTitle && (
           <p className="mt-1 text-xs text-slate-500">
             {tier3Case.targetOpportunityTitle}
@@ -323,7 +332,11 @@ export function Tier3RequestCard({
       const result = await requestTier3();
       setTier3Case(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send your request.');
+      if (lang === 'ar') {
+        setError(err instanceof Error && err.name === 'NotSignedInError' ? m.signInFirst : m.failed);
+      } else {
+        setError(err instanceof Error ? err.message : m.failed);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -356,23 +369,19 @@ export function Tier3RequestCard({
 
   return (
     <div className="rounded-2xl bg-slate-900 p-4">
-      <p className="text-sm font-semibold text-white">Want full-service help?</p>
-      <p className="mt-2 text-sm leading-6 text-slate-300">
-        We&apos;ll help you complete and submit your application, start to finish, under a signed
-        agreement — including a real conversation first, so you know exactly what&apos;s involved
-        before anything is decided.
-      </p>
+      <p className="text-sm font-semibold text-white">{m.title}</p>
+      <p className="mt-2 text-sm leading-6 text-slate-300">{m.body}</p>
       <button
         type="button"
         onClick={handleRequest}
         disabled={submitting}
         className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-white px-5 text-sm font-semibold text-slate-900 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {submitting ? 'Sending…' : 'Request full-service help'}
+        {submitting ? m.sending : m.request}
       </button>
       {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
       <p className="mt-3 text-xs text-slate-400">
-        No payment or commitment yet — we&apos;ll reach out to schedule a conversation.
+        {m.note}
       </p>
     </div>
   );

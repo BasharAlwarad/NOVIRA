@@ -5,6 +5,8 @@ import {
   SearchableSelect,
   type SearchableSelectOption,
 } from '@/components/assessment/SearchableSelect';
+import { useLang } from '@/lib/i18n/lang-context';
+import { WIZARD_MESSAGES } from '@/lib/i18n/messages/assessment';
 
 interface FieldMultiPickerProps {
   options: ReadonlyArray<SearchableSelectOption>;
@@ -32,6 +34,7 @@ export function FieldMultiPicker({
   exclude = [],
 }: FieldMultiPickerProps) {
   const [open, setOpen] = useState(false);
+  const m = WIZARD_MESSAGES[useLang()];
   const labelFor = (v: string) => options.find((o) => o.value === v)?.label ?? v;
   const available = options.filter((o) => !value.includes(o.value) && !exclude.includes(o.value));
   const atMax = value.length >= max;
@@ -39,14 +42,14 @@ export function FieldMultiPicker({
   return (
     <div className="space-y-3">
       {value.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label={`${label}: selected`}>
+        <ul className="flex flex-wrap gap-2" aria-label={m.selected(label)}>
           {value.map((v) => (
             <li key={v}>
               <button
                 type="button"
                 onClick={() => onChange(value.filter((x) => x !== v))}
                 className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
-                aria-label={`Remove ${labelFor(v)}`}
+                aria-label={m.remove(labelFor(v))}
               >
                 {labelFor(v)}
                 <span aria-hidden="true">×</span>
@@ -57,7 +60,7 @@ export function FieldMultiPicker({
       )}
 
       {atMax ? (
-        <p className="text-xs text-slate-500">That&apos;s the maximum of {max}. Remove one to pick another.</p>
+        <p className="text-xs text-slate-500">{m.maxReached(max)}</p>
       ) : open ? (
         <div className="space-y-2">
           <SearchableSelect
@@ -75,7 +78,7 @@ export function FieldMultiPicker({
             onClick={() => setOpen(false)}
             className="text-sm font-medium text-slate-600 underline-offset-4 hover:underline"
           >
-            Cancel
+            {m.cancel}
           </button>
         </div>
       ) : (
@@ -84,7 +87,7 @@ export function FieldMultiPicker({
           onClick={() => setOpen(true)}
           className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:border-emerald-400 hover:text-emerald-800"
         >
-          + {value.length === 0 ? 'Add a field' : 'Add another field'}
+          + {value.length === 0 ? m.addField : m.addAnotherField}
         </button>
       )}
     </div>

@@ -24,6 +24,19 @@ function remember(response: NextResponse, lang: 'en' | 'ar'): NextResponse {
   return response;
 }
 
+// Next fetches linked pages in the background (prefetch). Those requests
+// are not a visit and must not change the remembered language: found by the
+// browser tests, a prefetch of an /ar link landing after a click on
+// "English" switched the cookie back to Arabic.
+function isPrefetch(request: NextRequest): boolean {
+  const h = request.headers;
+  return (
+    h.has('next-router-prefetch') ||
+    h.get('purpose') === 'prefetch' ||
+    (h.get('sec-purpose') ?? '').includes('prefetch')
+  );
+}
+
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   const remembered = request.cookies.get(LANG_COOKIE)?.value;
@@ -36,7 +49,7 @@ export function proxy(request: NextRequest) {
 
   if (isArabicPath(pathname)) {
     const response = NextResponse.next();
-    return remembered === 'ar' ? response : remember(response, 'ar');
+    return remembered === 'ar' || isPrefetch(request) ? response : remember(response, 'ar');
   }
 
   if (remembered === 'ar' && ARABIC_PATHS.includes(pathname)) {

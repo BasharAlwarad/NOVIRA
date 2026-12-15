@@ -1,11 +1,15 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useLang } from '@/lib/i18n/lang-context';
+import { WIZARD_MESSAGES } from '@/lib/i18n/messages/assessment';
 
 export interface SearchableSelectOption {
   label: string;
   value: string;
   description?: string;
+  // Extra words the search also matches (the English name on Arabic pages).
+  keywords?: string;
 }
 
 interface SearchableSelectProps {
@@ -27,9 +31,12 @@ export function SearchableSelect({
   options,
   value,
   onChange,
-  placeholder = 'Search…',
-  label = 'Occupation field',
+  placeholder: placeholderProp,
+  label: labelProp,
 }: SearchableSelectProps) {
+  const m = WIZARD_MESSAGES[useLang()];
+  const placeholder = placeholderProp ?? m.search;
+  const label = labelProp ?? m.searchLabel;
   const listboxId = useId();
   const [query, setQuery] = useState('');
   // Starts on whichever option is actually selected, not always index 0 —
@@ -90,7 +97,8 @@ export function SearchableSelect({
     return options.filter(
       (option) =>
         option.label.toLowerCase().includes(normalizedQuery) ||
-        option.description?.toLowerCase().includes(normalizedQuery)
+        option.description?.toLowerCase().includes(normalizedQuery) ||
+        option.keywords?.toLowerCase().includes(normalizedQuery)
     );
   }, [options, query]);
 
@@ -161,7 +169,7 @@ export function SearchableSelect({
       >
         {filteredOptions.length === 0 ? (
           <li role="option" aria-selected={false} aria-disabled="true" className="px-4 py-3 text-sm text-slate-500">
-            No matches — try a different search.
+            {m.noMatches}
           </li>
         ) : (
           filteredOptions.flatMap((option, index) => {

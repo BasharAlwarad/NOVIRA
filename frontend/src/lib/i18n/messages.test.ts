@@ -11,6 +11,18 @@ import {
 import { ARABIC_LINK_TEXT, FOOTER_MESSAGES, NAV_MESSAGES } from '@/lib/i18n/messages/chrome';
 import { HOME_MESSAGES } from '@/lib/i18n/messages/home';
 import { PLANS_MESSAGES } from '@/lib/i18n/messages/plans';
+import { WIZARD_MESSAGES } from '@/lib/i18n/messages/assessment';
+import { COUNTS_MESSAGES, RESULT_MESSAGES } from '@/lib/i18n/messages/result';
+import { SIGNIN_MESSAGES, SIGNUP_PROMPT_MESSAGES } from '@/lib/i18n/messages/signin';
+import { CAREER_MESSAGES, LANGUAGE_PATH_MESSAGES, RECOGNITION_MESSAGES } from '@/lib/i18n/messages/cards';
+import {
+  PLAN_PAGE_COMMON,
+  TIER1_PAGE,
+  TIER2_PAGE,
+  TIER3_PAGE,
+  TIER3_REQUEST_MESSAGES,
+} from '@/lib/i18n/messages/plan-pages';
+import { PAGE_META } from '@/lib/i18n/messages/page-meta';
 import { FIELD_PAGE_LINKS } from '@/lib/field-pages';
 import { GUIDES } from '@/lib/guides';
 import { EGP_NOTE, EGP_PER_EUR, EGP_RATE_DATE, formatEgp, egpRounded } from '@/lib/tier-pricing';
@@ -22,6 +34,20 @@ const ALL_MESSAGES: Record<string, Messages<unknown>> = {
   plans: PLANS_MESSAGES,
   nav: NAV_MESSAGES,
   footer: FOOTER_MESSAGES,
+  wizard: WIZARD_MESSAGES,
+  result: RESULT_MESSAGES,
+  counts: COUNTS_MESSAGES,
+  signin: SIGNIN_MESSAGES,
+  signupPrompt: SIGNUP_PROMPT_MESSAGES,
+  languagePath: LANGUAGE_PATH_MESSAGES,
+  recognition: RECOGNITION_MESSAGES,
+  career: CAREER_MESSAGES,
+  planCommon: PLAN_PAGE_COMMON,
+  tier1: TIER1_PAGE,
+  tier2: TIER2_PAGE,
+  tier3: TIER3_PAGE,
+  tier3Request: TIER3_REQUEST_MESSAGES,
+  pageMeta: PAGE_META,
 };
 
 // Walks the English and Arabic blocks side by side and lists every place
@@ -76,7 +102,7 @@ describe('translations', () => {
     // Catches an English line pasted into the Arabic block by mistake.
     // Brand and product names alone ("English" on the switch) are allowed.
     const notArabic = allStrings(ALL_MESSAGES[name].ar).filter(
-      (s) => !/[؀-ۿ]/.test(s) && !['English', 'This page in English'].includes(s),
+      (s) => !/[؀-ۿ]/.test(s) && !['English', 'This page in English', 'you@example.com'].includes(s),
     );
     expect(notArabic).toEqual([]);
   });
@@ -120,10 +146,12 @@ describe('language paths', () => {
     expect(hasArabic('/')).toBe(true);
     expect(localizedHref('/', 'ar')).toBe('/ar');
     expect(localizedHref('/#services', 'ar')).toBe('/ar#services');
-    expect(localizedHref('/assessment', 'ar')).toBe('/assessment');
+    expect(localizedHref('/assessment', 'ar')).toBe('/ar/assessment');
+    expect(localizedHref('/plans/tier-1', 'ar')).toBe('/ar/plans/tier-1');
+    expect(localizedHref('/funding', 'ar')).toBe('/funding');
     expect(localizedHref('/', 'en')).toBe('/');
-    expect(leadsToEnglish('/assessment', 'ar')).toBe(true);
+    expect(leadsToEnglish('/funding', 'ar')).toBe(true);
     expect(leadsToEnglish('/', 'ar')).toBe(false);
-    expect(leadsToEnglish('/assessment', 'en')).toBe(false);
+    expect(leadsToEnglish('/funding', 'en')).toBe(false);
   });
 });

@@ -150,7 +150,7 @@ Arabic for the pages a new visitor sees:
 | Stage | What | Days | Status |
 |---|---|---|---|
 | A | Groundwork: Arabic under `/ar/...` (English addresses unchanged), language switch remembered in a cookie (no browser-language redirect), right-to-left layout, text in one typed dictionary per area with a test that fails on a missing translation; the Arabic home page | 1.5 | **Built 2026-12-15** (`docs/engineering/architecture/languages.md`) |
-| B | Assessment, result, sign-in, the three plan pages; a full Arabic assessment run in the end-to-end suite | 2 | |
+| B | Assessment, result, sign-in, the three plan pages; a full Arabic assessment run in the end-to-end suite | 3 (was 2: ≈5,500 words of text, plus the rules-engine sentences and the three fact cards) | **Built 2026-12-15** (`docs/engineering/architecture/languages.md`) |
 | C | Guides, `/guides`, nursing page; hreflang (§1.6 item 8), sitemap, Arabic breadcrumbs; `/ar` pages indexable | 2 | |
 | D | Signed-in pages, interface text only; storing the user's language on the account is a DB change (ask first) | 1.5 | |
 
@@ -161,9 +161,10 @@ Arabic for the pages a new visitor sees:
   - all unit and browser tests;
   - `lang`/`dir`, no overflow at 375/1280 px, axe, screenshots viewed;
   - legal check on the Arabic wording.
-- **Open from stage A:**
-  - F checks the Arabic home page;
-  - the `novira_lang` cookie goes into the privacy notice (L2).
+- **Open from stages A and B:**
+  - F checks the Arabic wording (home, assessment, result, sign-in, plan pages);
+  - the `novira_lang` cookie goes into the privacy notice (L2);
+  - `/auth/verify`, `/matches` and the Gold case states stay English until stage D.
 
 ## 1.8 Founder tasks during the MVP (the build depends on these)
 

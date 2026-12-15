@@ -5,6 +5,10 @@ import { fetchOpportunityCounts } from '@/lib/api/opportunity-counts';
 import type { MatchTeaser, OpportunityCountsResponse } from '@/lib/contracts/opportunity-counts';
 import type { ProfileSnapshot } from '@/lib/contracts/leads';
 import { occupationFieldLabel } from '@/lib/occupation-field-label';
+import type { Lang } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { occupationFieldName } from '@/lib/i18n/messages/assessment';
+import { COUNTS_MESSAGES, translateEngineText } from '@/lib/i18n/messages/result';
 
 interface OpportunityCountsProps {
   profile: ProfileSnapshot;
@@ -33,6 +37,8 @@ type LoadState =
  */
 export function OpportunityCounts({ profile, onLoaded }: OpportunityCountsProps) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const lang = useLang();
+  const m = COUNTS_MESSAGES[lang];
 
   useEffect(() => {
     let cancelled = false;
@@ -63,7 +69,7 @@ export function OpportunityCounts({ profile, onLoaded }: OpportunityCountsProps)
   return (
     <div>
       <p className="mb-2 text-sm font-semibold text-slate-900">
-        Matching opportunities
+        {m.title}
       </p>
 
       {state.status === 'loading' && (
@@ -82,8 +88,7 @@ export function OpportunityCounts({ profile, onLoaded }: OpportunityCountsProps)
 
       {state.status === 'error' && (
         <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-          We couldn&apos;t load matching opportunities right now. This
-          doesn&apos;t affect your saved result.
+          {m.error}
         </p>
       )}
 
@@ -95,26 +100,25 @@ export function OpportunityCounts({ profile, onLoaded }: OpportunityCountsProps)
                 {state.counts.ausbildungCount}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Ausbildung positions
+                {m.ausbildung}
               </p>
-              <RelatedCountNote related={state.counts.ausbildungRelatedCount} />
+              <RelatedCountNote related={state.counts.ausbildungRelatedCount} lang={lang} />
             </div>
             <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-center">
               <p className="text-2xl font-semibold text-slate-900">
                 {state.counts.universityCount}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                University programs
+                {m.university}
               </p>
-              <RelatedCountNote related={state.counts.universityRelatedCount} />
+              <RelatedCountNote related={state.counts.universityRelatedCount} lang={lang} />
             </div>
           </div>
           {state.counts.topMatch && (
-            <TopMatchTeaser match={state.counts.topMatch} />
+            <TopMatchTeaser match={state.counts.topMatch} lang={lang} />
           )}
           <p className="mt-3 text-xs text-slate-500">
-            Matched against your self-reported answers — not yet verified by
-            us.
+            {m.note}
           </p>
         </>
       )}
@@ -130,16 +134,18 @@ const FIT_STYLES: Record<string, string> = {
 
 // Related-field matches (docs/engineering/studies/Matching-Algorithm-Study.md §9) are counted in the
 // total but named separately, so the number never reads as inflated.
-function RelatedCountNote({ related }: { related?: number }) {
+function RelatedCountNote({ related, lang }: { related?: number; lang: Lang }) {
   if (!related) return null;
-  return <p className="mt-0.5 text-xs text-slate-500">incl. {related} in related fields</p>;
+  return <p className="mt-0.5 text-xs text-slate-500">{COUNTS_MESSAGES[lang].related(related)}</p>;
 }
 
-function TopMatchTeaser({ match }: { match: MatchTeaser }) {
+function TopMatchTeaser({ match, lang }: { match: MatchTeaser; lang: Lang }) {
+  const m = COUNTS_MESSAGES[lang];
+  const fieldName = (slug: string) => occupationFieldName(slug, occupationFieldLabel(slug), lang);
   return (
     <div className="mt-3 rounded-3xl border border-emerald-200 bg-white p-4">
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
-        Your top {match.path === 'University' ? 'university' : 'Ausbildung'} match
+        {m.topMatch(match.path === 'University')}
       </p>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -147,21 +153,21 @@ function TopMatchTeaser({ match }: { match: MatchTeaser }) {
           {match.location && <p className="mt-0.5 text-xs text-slate-500">{match.location}</p>}
           {match.targetField && (
             <p className="mt-0.5 text-xs text-slate-500">
-              In a field you&apos;d like to move into: {occupationFieldLabel(match.targetField)}
+              {m.targetField(fieldName(match.targetField))}
             </p>
           )}
           {match.relatedField && (
             <p className="mt-0.5 text-xs text-slate-500">
-              In a related field: {occupationFieldLabel(match.relatedField)} — not exactly yours
+              {m.relatedField(fieldName(match.relatedField))}
             </p>
           )}
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${FIT_STYLES[match.fitLabel] ?? FIT_STYLES['Limited fit']}`}>
-          {match.fitLabel}
+          {translateEngineText(match.fitLabel, lang)}
         </span>
       </div>
       <p className="mt-3 text-xs leading-5 text-slate-600">
-        Sign up free to see who offers it, what it asks for and how to apply.
+        {m.signUp}
       </p>
     </div>
   );

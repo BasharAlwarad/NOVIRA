@@ -1,5 +1,7 @@
 'use client';
 
+import { useLang } from '@/lib/i18n/lang-context';
+import { WIZARD_MESSAGES } from '@/lib/i18n/messages/assessment';
 import { OptionCard } from '@/components/assessment/OptionCard';
 import { QuestionCard } from '@/components/assessment/QuestionCard';
 import { QuestionTransition } from '@/components/assessment/QuestionTransition';
@@ -11,6 +13,8 @@ export interface AssessmentStepOption {
   label: string;
   value: string;
   description?: string;
+  // Extra search words (the English name on Arabic pages).
+  keywords?: string;
 }
 
 export interface AssessmentStepQuestion {
@@ -52,11 +56,12 @@ export function AssessmentStep({
   onAnswerChange,
 }: AssessmentStepProps) {
   const isTextarea = question.kind === 'textarea';
+  const m = WIZARD_MESSAGES[useLang()];
 
   return (
     <QuestionTransition transitionKey={`${question.id}-${stepIndex}`}>
       <QuestionCard
-        eyebrow={`Question ${stepIndex + 1} of ${totalSteps}`}
+        eyebrow={m.question(stepIndex + 1, totalSteps)}
         title={question.prompt}
         description={question.description ?? question.helpText}
       >

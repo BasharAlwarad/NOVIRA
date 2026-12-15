@@ -14,9 +14,15 @@ import { NavigationButtons } from '@/components/assessment/NavigationButtons';
 import { ProgressBar } from '@/components/assessment/ProgressBar';
 import { StepIndicator } from '@/components/assessment/StepIndicator';
 import { useAssessment } from '@/hooks/useAssessment';
+import type { Lang } from '@/lib/i18n';
+import { englishPath, localizedHref } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
 import {
-  ASSESSMENT_QUESTION_DEFINITIONS,
-  ASSESSMENT_STEP_DEFINITIONS,
+  WIZARD_MESSAGES,
+  localizedQuestionDefinitions,
+  localizedStepDefinitions,
+} from '@/lib/i18n/messages/assessment';
+import {
   type AssessmentQuestionDefinition,
   type AssessmentQuestionId,
   type AssessmentSnapshot,
@@ -60,9 +66,12 @@ function toStepQuestion(
 
 // One main question per step; any further questions on the same step are
 // optional follow-ups shown under it (study §10).
-const WIZARD_QUESTIONS: ReadonlyArray<AssessmentStepQuestion> =
-  ASSESSMENT_STEP_DEFINITIONS.map((step) => {
-    const stepQuestions = ASSESSMENT_QUESTION_DEFINITIONS.filter(
+// One entry per step, in the page's language (§1.7: the text comes from
+// lib/i18n/messages/assessment.ts on Arabic pages; ids and values never change).
+function buildWizardQuestions(lang: Lang): ReadonlyArray<AssessmentStepQuestion> {
+  const questionDefinitions = localizedQuestionDefinitions(lang);
+  return localizedStepDefinitions(lang).map((step) => {
+    const stepQuestions = questionDefinitions.filter(
       (candidate) => candidate.stepId === step.id
     ) as ReadonlyArray<AssessmentQuestionDefinition<AssessmentQuestionId>>;
     const question = stepQuestions[0];
@@ -90,23 +99,33 @@ const WIZARD_QUESTIONS: ReadonlyArray<AssessmentStepQuestion> =
         | undefined,
     };
   });
+}
 
-const STEP_TITLES = ASSESSMENT_STEP_DEFINITIONS.map((step) => ({
-  title: step.title,
-}));
+const WIZARD_QUESTIONS_BY_LANG: Record<Lang, ReadonlyArray<AssessmentStepQuestion>> = {
+  en: buildWizardQuestions('en'),
+  ar: buildWizardQuestions('ar'),
+};
 
-function getCurrentStepConfig(currentStepIndex: number) {
-  return WIZARD_QUESTIONS[
-    Math.min(Math.max(currentStepIndex, 0), WIZARD_QUESTIONS.length - 1)
-  ];
+const STEP_TITLES_BY_LANG: Record<Lang, ReadonlyArray<{ title: string }>> = {
+  en: localizedStepDefinitions('en').map((step) => ({ title: step.title })),
+  ar: localizedStepDefinitions('ar').map((step) => ({ title: step.title })),
+};
+
+function getCurrentStepConfig(questions: ReadonlyArray<AssessmentStepQuestion>, currentStepIndex: number) {
+  return questions[Math.min(Math.max(currentStepIndex, 0), questions.length - 1)];
 }
 
 export function AssessmentWizard({
   onComplete,
-  redirectTo = '/assessment/result',
-  finalStepLabel = 'See my result',
+  redirectTo: redirectToProp,
+  finalStepLabel: finalStepLabelProp,
 }: AssessmentWizardProps) {
   const router = useRouter();
+  const lang = useLang();
+  const m = WIZARD_MESSAGES[lang];
+  const WIZARD_QUESTIONS = WIZARD_QUESTIONS_BY_LANG[lang];
+  const redirectTo = redirectToProp ?? localizedHref('/assessment/result', lang);
+  const finalStepLabel = finalStepLabelProp ?? m.seeResult;
   const [saving, setSaving] = useState(false);
   const {
     assessment,
@@ -119,8 +138,8 @@ export function AssessmentWizard({
   } = useAssessment();
 
   const currentStepConfig = useMemo(
-    () => getCurrentStepConfig(assessment.currentStepIndex),
-    [assessment.currentStepIndex]
+    () => getCurrentStepConfig(WIZARD_QUESTIONS, assessment.currentStepIndex),
+    [WIZARD_QUESTIONS, assessment.currentStepIndex]
   );
 
   const answeredCount = useMemo(() => {
@@ -137,11 +156,11 @@ export function AssessmentWizard({
 
       return answer != null ? count + 1 : count;
     }, 0);
-  }, [assessment.answers]);
+  }, [WIZARD_QUESTIONS, assessment.answers]);
 
   // Funnel analytics (docs/product/App-Review.md E4): which step people reach. Only
   // the real funnel, not /assessment/edit (signed-in profile edits).
-  const isFunnel = redirectTo === '/assessment/result';
+  const isFunnel = englishPath(redirectTo) === '/assessment/result';
   useEffect(() => {
     if (isFunnel) track('Assessment step', { step: assessment.currentStepIndex + 1 });
   }, [isFunnel, assessment.currentStepIndex]);
@@ -203,7 +222,7 @@ export function AssessmentWizard({
 
         <StepIndicator
           currentStepIndex={assessment.currentStepIndex}
-          steps={STEP_TITLES}
+          steps={STEP_TITLES_BY_LANG[lang]}
           onStepSelect={handleStepJump}
         />
 
@@ -223,7 +242,7 @@ export function AssessmentWizard({
             isFinalStep={isFinalStep}
             onPrevious={previousStep}
             onNext={handleNext}
-            nextLabel={isFinalStep ? (saving ? 'Saving…' : finalStepLabel) : 'Next'}
+            nextLabel={isFinalStep ? (saving ? m.saving : finalStepLabel) : m.next}
           />
         </div>
       </div>

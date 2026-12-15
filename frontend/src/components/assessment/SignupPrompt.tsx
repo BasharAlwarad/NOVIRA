@@ -12,6 +12,9 @@ import type {
 } from '@/lib/contracts/leads';
 import type { RequirementCheck, RequirementStatus } from '@/lib/eligibility-check';
 import { SignInCodeForm } from '@/components/sign-in-code-form';
+import { localizedHref } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { SIGNIN_MESSAGES, SIGNUP_PROMPT_MESSAGES } from '@/lib/i18n/messages/signin';
 
 const ELIGIBILITY_STATUS_MAP: Record<RequirementStatus, EligibilityCheckStatus> = {
   met: 'Met',
@@ -83,6 +86,9 @@ export function SignupPrompt({
   documentChecklist: string[];
   eligibilityChecks: RequirementCheck[];
 }) {
+  const lang = useLang();
+  const s = SIGNIN_MESSAGES[lang];
+  const m = SIGNUP_PROMPT_MESSAGES[lang];
   const [session, setSession] = useState<SessionState>('checking-session');
   const [dismissed, setDismissed] = useState(false);
   const [email, setEmail] = useState('');
@@ -133,13 +139,13 @@ export function SignupPrompt({
     return (
       <div className="rounded-3xl border border-emerald-100 bg-emerald-50/60 p-5">
         <p className="text-sm font-semibold text-emerald-900">
-          You&apos;re signed in — your matching opportunities are ready.
+          {m.signedIn}
         </p>
         <Link
           href="/matches"
           className="mt-3 inline-flex h-11 items-center justify-center rounded-full bg-emerald-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
         >
-          View my matches
+          {s.viewMatches}
         </Link>
       </div>
     );
@@ -154,12 +160,10 @@ export function SignupPrompt({
     return (
       <div className="rounded-3xl border border-emerald-100 bg-emerald-50/60 p-5">
         <p className="text-sm font-semibold text-emerald-900">
-          {signupEmailSent ? 'Check your inbox' : "We couldn't send that email"}
+          {signupEmailSent ? s.checkInbox : s.couldNotSend}
         </p>
         <p className="mt-1 text-sm leading-6 text-emerald-800">
-          {signupEmailSent
-            ? `We sent a sign-in link to ${email}. Click it to see your matching opportunities — it expires in 15 minutes.`
-            : "Something went wrong sending that email — please try again in a moment."}
+          {signupEmailSent ? m.sentToMatches(email) : s.sendFailed}
         </p>
         {signupEmailSent && <SignInCodeForm email={email} />}
       </div>
@@ -191,7 +195,7 @@ export function SignupPrompt({
         adviceText,
         pathFit,
         documentChecklist,
-        continueUrl: `${window.location.origin}/assessment/result`,
+        continueUrl: `${window.location.origin}${localizedHref('/assessment/result', lang)}`,
         profile,
         eligibilityChecks: eligibilityChecks.map((check) => ({
           label: check.label,
@@ -208,34 +212,32 @@ export function SignupPrompt({
 
   const saveButtonLabel =
     saveStatus === 'submitting'
-      ? 'Saving…'
+      ? m.saving
       : saveStatus === 'sent'
         ? saveEmailSent
-          ? 'Sent ✓'
-          : 'Saved (email failed)'
-        : 'Save & email me';
+          ? m.saved
+          : m.savedNoEmail
+        : m.save;
 
   return (
     <div>
       <p className="text-sm font-semibold text-slate-900">
-        Ready to see the actual opportunities?
+        {m.title}
       </p>
       <p className="mt-1 text-sm leading-6 text-slate-600">
-        Create a free account — no password, just a sign-in link by email —
-        to see the real Ausbildung and university opportunities matched to
-        your profile. Not ready yet? We can just email you a copy of this
-        result instead.
+        {m.body}
       </p>
 
       <form onSubmit={handleSignup} className="mt-4 flex flex-col gap-3 sm:flex-row">
         <label className="flex-1">
-          <span className="sr-only">Email address</span>
+          <span className="sr-only">{s.emailLabel}</span>
           <input
             type="email"
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
+            placeholder={s.emailPlaceholder}
+            dir="ltr"
             className="w-full rounded-3xl border border-slate-200 bg-slate-50 px-5 py-3 text-base text-slate-900 shadow-sm shadow-slate-200/50 transition-all duration-200 placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100"
           />
         </label>
@@ -247,7 +249,7 @@ export function SignupPrompt({
             disabled={signupStatus === 'submitting'}
             className="inline-flex h-12 shrink-0 items-center min-[440px]:flex-1 min-[440px]:shrink justify-center rounded-full bg-emerald-400 px-6 text-sm font-semibold whitespace-nowrap text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
           >
-            {signupStatus === 'submitting' ? 'Sending…' : 'Send me a sign-in link'}
+            {signupStatus === 'submitting' ? s.sending : s.sendLink}
           </button>
           <button
             type="button"
@@ -261,29 +263,17 @@ export function SignupPrompt({
       </form>
 
       {signupStatus === 'error' && (
-        <p className="mt-2 text-sm text-red-600">
-          Something went wrong sending the sign-in link — please try again.
-        </p>
+        <p className="mt-2 text-sm text-red-600">{m.linkError}</p>
       )}
-      {signupStatus === 'rate-limited' && (
-        <p className="mt-2 text-sm text-red-600">
-          Too many attempts — please wait a few minutes and try again.
-        </p>
-      )}
+      {signupStatus === 'rate-limited' && <p className="mt-2 text-sm text-red-600">{s.rateLimited}</p>}
       {saveStatus === 'error' && (
-        <p className="mt-2 text-sm text-red-600">
-          Couldn&apos;t save your result — please try again.
-        </p>
+        <p className="mt-2 text-sm text-red-600">{m.saveError}</p>
       )}
-      {saveStatus === 'rate-limited' && (
-        <p className="mt-2 text-sm text-red-600">
-          Too many attempts — please wait a few minutes and try again.
-        </p>
-      )}
+      {saveStatus === 'rate-limited' && <p className="mt-2 text-sm text-red-600">{s.rateLimited}</p>}
 
       <p className="mt-3 text-xs text-slate-500">
-        Self-reported answers only — not yet verified by us. Either option just needs your email —
-        no password, no spam, no sharing with third parties.
+        {m.footnote}
+        {m.emailEnglish && <> {m.emailEnglish}</>}
       </p>
 
       <button
@@ -291,7 +281,7 @@ export function SignupPrompt({
         onClick={() => setDismissed(true)}
         className="mt-2 text-xs font-medium text-slate-500 underline-offset-2 hover:text-slate-600 hover:underline"
       >
-        No thanks
+        {m.noThanks}
       </button>
     </div>
   );

@@ -15,7 +15,15 @@ export const LANG_COOKIE = 'novira_lang';
 
 // English paths that have an Arabic version. Grows stage by stage
 // (stage A: the home page).
-export const ARABIC_PATHS: readonly string[] = ['/'];
+export const ARABIC_PATHS: readonly string[] = [
+  '/',
+  '/assessment',
+  '/assessment/result',
+  '/signin',
+  '/plans/tier-1',
+  '/plans/tier-2',
+  '/plans/tier-3',
+];
 
 export function hasArabic(path: string): boolean {
   return ARABIC_PATHS.includes(stripHash(path));
