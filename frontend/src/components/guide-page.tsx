@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { JsonLd } from '@/components/json-ld';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { GUIDES, GUIDES_INDEX } from '@/lib/guides';
 import { breadcrumbJsonLd } from '@/lib/structured-data';
 
 // Shared layout for the public guide pages (MVP plan §1.6 item 3): one H1,
@@ -56,6 +58,31 @@ export function GuideSection({
   );
 }
 
+// §1.6 item 6: every guide links the others and the guides page.
+function MoreGuides({ current }: { current: string }) {
+  return (
+    <nav aria-labelledby="h-more-guides" className="rounded-2xl border border-slate-200 bg-white p-6" data-testid="more-guides">
+      <h2 id="h-more-guides" className="text-lg font-bold text-slate-900">
+        More guides
+      </h2>
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6">
+        {GUIDES.filter((g) => g.path !== current).map((g) => (
+          <li key={g.path}>
+            <Link href={g.path} className="font-semibold text-emerald-700 underline underline-offset-2">
+              {g.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm">
+        <Link href={GUIDES_INDEX.path} className="font-semibold text-emerald-700 underline underline-offset-2">
+          All guides and field pages
+        </Link>
+      </p>
+    </nav>
+  );
+}
+
 export function GuideShell({
   path,
   eyebrow,
@@ -97,6 +124,7 @@ export function GuideShell({
           </nav>
         </header>
         {children}
+        {path.startsWith('/guides/') && <MoreGuides current={path} />}
       </article>
       <SiteFooter />
     </main>

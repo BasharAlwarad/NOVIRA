@@ -34,3 +34,23 @@ export const GUIDES: GuideLink[] = [
     summary: 'Warning signs, the fees German law says you never owe, what the embassy in Cairo warns about, and how to check a recruiter in Egypt.',
   },
 ];
+
+// The page listing every guide and field page (§1.6 item 6), also the
+// middle step of their breadcrumbs.
+export const GUIDES_INDEX = { path: '/guides', title: 'Guides' };
+
+const guide = (path: string) => GUIDES.find((g) => g.path === path)!;
+
+// The result page's "Guides for your path": by the path the result is about,
+// plus recognition for a regulated field. The fake-offer guide always.
+export function guidesForProfile(path: 'university' | 'ausbildung' | 'employment' | 'unsure', regulatedField: boolean): GuideLink[] {
+  const paths =
+    path === 'university'
+      ? ['/guides/study-from-egypt', '/guides/german-level']
+      : path === 'ausbildung'
+        ? ['/guides/ausbildung-from-egypt', '/guides/german-level']
+        : ['/guides/german-level'];
+  if (regulatedField) paths.push('/guides/recognition');
+  paths.push('/guides/fake-job-offers');
+  return paths.map(guide);
+}

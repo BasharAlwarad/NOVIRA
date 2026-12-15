@@ -331,3 +331,17 @@ Placement fixed during verification: the first version sat inside the Free "has 
 **Verified 2026-12-15** with a production build on :3001: Organization on `/`, the right breadcrumb on all 6 pages, none on `/plans/tier-1` and `/about`; the home, recognition and nursing markup pasted into the schema.org validator: 0 errors, 0 warnings each (screenshots checked). Frontend tests 134, Playwright 54/54, lint and type check clean.
 
 **Open:** a logo image for Organization (founder); a guides index page as the middle breadcrumb step (item 6).
+
+## Internal links and the guides page (2026-12-15)
+
+**Why:** §1.6 item 6: every guide and field page reachable from one page and from where visitors already are.
+
+**What it does:**
+- **`/guides`** (`app/guides/page.tsx`): every guide and field page in two lists ("Step by step", "Fields"), from `GUIDES` and `FIELD_PAGE_LINKS`; canonical, sitemap, breadcrumb "NOVIRA › Guides". Every guide and field page breadcrumb is now "NOVIRA › Guides › page" (`GUIDES_INDEX` in `guides.ts`).
+- **Top menu:** "Guides" next to About (desktop; the phone header shows only Sign in and the assessment button, as for About).
+- **Result page:** "Guides for your path" (`data-testid="result-guides"`) from `guidesForProfile(path, regulated)`: Ausbildung → Ausbildung + German level; university → study + German level; other paths → German level; a regulated field adds recognition; the fake-offer guide always; plus "All guides".
+- **"More guides"** at the end of every guide (in `GuideShell`, for paths under `/guides/`): the other guides and a link to `/guides`. Field pages keep their own "Read more".
+- **Small links:** "All guides" in the footer, "See all guides" under the home page guides.
+- **Tests:** `guides.test.ts` (each path, regulated or not), `structured-data.test.ts` (three-step breadcrumbs, two on `/guides`); `/guides` in `e2e/public-pages.spec.ts`; the signup journey now checks the three guides shown for a welding/Ausbildung result.
+
+**Verified 2026-12-15** with a production build on :3001: `/guides` has the canonical URL, one H1 and links to all 6 pages; breadcrumbs as above on `/guides`, a guide and the nursing page; "More guides" on guides without a link to the page itself, not on the field page; sitemap, home and footer links; no sideways scroll at 375 and 1280 px; a real assessment as a nurse on the Ausbildung path shows Ausbildung, German level, recognition and fake-offer guides (screenshots checked). Frontend tests 140, Playwright 56/56, lint and type check clean.

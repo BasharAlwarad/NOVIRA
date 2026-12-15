@@ -19,6 +19,7 @@ const PAGES: { path: string; heading: RegExp }[] = [
   { path: '/guides/recognition', heading: /Recognition of Egyptian qualifications/ },
   { path: '/guides/fake-job-offers', heading: /How to spot a fake Germany job offer/ },
   { path: '/fields/nursing', heading: /Nursing in Germany from Egypt/ },
+  { path: '/guides', heading: /^Guides$/ },
 ];
 
 for (const { path, heading } of PAGES) {

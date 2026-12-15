@@ -14,18 +14,24 @@ describe('structured data', () => {
     expect(org).not.toHaveProperty('address');
   });
 
-  it('builds a two-step breadcrumb with absolute URLs for every guide and field page', () => {
+  it('builds a three-step breadcrumb with absolute URLs for every guide and field page', () => {
     for (const { path, title } of [...GUIDES, ...FIELD_PAGE_LINKS]) {
       const items = breadcrumbJsonLd(path, title).itemListElement as { position: number; name: string; item: string }[];
-      expect(items.map((i) => i.position)).toEqual([1, 2]);
+      expect(items.map((i) => i.position)).toEqual([1, 2, 3]);
       expect(items[0].item).toBe(absoluteUrl('/'));
-      expect(items[1]).toMatchObject({ name: title, item: `${SITE_URL.replace(/\/$/, '')}${path}` });
+      expect(items[1]).toMatchObject({ name: 'Guides', item: absoluteUrl('/guides') });
+      expect(items[2]).toMatchObject({ name: title, item: `${SITE_URL.replace(/\/$/, '')}${path}` });
     }
+  });
+
+  it('gives the guides page itself two steps', () => {
+    const items = breadcrumbJsonLd('/guides', 'Guides').itemListElement as { name: string }[];
+    expect(items.map((i) => i.name)).toEqual(['NOVIRA', 'Guides']);
   });
 
   it('serialises to JSON that cannot close its script tag', () => {
     const text = serializeJsonLd(breadcrumbJsonLd('/x', '</script><script>alert(1)</script>'));
     expect(text).not.toContain('<');
-    expect(JSON.parse(text).itemListElement[1].name).toBe('</script><script>alert(1)</script>');
+    expect(JSON.parse(text).itemListElement[2].name).toBe('</script><script>alert(1)</script>');
   });
 });

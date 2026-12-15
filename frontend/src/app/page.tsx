@@ -15,7 +15,7 @@ import {
   FREE_BULLETS,
 } from '@/components/tier-card';
 import { FIELD_PAGE_LINKS } from '@/lib/field-pages';
-import { GUIDES } from '@/lib/guides';
+import { GUIDES, GUIDES_INDEX } from '@/lib/guides';
 import { organizationJsonLd } from '@/lib/structured-data';
 import { SESSION_COOKIE_NAME } from '@/lib/session-cookie';
 import {
@@ -208,6 +208,11 @@ export default async function Home() {
                 </li>
               ))}
             </ul>
+            <p className="mt-4 text-sm">
+              <Link href={GUIDES_INDEX.path} className="font-semibold text-emerald-700 underline underline-offset-2">
+                See all guides
+              </Link>
+            </p>
           </section>
 
           <div className="mx-auto mt-12 w-full max-w-3xl space-y-10">

@@ -40,6 +40,12 @@ test('assessment, result, sign-in by code, matches', async ({ page, data }) => {
 
   await expect(page).toHaveURL(/\/assessment\/result/);
   await expect(page.getByText('Ready to see the actual opportunities?')).toBeVisible();
+  // §1.6 item 6: guides for the Ausbildung path; welding isn't regulated, so no recognition guide.
+  await expect(page.getByTestId('result-guides').getByRole('listitem')).toHaveText([
+    'Ausbildung in Germany from Egypt',
+    'The German level you need',
+    'How to spot a fake Germany job offer',
+  ]);
   await expectAccessible(page);
 
   await page.getByPlaceholder('you@example.com').fill(email);

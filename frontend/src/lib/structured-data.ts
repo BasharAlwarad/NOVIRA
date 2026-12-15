@@ -4,6 +4,7 @@
 // showing FAQ results on 2026-05-07. No JobPosting: the listings belong to
 // the Bundesagentur.
 import { CONTACT_EMAIL } from '@/lib/about';
+import { GUIDES_INDEX } from '@/lib/guides';
 
 // The public site address — set NEXT_PUBLIC_SITE_URL once the real domain
 // exists (pre-deployment checklist). Canonical URLs, the sitemap, robots.txt
@@ -30,15 +31,15 @@ export function organizationJsonLd(): JsonLd {
   };
 }
 
-// "NOVIRA › <page>": there is no guides index page yet to sit in between.
+// "NOVIRA › Guides › <page>" for guides and field pages; "NOVIRA › Guides"
+// for the guides page itself.
 export function breadcrumbJsonLd(path: string, title: string): JsonLd {
+  const steps = [{ name: 'NOVIRA', path: '/' }, { name: GUIDES_INDEX.title, path: GUIDES_INDEX.path }];
+  if (path !== GUIDES_INDEX.path) steps.push({ name: title, path });
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'NOVIRA', item: absoluteUrl('/') },
-      { '@type': 'ListItem', position: 2, name: title, item: absoluteUrl(path) },
-    ],
+    itemListElement: steps.map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: s.name, item: absoluteUrl(s.path) })),
   };
 }
 

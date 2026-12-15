@@ -7,6 +7,7 @@ import { RecognitionNote } from '@/components/recognition-note';
 import { CareerOutlookCard } from '@/components/career-outlook';
 import { careerOutlookFor } from '@/lib/career-outlook';
 import { regulatedField } from '@/lib/recognition';
+import { GUIDES_INDEX, guidesForProfile } from '@/lib/guides';
 import { resultPageLanguageGaps } from '@/lib/language-path';
 import { DocumentChecklist } from '@/components/assessment/DocumentChecklist';
 import { EligibilityChecklist } from '@/components/assessment/EligibilityChecklist';
@@ -254,6 +255,24 @@ export default function AssessmentResultPage() {
               Invited to an interview?{' '}
               <Link href="/interview-guide" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-guide-link">
                 Read the interview guide
+              </Link>
+            </p>
+          </div>
+
+          <div className="mt-8 border-t border-slate-100 pt-6" data-testid="result-guides">
+            <p className="text-sm font-semibold text-slate-900">Guides for your path</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
+              {guidesForProfile(evaluatedPath, regulatedField(answers.occupationField) !== null).map((g) => (
+                <li key={g.path}>
+                  <Link href={g.path} className="font-semibold text-emerald-700 underline underline-offset-2">
+                    {g.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-sm">
+              <Link href={GUIDES_INDEX.path} className="font-semibold text-emerald-700 underline underline-offset-2">
+                All guides
               </Link>
             </p>
           </div>

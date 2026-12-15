@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { CONTACT_EMAIL } from '@/lib/about';
 import { FIELD_PAGE_LINKS } from '@/lib/field-pages';
-import { GUIDES } from '@/lib/guides';
+import { GUIDES, GUIDES_INDEX } from '@/lib/guides';
 
 // Rewritten 2026-12-06 (docs/product/App-Review.md B1): the old copy said NOVIRA helps
 // "people in Germany" (the users are in Egypt and the Middle East), promised
@@ -80,6 +80,11 @@ export function SiteFooter() {
             <li>
               <Link href="/interview-guide" className="hover:text-emerald-700 hover:underline">
                 Interview guide
+              </Link>
+            </li>
+            <li>
+              <Link href={GUIDES_INDEX.path} className="hover:text-emerald-700 hover:underline">
+                All guides
               </Link>
             </li>
             {[...GUIDES, ...FIELD_PAGE_LINKS].map((g) => (
