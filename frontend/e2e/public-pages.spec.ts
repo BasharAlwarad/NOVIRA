@@ -17,6 +17,7 @@ const PAGES: { path: string; heading: RegExp }[] = [
   { path: '/guides/german-level', heading: /The German level you need/ },
   { path: '/guides/study-from-egypt', heading: /Studying in Germany from Egypt/ },
   { path: '/guides/recognition', heading: /Recognition of Egyptian qualifications/ },
+  { path: '/guides/fake-job-offers', heading: /How to spot a fake Germany job offer/ },
 ];
 
 for (const { path, heading } of PAGES) {

@@ -286,3 +286,16 @@ Placement fixed during verification: the first version sat inside the Free "has 
 **Verified 2026-12-12** with a production build on :3001: canonical, one H1, the €208 figure in the server HTML, sitemap, four guides on the home page, guide 1 links guide 4; at 375 and 1280 px no sideways scroll, 11 professions listed (screenshot checked). Frontend tests 122, Playwright 50/50, lint and type check clean.
 
 **Legal check:** passed: the closest guide to the legal line, so every rule is attributed to the ministry, the portal or the law, the intro and sections say the authority decides each case, and the free official advisers are named for anyone's own situation; § 16d is mentioned only as a general fact, in the G3 note's wording. No data collected.
+
+## SEO guide 5 — "How to spot a fake Germany job offer" (2026-12-12)
+
+**Why:** §1.6 item 3, guide 5 (`docs/research/SEO-Keyword-Study.md` §1: existing guides are generic, nothing on recruiter fees for Egyptians). Much of the content already existed on `/free-help` and `/offer-check`, so this page targets the search and reuses the same data rather than copying it.
+
+**What it does:**
+- **Page** `/guides/fake-job-offers` on the shared guide template: warning signs, fees German law says you never owe, what the German Embassy in Cairo warns about, how to check a recruitment company in Egypt, and a box leading to `/offer-check` and `/free-help`. Every fact is read from `free-help.ts`.
+- **New data:** `EMBASSY_WARNINGS` in `free-help.ts`, three facts from the embassy's own warning box on its Ausbildung leaflet (August 2026, read 2026-12-12): third parties (travel agencies, typing offices, advisers, other websites) give false visa information; be suspicious if someone asks money for visa information, the embassy's information, leaflets and forms are free; forged documents or false statements always lead to refusal and can lead to an entry ban. `/free-help` can show them too later.
+- **Tests:** `free-help.test.ts` checks the embassy facts link the embassy and that "free" appears only in the embassy's statement about its own information; the page in `e2e/public-pages.spec.ts`.
+
+**Verified 2026-12-12** with a production build on :3001: canonical, one H1, the embassy facts and the `/offer-check` link in the server HTML, sitemap, five guides on the home page and in the footer; at 375 and 1280 px no sideways scroll, 13 list items (screenshot checked). Frontend tests 123, Playwright 52/52, lint and type check clean.
+
+**Legal check:** passed: no company named, signs and rules only, "doesn't judge any particular company or offer"; "free help" in the link line changed to "official help" (not every service there says it's free). For the founder: the embassy warns about third parties charging for visa information; NOVIRA's paid tiers sell matching, CVs and application help, never visa information, and must stay that way.

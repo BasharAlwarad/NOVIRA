@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EGYPT_LICENCE_CHECK, FEE_RULES, OFFICIAL_HELP, WARNING_SIGNS } from './free-help';
+import { EGYPT_LICENCE_CHECK, EMBASSY_WARNINGS, FEE_RULES, OFFICIAL_HELP, WARNING_SIGNS } from './free-help';
 
 describe('free-help facts', () => {
   const facts = [...FEE_RULES, ...WARNING_SIGNS, EGYPT_LICENCE_CHECK];
@@ -10,6 +10,14 @@ describe('free-help facts', () => {
       expect(fact.sourceName.length).toBeGreaterThan(0);
     }
     for (const service of OFFICIAL_HELP) expect(service.url).toMatch(/^https:\/\//);
+    for (const fact of EMBASSY_WARNINGS) expect(fact.sourceUrl).toMatch(/^https:\/\/kairo\.diplo\.de\//);
+  });
+
+  it('calls something free only where its own page says so: the embassy, about its own information', () => {
+    const free = EMBASSY_WARNINGS.filter((f) => /\bfree\b/i.test(f.text));
+    expect(free).toHaveLength(1);
+    expect(free[0].text).toMatch(/embassy’s own information/);
+    expect(EMBASSY_WARNINGS.map((f) => f.text).join(' ').toLowerCase()).not.toMatch(/guarantee|you qualify/);
   });
 
   it('never calls a service free or promises an outcome', () => {

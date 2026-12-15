@@ -26,6 +26,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [SEO guide 2 — "The German level you need" (2026-12-12)](assessment-and-matching.md#seo-guide-2--the-german-level-you-need-2026-12-12)
 - [SEO guide 3 — "Studying in Germany from Egypt" (2026-12-12)](assessment-and-matching.md#seo-guide-3--studying-in-germany-from-egypt-2026-12-12)
 - [SEO guide 4 — "Recognition of Egyptian qualifications" (2026-12-12)](assessment-and-matching.md#seo-guide-4--recognition-of-egyptian-qualifications-2026-12-12)
+- [SEO guide 5 — "How to spot a fake Germany job offer" (2026-12-12)](assessment-and-matching.md#seo-guide-5--how-to-spot-a-fake-germany-job-offer-2026-12-12)
 
 ## [Email capture, sign-up and sign-in](auth-and-signup.md)
 

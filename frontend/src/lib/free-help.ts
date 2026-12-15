@@ -75,6 +75,28 @@ export const EGYPT_LICENCE_CHECK: SourcedFact = {
   sourceUrl: 'https://www.cairo.gov.eg/en/news/2026/june/10_june/821e8ce154604d36b9508f78ce6bc334',
 };
 
+// The German Embassy Cairo's own warning, from its Ausbildung visa leaflet
+// (August 2026, read 2026-12-12; the same box is on its other leaflets).
+const EMBASSY_LEAFLET =
+  'https://kairo.diplo.de/resource/blob/2696788/06a131acd8f3decec65eed258466fa73/260818-aufnahme-einer-ausbildung-oder-ausbildungsplatzsuche-deu-data.pdf';
+export const EMBASSY_WARNINGS: SourcedFact[] = [
+  {
+    text: 'Third parties such as travel agencies, typing offices, advisers and other websites give false information about visas. Relying on it can delay your case and cost you money.',
+    sourceName: 'German Embassy Cairo, visa leaflet',
+    sourceUrl: EMBASSY_LEAFLET,
+  },
+  {
+    text: 'Be especially suspicious if someone asks for money for information about visas. The embassy’s own information, leaflets and forms are free.',
+    sourceName: 'German Embassy Cairo, visa leaflet',
+    sourceUrl: EMBASSY_LEAFLET,
+  },
+  {
+    text: 'Forged documents or false statements always lead to a refusal, and can lead to a ban on entering Germany and possibly other Schengen countries.',
+    sourceName: 'German Embassy Cairo, visa leaflet',
+    sourceUrl: EMBASSY_LEAFLET,
+  },
+];
+
 export const OFFICIAL_HELP: HelpService[] = [
   {
     name: 'Hotline "Working and Living in Germany" (BAMF and Federal Employment Agency)',

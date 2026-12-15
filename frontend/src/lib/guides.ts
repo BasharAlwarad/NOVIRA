@@ -28,4 +28,9 @@ export const GUIDES: GuideLink[] = [
     title: 'Recognition of Egyptian qualifications',
     summary: 'When a qualification from Egypt needs recognition to work in Germany, the regulated health professions, steps, time and cost, nurses, and free advice.',
   },
+  {
+    path: '/guides/fake-job-offers',
+    title: 'How to spot a fake Germany job offer',
+    summary: 'Warning signs, the fees German law says you never owe, what the embassy in Cairo warns about, and how to check a recruiter in Egypt.',
+  },
 ];
