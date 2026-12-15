@@ -4,6 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, Marker, TileLayer, Tooltip } from 'react-leaflet';
 import { CollapsibleSection } from '@/components/collapsible-section';
+import { MAP_DESCRIPTION, MAP_HEIGHT_PX, MAP_TITLE } from '@/components/germany-matches-map-shell';
 import { GERMAN_STATE_COORDINATES } from '@/lib/german-state-coordinates';
 import type { StateCount } from '@/lib/contracts/matches';
 
@@ -64,8 +65,8 @@ export function GermanyMatchesMap({ stateBreakdown }: { stateBreakdown: StateCou
     // ever escape to overlap a sibling/ancestor like the nav.
     <div className="isolate">
       <CollapsibleSection
-        title="Germany matches map"
-        description="Where your matches are — the number in each marker is how many opportunities are in that state."
+        title={MAP_TITLE}
+        description={MAP_DESCRIPTION}
       >
         <div className="overflow-hidden rounded-2xl border border-slate-200">
           <MapContainer
@@ -74,7 +75,7 @@ export function GermanyMatchesMap({ stateBreakdown }: { stateBreakdown: StateCou
             minZoom={5}
             maxZoom={8}
             scrollWheelZoom={false}
-            style={{ height: '320px', width: '100%' }}
+            style={{ height: `${MAP_HEIGHT_PX}px`, width: '100%' }}
           >
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

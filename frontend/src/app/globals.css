@@ -1,5 +1,14 @@
 @import 'tailwindcss';
-@plugin "daisyui";
+/* Page speed (§1.6 item 7, 2026-12-15): only the DaisyUI parts the app
+   uses. Tailwind emits a DaisyUI component whenever its name appears
+   anywhere in the source, comments included ("modal", "tab", "status"...),
+   which made the CSS every page waits for ~160 KB. The app's only DaisyUI
+   classes are btn/btn-sm; add a component here before using a new one
+   (novira-ui-patterns: toast, alert). Base styles, utilities and the two
+   default themes are unchanged. */
+@plugin "daisyui" {
+  include: properties, reset, rootcolor, rootscrollgutter, rootscrolllock, scrollbar, svg, button, glass, join, radius, typography;
+}
 
 :root {
   --background: #f8fafc;

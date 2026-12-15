@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import * as signalR from '@microsoft/signalr';
+import type { HubConnection } from '@microsoft/signalr';
 import { requestLiveMessagingTicket } from '@/lib/api/messages';
 import type { Message } from '@/lib/contracts/messages';
 import type { EffectiveTier } from '@/lib/contracts/account';
@@ -27,7 +27,7 @@ export function useLiveMessages(effectiveTier: EffectiveTier | null, onMessage: 
     }
 
     let cancelled = false;
-    let connection: signalR.HubConnection | null = null;
+    let connection: HubConnection | null = null;
 
     async function connect() {
       // A fresh ticket per connection attempt (including reconnects) — see
@@ -35,6 +35,13 @@ export function useLiveMessages(effectiveTier: EffectiveTier | null, onMessage: 
       // 30 seconds, so nothing here tries to reuse one.
       const ticket = await requestLiveMessagingTicket().catch(() => null);
       if (cancelled || !ticket) {
+        return;
+      }
+
+      // Loaded only here, for Silver/Gold (page speed, §1.6 item 7): every
+      // other visitor never downloads the SignalR client.
+      const signalR = await import('@microsoft/signalr');
+      if (cancelled) {
         return;
       }
 

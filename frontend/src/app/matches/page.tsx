@@ -38,6 +38,7 @@ import { TrialStatus } from '@/components/trial-status';
 import { Tier3RequestCard } from '@/components/tier3-request';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { GermanyMatchesMapLoading } from '@/components/germany-matches-map-shell';
 import { occupationFieldLabel } from '@/lib/occupation-field-label';
 import { hasStartDatePassed, PASSED_START_NOTE } from '@/lib/start-date';
 
@@ -184,7 +185,7 @@ function LockedMatchesLine({ lockedInTab, totalMatchCount }: { lockedInTab: numb
 // badge-list design (2026-09-29) after the founder asked for a real map.
 const GermanyMatchesMap = dynamic(
   () => import('@/components/germany-matches-map').then((mod) => mod.GermanyMatchesMap),
-  { ssr: false, loading: () => <div className="h-80 animate-pulse rounded-3xl bg-slate-100" /> }
+  { ssr: false, loading: () => <GermanyMatchesMapLoading /> }
 );
 
 const FIT_STYLES: Record<string, string> = {
@@ -1233,7 +1234,10 @@ function MatchesPageContent() {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <SiteNav />
-      <section className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-6">
+      {/* At least a full screen tall (page speed, §1.6 item 7): the footer
+        starts below the fold instead of being pushed off the screen as the
+        matches and their cards load in stages (measured: a 0.6 layout shift). */}
+      <section className="mx-auto min-h-screen w-full max-w-2xl px-4 py-16 sm:px-6">
         <div className="relative flex items-center gap-2">
           <h1 className="text-2xl font-semibold text-slate-950 sm:text-3xl">
             Your matches{state.status === 'loaded' ? `: ${state.matches.length + state.blurredCount}` : ''}
@@ -1446,7 +1450,9 @@ function MatchesPageContent() {
                       lapsedTierExpiresAt={state.lapsedTierExpiresAt}
                     />
                     <DocumentUploadNudge />
-                    <GermanyMatchesMap stateBreakdown={state.stateBreakdown} />
+                    {/* No placeholder when there is nothing to map: the map
+                      renders nothing then, and the page would jump. */}
+                    {state.stateBreakdown.length > 0 && <GermanyMatchesMap stateBreakdown={state.stateBreakdown} />}
                   </div>
                 </>
               )}
@@ -1458,9 +1464,11 @@ function MatchesPageContent() {
 
           {state.status === 'loaded' && state.hasProfile && state.effectiveTier !== 'Free' && (
             <>
-              <div className="mb-6">
-                <GermanyMatchesMap stateBreakdown={state.stateBreakdown} />
-              </div>
+              {state.stateBreakdown.length > 0 && (
+                <div className="mb-6">
+                  <GermanyMatchesMap stateBreakdown={state.stateBreakdown} />
+                </div>
+              )}
 
               <div className="mb-6 space-y-4">
                 {/* Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app expiry

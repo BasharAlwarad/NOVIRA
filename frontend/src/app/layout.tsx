@@ -9,9 +9,12 @@ const geistSans = Geist({
   subsets: ['latin'],
 });
 
+// Only the sign-in code box and two admin pages use the mono font, so it
+// isn't preloaded on every page (page speed, §1.6 item 7).
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
+  preload: false,
 });
 
 // The site address and description live in lib/structured-data.ts (one

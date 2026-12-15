@@ -211,7 +211,10 @@ export function AccountShell({
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <SiteNav />
-      <section className="mx-auto w-full max-w-2xl px-4 pb-16 pt-12 sm:px-6">
+      {/* At least a full screen tall (page speed, §1.6 item 7): the account
+        and then its sections load in stages; this keeps the footer below the
+        fold instead of being pushed down each time (measured: 0.55-0.73). */}
+      <section className="mx-auto min-h-screen w-full max-w-2xl px-4 pb-16 pt-12 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold text-slate-950 sm:text-3xl">Your account</h1>

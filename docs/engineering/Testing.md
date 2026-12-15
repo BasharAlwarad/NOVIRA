@@ -153,3 +153,43 @@ Playwright in `frontend/e2e/` (config `frontend/playwright.config.ts`), on a pho
 - **Fixed 2026-12-12 (test tooling only, never shipped):** Vitest 3 → 5.1.2 cleared its 3 advisories (`vitest`, `@vitest/mocker`, `tinypool`). Vitest 5 needs `@types/node` 22+, so that moved from 20 to `^22` (CI runs Node 22). No config change was needed. Full `npm audit` (dev included): 0. jest-dom 8 would now fit, but isn't added: the plain assertions work. **Watch:** twice on 2026-12-12 a local run failed every file before any test started ("no tests"), then passed on the next run; seen again the same day in streaks of several runs. The error: `Vitest failed to find the current suite` at the `afterEach` in `vitest.setup.ts`. Not caused by a duplicate Vitest copy (`npm ls` shows one), Next builds, new test files or the `results.json` order (each tried); clearing `node_modules/.vite/vitest` sometimes ends a streak. No matching Vitest issue found. **Tried 2026-12-12, not a fix (undone):** moving the cleanup out of the setup file into the component tests removed that error site, but a streak of 15 failing runs followed anyway (error not captured), then 66 passing runs, so the setup file stayed. Also ruled out: a lowercase working folder (`c:\users\…`). Seen twice more the same day, each time right after editing files and running tsc and lint, in streaks of about two minutes. A failing run spends ~99 % of its time on "environment" (normal: ~60 %). Once a streak ended, `--pool=threads`, `--no-file-parallelism` and the default all passed, so none of them was tested inside a streak. Neither dev server nor another Node process was running. Once more after a Playwright run (its build included), 2 runs failed in that command; the next command's 5 runs (default, `--pool=threads`, `--no-isolate`) all passed. Each streak so far ended when a new shell command started, except one that lasted a whole 15-run loop. On 2026-12-15 a streak lasted 8 runs over 4 commands (default, `--pool=threads`, `--no-isolate` all failed); it ended after `git stash` and `git stash pop` rewrote the changed files, and the clean HEAD passed in between. The cause is still open: so far it shows up only in streaks, never on demand, and never in CI as far as we know. If it appears again, keep the full log of a failing run.
 - **Note:** Next 16.5 moved its bundled docs from `docs/01-app/02-guides/…` to `docs/app/guides/…`.
 - **How to check:** `npm audit --omit=dev` in `frontend/`, `dotnet list package --vulnerable --include-transitive` in `backend/`. Dependabot also runs weekly.
+
+## 9. Page speed (measured 2026-12-15, MVP plan §1.6 item 7)
+
+**How to repeat:** production build on :3001 (`NOVIRA_VERIFY_DIST_DIR=.next-e2e`), test backend on :5081 with the e2e test keys (as in `playwright.config.ts`).
+- Public pages: `npx -y lighthouse@12 <url> --only-categories=performance --chrome-flags="--headless=new"` (phone preset: simulated slow 4G, 4x slower CPU), with `CHROME_PATH` set to Playwright's Chromium; 3–5 runs, median.
+- Pages drawn in the browser (result, matches, account) can't be reached by Lighthouse: a Playwright script in `frontend/verify/` with the same throttling applied through CDP (562.5 ms latency, 1.47 Mbit/s, CPU 4x), a test user created and deleted through the API, LCP and CLS from `PerformanceObserver`.
+- Local numbers are better than a real phone on a real network, even throttled. **TBT is not reliable on this machine:** the home page ranged 62–1,663 ms across runs of the same build, mostly "unattributable" (other work on the computer). Compare LCP, CLS and JS size.
+
+**Public pages (Lighthouse, median):**
+
+| Page | Score | LCP before → after | TBT before → after | JS sent |
+|---|---|---|---|---|
+| `/` | 87 → 70–89 | 3.66 → 2.90 s | 159 → noisy | 283 → 187 KB |
+| `/assessment` | 85 → 95 | 3.53 → 2.59 s | 289 → 166 ms | 283 → 187 KB |
+| `/guides` | 92 → 94 | 3.33 → 2.94 s | 63 → 133 ms | 283 → 187 KB |
+| `/guides/ausbildung-from-egypt` | 87 → 95 | 3.44 → 2.61 s | 228 → 150 ms | 283 → 187 KB |
+| `/fields/nursing` | 89 → 97 | 3.33 → 2.48 s | 183 → 84 ms | 283 → 187 KB |
+
+First paint (FCP) 1.06–1.22 → 0.91 s on all five. CLS stayed 0.
+
+**Pages drawn in the browser (Playwright, median of 3):**
+
+| Page | LCP before → after | CLS before → after | JS (uncompressed) before → after |
+|---|---|---|---|
+| `/assessment/result` | 4.02 → 3.31 s | 0 → 0 | 925 → 586 KB |
+| `/matches` | 4.50 → 4.46 s | **0.604 → 0.004** | 1,148 → 836 KB |
+| `/account` | (first measured after the JS fix) 4.90 s | **0.554–0.726 → 0.004** | 705 → 711 KB |
+
+`/matches` LCP is now the match list itself (before: the "Loading…" text), so the number is the real time the content arrives, mostly the backend calls (Azure West US; moving to the EU is a launch blocker).
+
+**What was fixed:**
+1. Sentry's browser SDK (47 KB sent) loaded on every page although no DSN is set: `instrumentation-client.ts` and `app/error.tsx` now import it only when `NEXT_PUBLIC_SENTRY_DSN` is set.
+2. The SignalR client (14 KB) loaded for every visitor: `useLiveMessages` imports it only for Silver/Gold.
+3. CSS every page waits for: 163 → 95 KB (27 → 16.5 KB sent). Tailwind emitted a DaisyUI component whenever its name appeared anywhere in the source, comments included; `globals.css` now includes only DaisyUI's base, `button` and utilities. **Before using another DaisyUI component (toast, alert…), add it to that list.**
+4. Geist Mono (only the sign-in code box and two admin pages) no longer preloaded on every page.
+5. Layout shift on `/matches` and `/account`: the content area is at least a screen tall, so the footer is never on the first screen while the page loads in stages; the matches map placeholder now has the loaded map's size and isn't shown when there is nothing to map.
+
+**Nothing visible changed:** 16 pages × 2 widths screenshotted before and after and compared pixel by pixel: identical except the random test email on `/account` and a few pixels of the live OpenStreetMap tiles.
+
+**Left:** LCP of 2.5–2.9 s on public pages is close to Google's 2.5 s "good" line on a simulated slow phone; what remains is React itself (~93 KB) and the Next router. The result, matches and account pages are drawn in the browser after their JavaScript and data arrive (3.3–4.9 s); server-rendering them is a bigger change, not part of this item.

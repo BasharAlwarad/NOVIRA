@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import * as Sentry from '@sentry/nextjs';
 
 // Branded error page (docs/product/App-Review.md C2, 2026-12-06) for unexpected crashes
 // inside a page — the nav and footer may be what broke, so this stands on
@@ -16,7 +15,10 @@ export default function ErrorPage({
 }) {
   useEffect(() => {
     console.error(error);
-    Sentry.captureException(error);
+    // Loaded only when Sentry is on (page speed, §1.6 item 7).
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+      void import('@sentry/nextjs').then((Sentry) => Sentry.captureException(error));
+    }
   }, [error]);
 
   return (

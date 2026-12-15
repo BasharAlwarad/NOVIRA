@@ -345,3 +345,15 @@ Placement fixed during verification: the first version sat inside the Free "has 
 - **Tests:** `guides.test.ts` (each path, regulated or not), `structured-data.test.ts` (three-step breadcrumbs, two on `/guides`); `/guides` in `e2e/public-pages.spec.ts`; the signup journey now checks the three guides shown for a welding/Ausbildung result.
 
 **Verified 2026-12-15** with a production build on :3001: `/guides` has the canonical URL, one H1 and links to all 6 pages; breadcrumbs as above on `/guides`, a guide and the nursing page; "More guides" on guides without a link to the page itself, not on the field page; sitemap, home and footer links; no sideways scroll at 375 and 1280 px; a real assessment as a nurse on the Ausbildung path shows Ausbildung, German level, recognition and fake-offer guides (screenshots checked). Frontend tests 140, Playwright 56/56, lint and type check clean.
+
+## Page speed (2026-12-15)
+
+**Why:** §1.6 item 7. Measured first, then fixed only what changes how pages load, nothing visible. Full numbers and how to repeat the measurement: `docs/engineering/Testing.md` §9.
+
+**What changed:**
+- Sentry's browser SDK is imported only when `NEXT_PUBLIC_SENTRY_DSN` is set (`instrumentation-client.ts`, `app/error.tsx`); the SignalR client only for Silver/Gold (`useLiveMessages`). JavaScript on every public page 283 → 187 KB.
+- `globals.css`: DaisyUI limited to its base, `button` and utilities (`@plugin "daisyui" { include: … }`), CSS 163 → 95 KB. Tailwind had been emitting components whose names only appear in comments. New DaisyUI components must be added to the list (noted in the `novira-ui-patterns` skill).
+- Geist Mono `preload: false`.
+- `/matches` and `/account` (`account-shell.tsx`): content area `min-h-screen`, layout shift 0.604 / 0.554–0.726 → 0.004. Map placeholder (`germany-matches-map-shell.tsx`) the size of the loaded map, none when there is nothing to map.
+
+**Verified 2026-12-15:** Lighthouse before/after on 5 public pages (LCP −0.4 to −0.9 s, FCP 0.91 s), Playwright measurements on result/matches/account; 32 screenshots before/after identical except the random test email and live map tiles. Frontend tests 140, Playwright 56/56, lint and type check clean. Test users created for the measurements deleted (two left by crashed runs found and deleted; 0 left).

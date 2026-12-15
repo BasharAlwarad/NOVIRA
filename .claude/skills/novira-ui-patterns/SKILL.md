@@ -29,6 +29,8 @@ grep -rn "fixed bottom\|fixed top\|z-40\|z-50" src --include="*.tsx"
 
 DaisyUI ships purpose-built primitives for exactly the "floating notice" pattern this app keeps reinventing. Use the real ones:
 
+**Since 2026-12-15 only DaisyUI's base, `button` and utilities are built** (`globals.css`, `@plugin "daisyui" { include: … }`, page speed): add `toast`, `alert` or any other component to that `include` list first, or its classes do nothing.
+
 - **Toast container** (positions and stacks multiple notices automatically — no manual `fixed`/coordinates needed): `<div class="toast toast-{top|middle|bottom} toast-{start|center|end}">`. Verified against the live docs (daisyui.com/components/toast, v5.7.50) — exact classes: `toast-top`/`toast-middle`/`toast-bottom` (vertical), `toast-start`/`toast-center`/`toast-end` (horizontal). `toast-end`/`toast-bottom` are the defaults if omitted.
 - **Alert content** (the thing inside a toast, or a standalone inline notice): `<div role="alert" class="alert alert-{info|success|warning|error}">`. Also supports `alert-soft`/`alert-outline`/`alert-dash` style variants.
 

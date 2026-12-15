@@ -30,6 +30,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [Field page 1 — "Nursing in Germany from Egypt" (2026-12-15)](assessment-and-matching.md#field-page-1--nursing-in-germany-from-egypt-2026-12-15)
 - [Structured data (2026-12-15)](assessment-and-matching.md#structured-data-2026-12-15)
 - [Internal links and the guides page (2026-12-15)](assessment-and-matching.md#internal-links-and-the-guides-page-2026-12-15)
+- [Page speed (2026-12-15)](assessment-and-matching.md#page-speed-2026-12-15)
 
 ## [Email capture, sign-up and sign-in](auth-and-signup.md)
 
