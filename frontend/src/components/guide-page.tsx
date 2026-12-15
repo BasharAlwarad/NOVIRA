@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { JsonLd } from '@/components/json-ld';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { breadcrumbJsonLd } from '@/lib/structured-data';
 
 // Shared layout for the public guide pages (MVP plan §1.6 item 3): one H1,
 // an "on this page" list, a "checked" date, sections with their sources
@@ -55,6 +57,7 @@ export function GuideSection({
 }
 
 export function GuideShell({
+  path,
   eyebrow,
   title,
   intro,
@@ -62,6 +65,8 @@ export function GuideShell({
   toc,
   children,
 }: {
+  // The page's own path, for the breadcrumb markup (same as its canonical URL).
+  path: string;
   eyebrow: string;
   title: string;
   intro: ReactNode;
@@ -71,6 +76,7 @@ export function GuideShell({
 }) {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
+      <JsonLd data={breadcrumbJsonLd(path, title)} />
       <SiteNav />
       <article className="mx-auto w-full max-w-3xl space-y-8 px-4 py-12 sm:px-6">
         <header>

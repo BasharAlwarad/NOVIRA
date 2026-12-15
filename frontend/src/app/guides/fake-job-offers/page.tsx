@@ -46,6 +46,7 @@ function FactList({ facts }: { facts: SourcedFact[] }) {
 export default function FakeJobOffersGuidePage() {
   return (
     <GuideShell
+      path="/guides/fake-job-offers"
       eyebrow="Guide"
       title="How to spot a fake Germany job offer"
       checked={FREE_HELP_CHECKED}

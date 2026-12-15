@@ -11,7 +11,7 @@ import {
   outlookSentence,
 } from '@/lib/career-outlook';
 import type { FieldCountsResponse } from '@/lib/contracts/opportunity-counts';
-import { FIELD_PAGES, FIELD_PAGES_CHECKED, fieldCountLine, fieldPage, type FieldCounts } from '@/lib/field-pages';
+import { FIELD_PAGES, FIELD_PAGES_CHECKED, fieldCountLine, fieldPage, fieldPagePath, type FieldCounts } from '@/lib/field-pages';
 import { GUIDES } from '@/lib/guides';
 
 // Public field pages (MVP plan §1.6 item 4). Server component: the whole text
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<'/fields/[field]'>)
   const page = fieldPage((await params).field);
   if (!page) return {};
   return {
-    alternates: { canonical: `/fields/${page.slug}` },
+    alternates: { canonical: fieldPagePath(page.slug) },
     title: page.metaTitle,
     description: page.description,
   };
@@ -73,6 +73,7 @@ export default async function FieldPageView({ params }: PageProps<'/fields/[fiel
 
   return (
     <GuideShell
+      path={fieldPagePath(page.slug)}
       eyebrow="Field"
       title={page.title}
       checked={FIELD_PAGES_CHECKED}

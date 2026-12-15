@@ -46,6 +46,7 @@ const TOC = [
 export default function StudyFromEgyptPage() {
   return (
     <GuideShell
+      path="/guides/study-from-egypt"
       eyebrow="Guide"
       title="Studying in Germany from Egypt"
       checked={MY_PLAN_CHECKED}

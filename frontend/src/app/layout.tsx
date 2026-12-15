@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { Analytics } from '@/components/analytics';
+import { SITE_DESCRIPTION, SITE_URL } from '@/lib/structured-data';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -13,11 +14,8 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
-// The public site address — set NEXT_PUBLIC_SITE_URL once the real domain
-// exists (pre-deployment checklist); share links and the sitemap use it.
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
-const SITE_DESCRIPTION =
-  'Find your path to Germany from Egypt and the Middle East: a free assessment, real Ausbildung and university matches from official sources, and help with your application.';
+// The site address and description live in lib/structured-data.ts (one
+// place for metadata, the sitemap, robots.txt and the JSON-LD markup).
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

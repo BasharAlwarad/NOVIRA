@@ -47,6 +47,7 @@ function ProviderList({ list }: { list: Provider[] }) {
 export default function GermanLevelGuidePage() {
   return (
     <GuideShell
+      path="/guides/german-level"
       eyebrow="Guide"
       title="The German level you need"
       checked={GERMAN_LEVEL_CHECKED}

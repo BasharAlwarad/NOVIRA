@@ -316,3 +316,18 @@ Placement fixed during verification: the first version sat inside the Free "has 
 **Legal check:** passed; count line changed from "every one checked" to "each reviewed by NOVIRA before it is shown". General embassy requirements only, nothing about one person.
 
 **Open:** typical salary after qualifying is still missing for nursing (`medianSalaryEur` null until the Entgeltatlas step, Career Outlook study recommendation 2).
+
+## Structured data (2026-12-15)
+
+**Why:** §1.6 item 5. Planned as Organization, FAQPage and BreadcrumbList; **FAQPage dropped**: Google stopped showing FAQ results on 2026-05-07 and removed the documentation in June 2026 ([Search Central updates](https://developers.google.com/search/updates)). Breadcrumbs and Organization are still in Google's [search gallery](https://developers.google.com/search/docs/appearance/structured-data/search-gallery) (breadcrumbs show on desktop only).
+
+**What it does:**
+- `lib/structured-data.ts` builds the JSON-LD and escapes `<` (Next's JSON-LD guide); `components/json-ld.tsx` renders it on the server. The site address and description moved there too, so metadata, sitemap, robots.txt and the markup read one value.
+- **Organization** on the home page: name, URL, description; the email once `CONTACT_EMAIL` is set. No logo (no image file yet), no legal name or address until the company exists.
+- **BreadcrumbList** "NOVIRA › page" on the 5 guides and the field pages, via the new required `path` prop of `GuideShell`. A guides index page (item 6) would become the middle step.
+- No JobPosting (Bundesagentur listings), no Article or HowTo.
+- **Tests:** `structured-data.test.ts` (no logo/legal name/address, breadcrumb URLs for every guide and field page, nothing can close the script tag).
+
+**Verified 2026-12-15** with a production build on :3001: Organization on `/`, the right breadcrumb on all 6 pages, none on `/plans/tier-1` and `/about`; the home, recognition and nursing markup pasted into the schema.org validator: 0 errors, 0 warnings each (screenshots checked). Frontend tests 134, Playwright 54/54, lint and type check clean.
+
+**Open:** a logo image for Organization (founder); a guides index page as the middle breadcrumb step (item 6).

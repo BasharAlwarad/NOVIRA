@@ -51,6 +51,7 @@ export default function RecognitionGuidePage() {
 
   return (
     <GuideShell
+      path="/guides/recognition"
       eyebrow="Guide"
       title="Recognition of Egyptian qualifications"
       checked={RECOGNITION_CHECKED}

@@ -51,6 +51,7 @@ export default function AusbildungFromEgyptPage() {
 
   return (
     <GuideShell
+      path="/guides/ausbildung-from-egypt"
       eyebrow="Guide"
       title="Ausbildung in Germany from Egypt"
       checked={MY_PLAN_CHECKED}

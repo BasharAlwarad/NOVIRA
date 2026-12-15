@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Hero } from '@/components/hero';
 import { SiteFooter } from '@/components/site-footer';
+import { JsonLd } from '@/components/json-ld';
 import { SiteNav } from '@/components/site-nav';
 import { PlanComparison, PlansFaq } from '@/components/plans-info';
 import { EgpNote } from '@/components/payment-help';
@@ -15,6 +16,7 @@ import {
 } from '@/components/tier-card';
 import { FIELD_PAGE_LINKS } from '@/lib/field-pages';
 import { GUIDES } from '@/lib/guides';
+import { organizationJsonLd } from '@/lib/structured-data';
 import { SESSION_COOKIE_NAME } from '@/lib/session-cookie';
 import {
   GOLD_ON_REQUEST_LABEL,
@@ -104,6 +106,7 @@ export default async function Home() {
       id="top"
       className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.18),transparent_40%),linear-gradient(180deg,#0f172a_0%,#111827_50%,#f8fafc_50%,#f8fafc_100%)] text-slate-900"
     >
+      <JsonLd data={organizationJsonLd()} />
       <SiteNav />
       <section className="mx-auto flex w-full max-w-7xl flex-col px-4 py-6 sm:px-6 lg:px-8">
           <Hero hasProfile={hasProfile} />
