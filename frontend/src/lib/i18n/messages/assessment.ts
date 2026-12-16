@@ -298,7 +298,9 @@ export const WIZARD_MESSAGES = defineMessages(
     description: 'أجب عن سؤال واحد في كل مرة. يبقى التقييم على جهازك حتى تقرر المتابعة.',
     answered: (done: number, total: number) => `أجبت عن ${done} من ${total}`,
     remaining: 'الوقت المتبقي تقريبًا',
-    minutes: (n: number) => `${n} دقيقة`,
+    // Arabic number agreement: 1 and 2 have their own forms, 3–10 take the plural.
+    minutes: (n: number) =>
+      n === 1 ? 'دقيقة واحدة' : n === 2 ? 'دقيقتان' : n >= 3 && n <= 10 ? `${n} دقائق` : `${n} دقيقة`,
     stepsLabel: 'خطوات التقييم',
     question: (n: number, total: number) => `السؤال ${n} من ${total}`,
     previous: 'السابق',

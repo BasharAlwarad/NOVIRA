@@ -6,9 +6,12 @@ import { Suspense, useState } from 'react';
 import { confirmAccountDeletion } from '@/lib/api/account';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { localizedHref, type Lang } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { DELETE_ACCOUNT_MESSAGES } from '@/lib/i18n/messages/account';
 
-function formatFullDateTime(dateString: string): string {
-  return new Date(dateString).toLocaleString('en-US', {
+function formatFullDateTime(dateString: string, lang: Lang): string {
+  return new Date(dateString).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -24,6 +27,8 @@ function formatFullDateTime(dateString: string): string {
 // Public page — the token in the URL is the authentication, same shape as
 // /auth/verify.
 function ConfirmDeleteContent() {
+  const lang = useLang();
+  const t = DELETE_ACCOUNT_MESSAGES[lang];
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const [typedEmail, setTypedEmail] = useState('');
@@ -41,7 +46,7 @@ function ConfirmDeleteContent() {
       const result = await confirmAccountDeletion(token, typedEmail.trim());
       setScheduledFor(result.scheduledFor);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong — try again.');
+      setError(err instanceof Error ? err.message : t.failed);
     } finally {
       setSubmitting(false);
     }
@@ -50,10 +55,8 @@ function ConfirmDeleteContent() {
   if (!token) {
     return (
       <div className="rounded-4xl border border-slate-200 bg-white p-8 shadow-[0_24px_80px_rgba(15,23,42,0.08)]">
-        <h1 className="text-xl font-semibold text-slate-950">This link is invalid</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-600">
-          Use the link from the confirmation email, or start over from your account page.
-        </p>
+        <h1 className="text-xl font-semibold text-slate-950">{t.invalidTitle}</h1>
+        <p className="mt-3 text-sm leading-6 text-slate-600">{t.invalidBody}</p>
       </div>
     );
   }
@@ -61,18 +64,15 @@ function ConfirmDeleteContent() {
   if (scheduledFor) {
     return (
       <div className="rounded-4xl border border-slate-200 bg-white p-8 shadow-[0_24px_80px_rgba(15,23,42,0.08)]">
-        <h1 className="text-xl font-semibold text-slate-950">Deletion scheduled</h1>
+        <h1 className="text-xl font-semibold text-slate-950">{t.scheduledTitle}</h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">
-          Your account will be permanently deleted on{' '}
-          <strong>{formatFullDateTime(scheduledFor)}</strong>. You&apos;ve been signed out
-          everywhere. Changed your mind? Just sign back in before then and cancel it from your
-          account page.
+          {t.scheduledBefore} <strong>{formatFullDateTime(scheduledFor, lang)}</strong>. {t.scheduledAfter}
         </p>
         <Link
-          href="/signin"
+          href={localizedHref('/signin', lang)}
           className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-emerald-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
         >
-          Sign in
+          {t.signIn}
         </Link>
       </div>
     );
@@ -80,17 +80,18 @@ function ConfirmDeleteContent() {
 
   return (
     <div className="rounded-4xl border border-red-200 bg-white p-8 shadow-[0_24px_80px_rgba(15,23,42,0.08)]">
-      <h1 className="text-xl font-semibold text-slate-950">Confirm account deletion</h1>
+      <h1 className="text-xl font-semibold text-slate-950">{t.confirmTitle}</h1>
       <p className="mt-3 text-sm leading-6 text-slate-600">
-        Last step — type your account&apos;s email address below to confirm. You&apos;ll still
-        have 7 days after this to change your mind by signing back in.
+        {t.confirmBody}
       </p>
       <form onSubmit={handleConfirm} className="mt-6">
-        <label className="block text-xs font-semibold text-slate-600">
-          Your account email
+        <label htmlFor="confirm-delete-email" className="block text-xs font-semibold text-slate-600">
+          {t.emailLabel}
         </label>
         <input
+          id="confirm-delete-email"
           type="email"
+          dir="ltr"
           value={typedEmail}
           onChange={(e) => setTypedEmail(e.target.value)}
           placeholder="you@example.com"
@@ -102,7 +103,7 @@ function ConfirmDeleteContent() {
           disabled={submitting || !typedEmail.trim()}
           className="mt-4 rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {submitting ? 'Confirming…' : 'Confirm deletion'}
+          {submitting ? t.confirming : t.confirm}
         </button>
       </form>
       {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
@@ -113,15 +114,16 @@ function ConfirmDeleteContent() {
 // useSearchParams() requires a Suspense boundary — same fix already applied
 // to /auth/verify/page.tsx and the admin opportunities path pages.
 export default function ConfirmDeleteAccountPage() {
+  const lang = useLang();
   return (
     <main className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <SiteNav />
+      <SiteNav lang={lang} />
       <section className="mx-auto w-full max-w-lg flex-1 px-4 py-16 sm:px-6">
-        <Suspense fallback={<p className="text-sm text-slate-500">Loading…</p>}>
+        <Suspense fallback={<p className="text-sm text-slate-500">{DELETE_ACCOUNT_MESSAGES[lang].loading}</p>}>
           <ConfirmDeleteContent />
         </Suspense>
       </section>
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </main>
   );
 }

@@ -14,6 +14,11 @@ export const PAGE_META = defineMessages(
     planTitle: 'Your plan',
     documentsTitle: 'Your documents',
     messagesTitle: 'Messages',
+    verifyTitle: 'Signing you in',
+    editAnswersTitle: 'Edit your answers',
+    deleteTitle: 'Delete account',
+    confirmDeleteTitle: 'Confirm account deletion',
+    interviewPracticeTitle: 'Interview practice in German',
   },
   {
     assessmentTitle: 'التقييم المجاني',
@@ -26,5 +31,10 @@ export const PAGE_META = defineMessages(
     planTitle: 'باقتك',
     documentsTitle: 'مستنداتك',
     messagesTitle: 'الرسائل',
+    verifyTitle: 'تسجيل الدخول',
+    editAnswersTitle: 'تعديل إجاباتك',
+    deleteTitle: 'حذف الحساب',
+    confirmDeleteTitle: 'تأكيد حذف الحساب',
+    interviewPracticeTitle: 'التدرّب على مقابلة بالألمانية',
   },
 );

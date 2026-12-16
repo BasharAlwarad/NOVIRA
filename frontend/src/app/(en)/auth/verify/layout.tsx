@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
+import { PAGE_META } from '@/lib/i18n/messages/page-meta';
 
 // Tab title for this client-rendered route (a client page can't export
 // metadata itself, so it lives in a server layout around it).
 export const metadata: Metadata = {
-  title: 'Signing you in',
+  title: PAGE_META.en.verifyTitle,
   robots: { index: false },
 };
 

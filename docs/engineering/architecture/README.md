@@ -39,6 +39,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [Stage C — guides, /guides, the nursing page, hreflang and sitemap (2026-12-16)](languages.md#stage-c--guides-guides-the-nursing-page-hreflang-and-sitemap-2026-12-16)
 - [Stage D1 — the matches page in Arabic (2026-12-16)](languages.md#stage-d1--the-matches-page-in-arabic-2026-12-16)
 - [Stage D2 — the account area in Arabic (2026-12-16)](languages.md#stage-d2--the-account-area-in-arabic-2026-12-16)
+- [Stage D3a — sign-in link, editing answers, account deletion and interview practice (2026-12-16)](languages.md#stage-d3a--sign-in-link-editing-answers-account-deletion-and-interview-practice-2026-12-16)
 
 ## [Email capture, sign-up and sign-in](auth-and-signup.md)
 

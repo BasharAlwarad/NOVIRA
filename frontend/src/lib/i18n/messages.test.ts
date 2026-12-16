@@ -25,11 +25,15 @@ import {
 import { PAGE_META } from '@/lib/i18n/messages/page-meta';
 import {
   ACCOUNT_MESSAGES,
+  ASSESSMENT_EDIT_MESSAGES,
+  AUTH_VERIFY_MESSAGES,
+  DELETE_ACCOUNT_MESSAGES,
   CV_DOWNLOAD_MESSAGES,
   DOCUMENTS_MESSAGES,
   MESSAGES_PANEL_MESSAGES,
   PROFILE_MESSAGES,
 } from '@/lib/i18n/messages/account';
+import { INTERVIEW_PRACTICE_MESSAGES } from '@/lib/i18n/messages/interview-practice';
 import {
   MATCH_BANNER_MESSAGES,
   MATCH_STATUS_MESSAGES,
@@ -74,6 +78,10 @@ const ALL_MESSAGES: Record<string, Messages<unknown>> = {
   messagesPanel: MESSAGES_PANEL_MESSAGES,
   cvDownload: CV_DOWNLOAD_MESSAGES,
   profile: PROFILE_MESSAGES,
+  authVerify: AUTH_VERIFY_MESSAGES,
+  assessmentEdit: ASSESSMENT_EDIT_MESSAGES,
+  deleteAccount: DELETE_ACCOUNT_MESSAGES,
+  interviewPractice: INTERVIEW_PRACTICE_MESSAGES,
 };
 
 // Walks the English and Arabic blocks side by side and lists every place
@@ -179,5 +187,17 @@ describe('language paths', () => {
     expect(leadsToEnglish('/funding', 'ar')).toBe(true);
     expect(leadsToEnglish('/', 'ar')).toBe(false);
     expect(leadsToEnglish('/funding', 'en')).toBe(false);
+  });
+});
+
+describe('Arabic minutes', () => {
+  it('follows Arabic number agreement', () => {
+    const minutes = WIZARD_MESSAGES.ar.minutes;
+    expect(minutes(1)).toBe('دقيقة واحدة');
+    expect(minutes(2)).toBe('دقيقتان');
+    expect(minutes(4)).toBe('4 دقائق');
+    expect(minutes(10)).toBe('10 دقائق');
+    expect(minutes(11)).toBe('11 دقيقة');
+    expect(WIZARD_MESSAGES.en.minutes(4)).toBe('4 min');
   });
 });

@@ -1,5 +1,16 @@
 import { cardWithButton, expect, expectAccessible, signIn, test } from './support/fixtures';
-import { endTrial, latestSignInCode, myDocuments, newEmail, registerPaidSession, reviewDocument, sendCheckoutWebhook } from './support/api';
+import {
+  asUser,
+  endTrial,
+  latestDeletionLink,
+  latestSignInCode,
+  myDocuments,
+  newEmail,
+  registerPaidSession,
+  requestSignInLink,
+  reviewDocument,
+  sendCheckoutWebhook,
+} from './support/api';
 import { QUESTIONS_AR, WIZARD_MESSAGES } from '../src/lib/i18n/messages/assessment';
 import { OCCUPATION_FIELDS_AR } from '../src/lib/i18n/messages/occupation-fields';
 import { RESULT_MESSAGES } from '../src/lib/i18n/messages/result';
@@ -16,7 +27,10 @@ import {
   MESSAGES_PANEL_MESSAGES,
   PROFILE_MESSAGES,
   SUMMARY_REASONS_AR,
+  AUTH_VERIFY_MESSAGES,
+  DELETE_ACCOUNT_MESSAGES,
 } from '../src/lib/i18n/messages/account';
+import { INTERVIEW_PRACTICE_MESSAGES, INTERVIEW_QUESTIONS_AR } from '../src/lib/i18n/messages/interview-practice';
 
 // Arabic pages (MVP plan §1.7): right-to-left layout, the language switch
 // and the remembered choice. Grows with each stage (stage A: the home page).
@@ -499,4 +513,103 @@ test('with Arabic remembered, the Stripe return and the invoice notice land on t
   await page.goto('/account/plan?invoice=unavailable');
   await expect(page).toHaveURL(/\/ar\/account\/plan$/);
   await expect(page.getByRole('alert').filter({ hasText: am.invoiceUnavailable })).toBeVisible();
+});
+
+// Stage D3a: the email link, editing the assessment, account deletion and
+// interview practice.
+
+const del = DELETE_ACCOUNT_MESSAGES.ar;
+const ip = INTERVIEW_PRACTICE_MESSAGES.ar;
+
+test('with Arabic remembered, the English email link signs in on the Arabic page and lands on the Arabic matches', async ({ page, data, context }) => {
+  await data.listing();
+  const user = await data.user();
+  await context.addCookies([{ name: 'novira_lang', value: 'ar', url: test.info().project.use.baseURL! }]);
+
+  const link = new URL(await requestSignInLink(user.email));
+  await page.goto(link.pathname + link.search);
+  await expect(page).toHaveURL(/\/ar\/matches$/);
+  await expect(page.getByRole('heading', { level: 1, name: /^الفرص المناسبة لك/ })).toBeVisible();
+
+  // A used link shows the Arabic error.
+  await page.goto(link.pathname + link.search);
+  await expect(page.getByRole('heading', { name: AUTH_VERIFY_MESSAGES.ar.invalidTitle })).toBeVisible();
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+});
+
+test('editing the assessment in Arabic returns to the Arabic account', async ({ page, data }) => {
+  const user = await data.user();
+  await signIn(page, user);
+
+  await page.goto('/ar/assessment/edit');
+  await expect(page.getByRole('heading', { name: QUESTIONS_AR.country.prompt })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+});
+
+test('account deletion in Arabic: reasons, the email step, and the Arabic confirm page', async ({ page, data }) => {
+  const user = await data.user();
+  await signIn(page, user);
+
+  await page.goto('/ar/account/delete');
+  await expect(page.getByRole('heading', { name: del.title })).toBeVisible();
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: del.reasons[3] }).click();
+  await page.getByRole('button', { name: del.send }).click();
+  await expect(page.getByText(del.sentBody)).toBeVisible();
+  await expect(page.getByText(del.emailNote)).toBeVisible();
+
+  // The email's link is the English address; Arabic is remembered (this
+  // browser visited Arabic pages), so it opens in Arabic.
+  const link = new URL(await latestDeletionLink(user.email));
+  await page.goto(link.pathname + link.search);
+  await expect(page).toHaveURL(/\/ar\/account\/confirm-delete\?token=/);
+  await expect(page.getByRole('heading', { name: del.confirmTitle })).toBeVisible();
+  await expectAccessible(page);
+
+  // The language switch keeps the token.
+  await page.getByTestId('language-switch').filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/account\/confirm-delete\?token=/);
+  await expect(page.getByRole('heading', { name: 'Confirm account deletion' })).toBeVisible();
+  await page.goto(link.pathname.replace('/account', '/ar/account') + link.search);
+
+  await page.getByLabel(del.emailLabel).fill(user.email);
+  await page.getByRole('button', { name: del.confirm }).click();
+  await expect(page.getByRole('heading', { name: del.scheduledTitle })).toBeVisible();
+  await expect(page.getByText(/\d{1,2} [\u0600-\u06FF]+ \d{4}/)).toBeVisible();
+  expect((await asUser(user, '/auth/me')).status).toBe(401);
+});
+
+test('interview practice in Arabic: Silver practises German answers, Free sees the Arabic locked view', async ({ page, data }) => {
+  const silver = await data.paidUser('Tier2');
+  await signIn(page, silver);
+
+  await page.goto('/ar/interview-practice');
+  await expect(page.getByRole('heading', { level: 1, name: ip.title })).toBeVisible();
+  await expect(page.getByText(ip.feedbackLanguageNote)).toBeVisible();
+  await expect(page.getByText(INTERVIEW_QUESTIONS_AR['why-company'].meaning)).toBeVisible();
+  await expect(page.getByTestId('practice-notice')).toHaveText(ip.notice);
+  await expect(page.getByTestId('practice-left')).toHaveText(ip.left(10, 10));
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+  await page.getByTestId('practice-answer').fill(
+    'Ich heiße Test. Ich komme aus Kairo und möchte eine Ausbildung als Schweißer machen, weil ich gern mit Metall arbeite.',
+  );
+  await page.getByTestId('practice-submit').click();
+  await expect(page.getByTestId('practice-improved')).toBeVisible();
+  await expect(page.getByRole('heading', { name: ip.improved })).toBeVisible();
+  await expect(page.getByTestId('practice-left')).toHaveText(ip.left(9, 10));
+
+  const free = await data.user();
+  await page.context().clearCookies();
+  await signIn(page, free);
+  await page.goto('/ar/interview-practice');
+  await expect(page.getByTestId('practice-locked')).toContainText(ip.lockedText);
+  await expect(page.getByText(ip.exampleStrengths[0])).toBeVisible();
+  await expect(page.locator('a[href="/plans/tier-2"]')).toHaveCount(0);
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
 });

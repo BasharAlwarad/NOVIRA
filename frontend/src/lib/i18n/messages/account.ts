@@ -534,3 +534,125 @@ export const SUMMARY_REASONS_AR: Readonly<Record<string, string>> = {
     'ارفع مستندين على الأقل تمت الموافقة عليهما (مثلًا جواز السفر وشهادة دراسية أو شهادة لغة) لإنشاء ملخص دقيق.',
   [PROFILE_MESSAGES.en.alreadyGenerated]: PROFILE_MESSAGES.ar.alreadyGenerated,
 };
+
+// D3: the email sign-in link page (/auth/verify), editing the assessment
+// (/assessment/edit) and account deletion (/account/delete,
+// /account/confirm-delete). The emails that lead here stay English.
+export const AUTH_VERIFY_MESSAGES = defineMessages(
+  {
+    signingIn: 'Signing you in…',
+    invalidTitle: 'This link is invalid or has expired',
+    invalidBody: 'Sign-in links only work once and expire after 15 minutes. Request a new one.',
+    signInAgain: 'Sign in again',
+  },
+  {
+    signingIn: 'جارٍ تسجيل دخولك…',
+    invalidTitle: 'هذا الرابط غير صالح أو انتهت صلاحيته',
+    invalidBody: 'روابط الدخول تعمل مرة واحدة فقط وتنتهي صلاحيتها بعد 15 دقيقة. اطلب رابطًا جديدًا.',
+    signInAgain: 'سجّل الدخول من جديد',
+  },
+);
+
+export const ASSESSMENT_EDIT_MESSAGES = defineMessages(
+  {
+    loading: 'Loading your profile…',
+    errorTitle: "Couldn't load your profile",
+    errorBody: 'Something went wrong loading your account. Please try again.',
+    save: 'Save changes',
+  },
+  {
+    loading: 'جارٍ تحميل ملفك…',
+    errorTitle: 'تعذّر تحميل ملفك',
+    errorBody: 'حدث خطأ أثناء تحميل حسابك. حاول مرة أخرى.',
+    save: 'حفظ التغييرات',
+  },
+);
+
+// The reason values sent to the backend stay the English options (they are
+// counted in the admin); only their labels change.
+export const DELETION_REASON_VALUES = [
+  'I found a different path',
+  'It was too expensive',
+  "I didn't find it useful",
+  'Privacy concerns',
+  'Other',
+] as const;
+
+export const DELETE_ACCOUNT_MESSAGES = defineMessages(
+  {
+    back: '← Back to your account',
+    sentTitle: 'Check your email',
+    sentBody:
+      "We've sent a confirmation link to your email. Nothing has happened to your account yet — click the link to confirm, and you'll still have 7 days after that to change your mind.",
+    title: 'Delete your account',
+    bodyBefore: "Your account won't be deleted immediately. After you confirm by email, you'll have a",
+    coolingOff: '7-day cooling-off period',
+    bodyAfter:
+      '— just sign back in anytime during those 7 days to cancel. After that, everything is permanently removed: your profile, uploaded documents, messages, and CV requests. This cannot be undone once the 7 days pass.',
+    whyTitle: 'Before you go, would you tell us why?',
+    whyOptional: 'Totally optional — feel free to skip this.',
+    reasons: [
+      'I found a different path',
+      'It was too expensive',
+      "I didn't find it useful",
+      'Privacy concerns',
+      'Other',
+    ],
+    tellMore: 'Tell us more (optional)',
+    sending: 'Sending…',
+    send: 'Send confirmation email',
+    neverMind: 'Never mind',
+    failed: 'Something went wrong — try again.',
+    // Arabic page only: the email that follows is in English.
+    emailNote: '',
+    // Confirm page
+    loading: 'Loading…',
+    invalidTitle: 'This link is invalid',
+    invalidBody: 'Use the link from the confirmation email, or start over from your account page.',
+    scheduledTitle: 'Deletion scheduled',
+    scheduledBefore: 'Your account will be permanently deleted on',
+    scheduledAfter:
+      "You've been signed out everywhere. Changed your mind? Just sign back in before then and cancel it from your account page.",
+    signIn: 'Sign in',
+    confirmTitle: 'Confirm account deletion',
+    confirmBody:
+      "Last step — type your account's email address below to confirm. You'll still have 7 days after this to change your mind by signing back in.",
+    emailLabel: 'Your account email',
+    confirming: 'Confirming…',
+    confirm: 'Confirm deletion',
+  },
+  {
+    back: '→ العودة إلى حسابك',
+    sentTitle: 'تحقق من بريدك الإلكتروني',
+    sentBody:
+      'أرسلنا رابط تأكيد إلى بريدك الإلكتروني. لم يحدث شيء لحسابك بعد: اضغط على الرابط للتأكيد، وستبقى لديك بعد ذلك 7 أيام لتغيير رأيك.',
+    title: 'حذف حسابك',
+    bodyBefore: 'لن يُحذف حسابك فورًا. بعد أن تؤكد عبر البريد الإلكتروني، ستكون لديك',
+    coolingOff: 'مهلة 7 أيام للتراجع',
+    bodyAfter:
+      '، ويكفي أن تسجّل الدخول في أي وقت خلال هذه الأيام السبعة لإلغاء الحذف. بعدها يُحذف كل شيء نهائيًا: ملفك والمستندات التي رفعتها والرسائل وطلبات السيرة الذاتية. ولا يمكن التراجع عن ذلك بعد انقضاء الأيام السبعة.',
+    whyTitle: 'قبل أن تغادر، هل تخبرنا بالسبب؟',
+    whyOptional: 'اختياري تمامًا، ويمكنك تخطيه.',
+    reasons: ['وجدت مسارًا آخر', 'كان مكلفًا جدًا', 'لم أجده مفيدًا', 'مخاوف تتعلق بالخصوصية', 'سبب آخر'],
+    tellMore: 'أخبرنا بالمزيد (اختياري)',
+    sending: 'جارٍ الإرسال…',
+    send: 'أرسل رسالة التأكيد',
+    neverMind: 'تراجعت',
+    failed: 'حدث خطأ. حاول مرة أخرى.',
+    emailNote: 'رسالة التأكيد ستصلك بالإنجليزية.',
+    loading: 'جارٍ التحميل…',
+    invalidTitle: 'هذا الرابط غير صالح',
+    invalidBody: 'استخدم الرابط الموجود في رسالة التأكيد، أو ابدأ من جديد من صفحة حسابك.',
+    scheduledTitle: 'تمت جدولة الحذف',
+    scheduledBefore: 'سيُحذف حسابك نهائيًا في',
+    scheduledAfter:
+      'تم تسجيل خروجك من كل الأجهزة. غيّرت رأيك؟ سجّل الدخول قبل ذلك الموعد وألغِ الحذف من صفحة حسابك.',
+    signIn: 'تسجيل الدخول',
+    confirmTitle: 'تأكيد حذف الحساب',
+    confirmBody:
+      'الخطوة الأخيرة: اكتب البريد الإلكتروني لحسابك أدناه للتأكيد. وستبقى لديك بعدها 7 أيام لتغيير رأيك بتسجيل الدخول من جديد.',
+    emailLabel: 'البريد الإلكتروني لحسابك',
+    confirming: 'جارٍ التأكيد…',
+    confirm: 'تأكيد الحذف',
+  },
+);

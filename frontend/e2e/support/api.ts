@@ -159,6 +159,15 @@ export async function endTrial(user: TestUser) {
   await json(await admin(`/dev/test-data/end-trial/${user.id}`, { method: 'POST' }), 'end trial');
 }
 
+/** Asks for a new sign-in email for an existing user; returns its link (the stand-in "sends" it). */
+export async function requestSignInLink(email: string): Promise<string> {
+  await json(await call('/auth/request-link', { method: 'POST', body: JSON.stringify({ email }) }), 'request-link');
+  const links = await json<{ email: string; verifyUrl: string }[]>(await admin('/admin/dev-magic-links'), 'dev links');
+  const entry = links.find((l) => l.email === email);
+  if (!entry) throw new Error(`No sign-in link for ${email}`);
+  return entry.verifyUrl;
+}
+
 /** Makes a confirmed deletion due now, skipping the 7-day cooling-off (stand-in-only test route). */
 export async function makeDeletionDue(userId: string) {
   await json(await admin(`/dev/test-data/deletion-due/${userId}`, { method: 'POST' }), 'deletion due');

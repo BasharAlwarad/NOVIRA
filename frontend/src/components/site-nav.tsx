@@ -503,6 +503,15 @@ function LanguageSwitch({ pathname, lang }: { pathname: string; lang: Lang }) {
       hrefLang={targetLang}
       lang={targetLang}
       title={m.otherLanguageLabel}
+      onClick={(event) => {
+        // Keeps the page's own query (a deletion link's ?token=, a tab's
+        // ?section=), read at click time so the rendered link stays the same.
+        const url = new URL(target, window.location.origin);
+        new URLSearchParams(window.location.search).forEach((value, key) => {
+          if (key !== 'lang') url.searchParams.set(key, value);
+        });
+        event.currentTarget.href = url.pathname + url.search;
+      }}
       className="text-sm font-medium text-slate-300 transition hover:text-white"
       data-testid="language-switch"
     >

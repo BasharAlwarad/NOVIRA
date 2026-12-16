@@ -8,6 +8,9 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 import { fetchMyAccount, updateMyProfile } from '@/lib/api/account';
 import { getCurrentUser } from '@/lib/api/auth';
+import { localizedHref } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { ASSESSMENT_EDIT_MESSAGES } from '@/lib/i18n/messages/account';
 import { saveAssessment } from '@/lib/assessment-storage';
 import { assessmentAnswersFromProfileSnapshot, buildProfileSnapshot } from '@/lib/profile-snapshot';
 import {
@@ -36,6 +39,8 @@ type PageState = 'checking-session' | 'loading-profile' | 'ready' | 'error';
 // whatever stale/incomplete answers happen to be in this browser.
 export default function AssessmentEditPage() {
   const router = useRouter();
+  const lang = useLang();
+  const t = ASSESSMENT_EDIT_MESSAGES[lang];
   const [state, setState] = useState<PageState>('checking-session');
 
   useEffect(() => {
@@ -46,7 +51,7 @@ export default function AssessmentEditPage() {
       if (cancelled) return;
 
       if (!user) {
-        router.replace('/signin');
+        router.replace(localizedHref('/signin', lang));
         return;
       }
 
@@ -78,7 +83,7 @@ export default function AssessmentEditPage() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, lang]);
 
   const handleComplete = async (assessment: AssessmentSnapshot) => {
     await updateMyProfile(buildProfileSnapshot(assessment.answers));
@@ -86,34 +91,30 @@ export default function AssessmentEditPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      <SiteNav />
+      <SiteNav lang={lang} />
       <section className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         {(state === 'checking-session' || state === 'loading-profile') && (
-          <p className="py-16 text-center text-sm text-slate-500">Loading your profile…</p>
+          <p className="py-16 text-center text-sm text-slate-500">{t.loading}</p>
         )}
 
         {state === 'error' && (
           <div className="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center">
-            <h1 className="text-lg font-semibold text-slate-950">
-              Couldn&apos;t load your profile
-            </h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Something went wrong loading your account. Please try again.
-            </p>
+            <h1 className="text-lg font-semibold text-slate-950">{t.errorTitle}</h1>
+            <p className="mt-2 text-sm text-slate-600">{t.errorBody}</p>
           </div>
         )}
 
         {state === 'ready' && (
           <AssessmentProvider>
             <AssessmentWizard
-              redirectTo="/account?updated=1"
-              finalStepLabel="Save changes"
+              redirectTo={`${localizedHref('/account', lang)}?updated=1`}
+              finalStepLabel={t.save}
               onComplete={handleComplete}
             />
           </AssessmentProvider>
         )}
       </section>
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </main>
   );
 }

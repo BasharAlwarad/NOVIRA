@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ACCOUNT_MESSAGES,
+  DELETE_ACCOUNT_MESSAGES,
+  DELETION_REASON_VALUES,
   DOCUMENTS_MESSAGES,
   MESSAGES_PANEL_MESSAGES,
   PROFILE_MESSAGES,
@@ -88,5 +90,17 @@ describe('account wording', () => {
     expect(PROFILE_MESSAGES.ar.cvLanguageNote).toMatch(/الإنجليزية أو الألمانية/);
     expect(MESSAGES_PANEL_MESSAGES.en.englishNote).toBe('');
     expect(MESSAGES_PANEL_MESSAGES.ar.englishNote).toMatch(ARABIC);
+  });
+});
+
+describe('account deletion', () => {
+  it('shows one label per reason, and the English labels are the values the backend counts', () => {
+    expect(DELETE_ACCOUNT_MESSAGES.en.reasons).toEqual([...DELETION_REASON_VALUES]);
+    expect(DELETE_ACCOUNT_MESSAGES.ar.reasons).toHaveLength(DELETION_REASON_VALUES.length);
+  });
+
+  it('only the Arabic page says the confirmation email is in English', () => {
+    expect(DELETE_ACCOUNT_MESSAGES.en.emailNote).toBe('');
+    expect(DELETE_ACCOUNT_MESSAGES.ar.emailNote).toMatch(ARABIC);
   });
 });

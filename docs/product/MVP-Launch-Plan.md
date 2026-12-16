@@ -152,7 +152,7 @@ Arabic for the pages a new visitor sees:
 | A | Groundwork: Arabic under `/ar/...` (English addresses unchanged), language switch remembered in a cookie (no browser-language redirect), right-to-left layout, text in one typed dictionary per area with a test that fails on a missing translation; the Arabic home page | 1.5 | **Built 2026-12-15** (`docs/engineering/architecture/languages.md`) |
 | B | Assessment, result, sign-in, the three plan pages; a full Arabic assessment run in the end-to-end suite | 3 (was 2: ≈5,500 words of text, plus the rules-engine sentences and the three fact cards) | **Built 2026-12-15** (`docs/engineering/architecture/languages.md`) |
 | C | Guides, `/guides`, nursing page; hreflang (§1.6 item 8), sitemap, Arabic breadcrumbs; `/ar` pages indexable | 2 | **Built 2026-12-16** (`docs/engineering/architecture/languages.md`). Indexing waits behind one switch (`ARABIC_INDEXABLE`) for F's check of the Arabic |
-| D | Signed-in pages, interface text only; storing the user's language on the account is a DB change (ask first) | 3 (was 1.5: the matches page alone has ≈60 texts plus the backend's reasons and suggestions) | Plan approved 2026-12-16: no DB field (the cookie is enough until emails get Arabic); three commits. **D1 `/ar/matches` and D2 `/ar/account` (profile, documents, messages, plan) built 2026-12-16** (`docs/engineering/architecture/languages.md`). D3 the email-link page, editing the assessment, interview practice, family share and account deletion: open |
+| D | Signed-in pages, interface text only; storing the user's language on the account is a DB change (ask first) | 3 (was 1.5: the matches page alone has ≈60 texts plus the backend's reasons and suggestions) | Plan approved 2026-12-16: no DB field (the cookie is enough until emails get Arabic); three commits. **D1 `/ar/matches` and D2 `/ar/account` (profile, documents, messages, plan) built 2026-12-16; D3a (email-link page, editing the assessment, account deletion, interview practice) built 2026-12-16** (`docs/engineering/architecture/languages.md`). D3b `/my-plan` (added 2026-12-16) and family share: open |
 
 - **Wording:** Modern Standard Arabic plus the Egyptian search terms (`docs/research/SEO-Keyword-Study.md` §3). I draft; F checks the Arabic before stage C makes it indexable.
 - **Out of scope:** the listings (stay German), emails and `MessageTemplates`, admin, legal pages, AI CVs.
@@ -164,7 +164,7 @@ Arabic for the pages a new visitor sees:
 - **Open from stages A–C:**
   - F checks the Arabic wording (home, assessment, result, sign-in, plan pages, the five guides, `/guides`, the nursing page); then `ARABIC_INDEXABLE = true` makes `/ar` indexable with hreflang and sitemap entries;
   - the `novira_lang` cookie goes into the privacy notice (L2);
-  - `/auth/verify`, editing the assessment, interview practice, family share and account deletion stay English until D3; the Gold agreement signing and payment steps stay English until paid Gold opens.
+  - `/my-plan` and the family share stay English until D3b; the Gold agreement signing and payment steps stay English until paid Gold opens.
 
 ## 1.8 Founder tasks during the MVP (the build depends on these)
 

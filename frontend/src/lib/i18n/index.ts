@@ -43,6 +43,11 @@ export const ARABIC_PATHS: readonly string[] = [
   '/account/documents',
   '/account/messages',
   '/account/plan',
+  '/auth/verify',
+  '/assessment/edit',
+  '/account/delete',
+  '/account/confirm-delete',
+  '/interview-practice',
 ];
 
 export function hasArabic(path: string): boolean {

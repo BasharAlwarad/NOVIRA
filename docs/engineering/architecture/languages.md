@@ -303,3 +303,52 @@ Two Arabic-only lines (empty in English):
 - D3: `/auth/verify`, editing the assessment, interview practice, family share, account deletion.
 - **Found, not fixed (both languages):** the save bar's green "Saved" state is white text on emerald-500, about 2.5:1 contrast (WCAG AA needs 4.5:1). It shows for 2.5 seconds after a save. A one-class fix (emerald-600 or darker), left for its own small change.
 - The founder checks the Arabic of the account area together with stages A–D1.
+
+## Stage D3a — sign-in link, editing answers, account deletion and interview practice (2026-12-16)
+
+**What changed.** Five more pages have Arabic versions, all `noindex`, all in `ARABIC_PATHS` (so with Arabic remembered the English addresses redirect, keeping the query):
+- `/ar/auth/verify`: the email-link page. With Arabic remembered the English link in the email lands here, signs in and goes on to `/ar/matches` or `/ar/account`; a used or expired link shows the Arabic error.
+- `/ar/assessment/edit`: editing the assessment answers (the stage B wizard), back to `/ar/account?updated=1`.
+- `/ar/account/delete` and `/ar/account/confirm-delete`: the deletion request with the 7-day cooling-off, the optional reason, and the confirm form (Arabic date). The reason sent to the backend stays the English value (`DELETION_REASON_VALUES`); only the labels are translated. An Arabic-only line says the confirmation email comes in English.
+- `/ar/interview-practice`: the page, the locked view (Free), the example and the practice form (Silver).
+  - The German questions, the answers and the "smoother version" stay German: the interview is in German. Each German question shows its Arabic meaning (and the tip in Arabic) under it (`INTERVIEW_QUESTIONS_AR`, keyed by question id).
+  - The AI feedback stays English for now; an Arabic-only note says so.
+  - German text is isolated in `<bdi lang="de">` inside lines that keep the page direction, so in Arabic it lines up on the right with the Arabic around it and its punctuation stays at its end. (`text-align: match-parent` was tried first: Chrome computes it as the element's own `start`, so it did nothing.)
+
+The English server page of interview practice became a shared `InterviewPracticePage({ lang })` component; the client pages are re-exported by the Arabic routes as before. New texts: `messages/account.ts` (`AUTH_VERIFY_MESSAGES`, `ASSESSMENT_EDIT_MESSAGES`, `DELETE_ACCOUNT_MESSAGES`), new `messages/interview-practice.ts`; titles in `page-meta.ts`.
+
+**Stays English:** the emails (sign-in, deletion confirmation), the AI feedback, the German interview content, backend error messages.
+
+**Wording (legal checklist).**
+- The Arabic feedback note keeps the English point: practice feedback on this answer only, saying nothing about whether a company will offer a place. No outcome claims, no scores (only the count of answers left).
+- The Arabic data notice says what the English says: the answer goes to the AI provider (Anthropic, USA), NOVIRA keeps neither answer nor feedback, please leave out health, religion and other private details. No new data, nothing sent anywhere new. The consent review (D-B) has to cover this Arabic too.
+- "المحتوى" for "content" (the banned-words test caught "المضمون", which contains "مضمون", guaranteed).
+
+**Fixed on the way.**
+- The nav language switch now carries the current query over when clicked (e.g. the deletion `?token=`), on both languages.
+- The confirm-delete email field had a label not tied to its input; now `htmlFor`/`id` (both languages).
+- Stage B wording: "4 دقيقة" (time left in the assessment) was wrong Arabic; `minutes(n)` now follows Arabic number agreement (دقيقة واحدة, دقيقتان, 3–10 دقائق, 11+ دقيقة), with a test.
+
+**Tests.**
+- New `interview-practice.test.ts`: every question has Arabic, and a tip where the English has one; the English counter text; the Arabic notice.
+- `account.test.ts`: the English deletion labels equal the values sent, the Arabic has as many, the email note is Arabic-only.
+- `messages.test.ts` registers the four new blocks, plus the minutes test.
+- `e2e/arabic.spec.ts`, four new tests (with `requestSignInLink` in `e2e/support/api.ts`):
+  - with Arabic remembered, the email link signs in to `/ar/matches`; reused, it shows the Arabic error;
+  - `/ar/assessment/edit` (rtl, noindex, axe);
+  - deletion in Arabic: reason, send, the email note, the English link from the email opens `/ar/account/confirm-delete?token=…`, the language switch keeps the token, confirm, Arabic date, then signed out (401);
+  - interview practice: Silver (the note, Arabic meanings, the notice, 10 → 9 answers left after a submit with the stand-in feedback), Free (Arabic locked view).
+
+**Verified 2026-12-16:**
+- **English unchanged**, against a build of the D2 commit (`452ce12`) on the same test backend and data: 11 pages (sign-in link without and with a bad token, edit, delete, confirm without and with a token, practice for Silver, Free and signed-out, `/account`, home) at 375 and 1280 px.
+  - `/account` and home: identical, 0 pixels.
+  - The D3a pages: the text differs only by the new "العربية" switch; pixels only in the switch area, plus 39 anti-aliasing pixels on the "N of 10 answers left" line (now one text piece), viewed side by side.
+  - Re-run after the alignment change: same result.
+- **Arabic:** the six D3a views at 375 and 1280 px, screenshots viewed.
+- **Tests:** Vitest 310/310 (34 files), Playwright 98/98 (phone and desktop) and again 48/48 for the Arabic and Silver files after the alignment change, `tsc` and ESLint clean.
+- **Test data:** all test users deleted (10 seeded personas left, 0 test users); servers stopped by PID; the baseline worktree and the scripts removed. No paid AI call (stand-ins on).
+
+**Open / tracked:**
+- D3b: `/ar/my-plan` (steps, costs and embassy fees translated from the checked English, a test that numbers and links match, the calendar file follows the page language) and the family share (`/ar/family/<token>` with a language switch, same token, no DB change).
+- `/assessment/edit` has no link pointing to it (both languages); reached only by address.
+- The founder checks the Arabic of D3a together with stages A–D2.
