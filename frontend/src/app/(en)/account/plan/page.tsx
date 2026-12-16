@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import { TrialStatus } from '@/components/trial-status';
-import type { Account, EffectiveTier } from '@/lib/contracts/account';
+import type { Account } from '@/lib/contracts/account';
+import { localizedHref } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { ACCOUNT_MESSAGES, planName } from '@/lib/i18n/messages/account';
+import { formatLocalDate } from '@/lib/i18n/messages/matches';
 import { TierUpgradeOptions } from '@/components/tier-upgrade-options';
 import { Tier3RequestCard } from '@/components/tier3-request';
 import { TierBadge } from '@/components/tier-badge';
@@ -11,36 +15,26 @@ import { AccountShell } from '@/components/account/account-shell';
 import { useAccount } from '@/hooks/useAccount';
 import { PaymentsList } from '@/components/account/payments-list';
 
-const PLAN_DETAILS: Record<EffectiveTier, { name: string; summary: string }> = {
-  Free: { name: 'Free', summary: 'One match unlocked, the rest previewed.' },
-  Tier1: { name: 'Bronze', summary: 'Every match for your profile, each checked against its stated requirements.' },
-  Tier2: { name: 'Silver', summary: 'Everything in Bronze, plus CVs & cover letters and direct team messaging.' },
-  Tier3: { name: 'Gold', summary: 'Full application help, under your signed agreement.' },
-};
-
-function formatFullDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
 function CurrentPlanCard({ account }: { account: Account }) {
-  const details = PLAN_DETAILS[account.effectiveTier];
+  const lang = useLang();
+  const t = ACCOUNT_MESSAGES[lang];
   const badge = EFFECTIVE_TIER_ICON_CONFIG[account.effectiveTier];
   return (
     <section className="flex items-start gap-3 rounded-3xl border border-slate-200 bg-white p-5">
       <TierBadge icon={badge.icon} variant={badge.variant} size="xs" />
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold text-slate-900">Your plan: {details.name}</h2>
-        <p className="mt-1 text-sm text-slate-600">{details.summary}</p>
+        <h2 className="text-sm font-semibold text-slate-900">{t.yourPlan(planName(account.effectiveTier, lang))}</h2>
+        <p className="mt-1 text-sm text-slate-600">{t.planSummary[account.effectiveTier]}</p>
         {account.tierExpiresAt && account.effectiveTier !== 'Free' && account.effectiveTier !== 'Tier3' && (
           <p className="mt-1 text-xs text-slate-500">
-            Access runs until {formatFullDate(account.tierExpiresAt)} — not auto-renewing.
+            {t.accessUntil(formatLocalDate(new Date(account.tierExpiresAt), lang, true))}
           </p>
         )}
         <Link
-          href="/#services"
+          href={localizedHref('/#services', lang)}
           className="mt-2 inline-block text-xs font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
         >
-          Compare all plans
+          {t.comparePlans}
         </Link>
       </div>
     </section>
@@ -55,13 +49,14 @@ function CurrentPlanCard({ account }: { account: Account }) {
 // every tab, via AccountShell.
 export default function AccountPlanPage() {
   const { state } = useAccount();
+  const lang = useLang();
 
   return (
     <AccountShell active="plan" state={state}>
       {(account) => (
         <>
           <CurrentPlanCard account={account} />
-          <TrialStatus effectiveTier={account.effectiveTier} trialEndsAt={account.trialEndsAt} placement="account" />
+          <TrialStatus effectiveTier={account.effectiveTier} trialEndsAt={account.trialEndsAt} placement="account" lang={lang} />
           <Tier3RequestCard effectiveTier={account.effectiveTier} compact placement="standalone" />
           <TierUpgradeOptions effectiveTier={account.effectiveTier} />
           <PaymentsList />

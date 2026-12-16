@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { verifyCheckoutSession } from '@/lib/api/purchases';
 import { verifySuccessFeeSession } from '@/lib/api/tier3';
-import type { EffectiveTier } from '@/lib/contracts/account';
 import type { PurchaseTier, VerifySessionResponse } from '@/lib/contracts/purchases';
 import { EditableProfileSection } from '@/components/editable-profile-section';
 import { AccountShell } from '@/components/account/account-shell';
 import { useAccount } from '@/hooks/useAccount';
+import { localizedHref, type Lang } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { ACCOUNT_MESSAGES, planName } from '@/lib/i18n/messages/account';
 
 // Shown only for an account with no profile yet — i.e. someone who signed
 // up directly via /signin without ever completing the assessment (see
@@ -17,19 +19,19 @@ import { useAccount } from '@/hooks/useAccount';
 // below would just be ten "—" placeholders with no explanation, which reads
 // as broken rather than as a genuinely empty, expected state.
 function NoProfileBanner() {
+  const lang = useLang();
+  const t = ACCOUNT_MESSAGES[lang];
   return (
     <section className="rounded-3xl border border-emerald-200 bg-emerald-50/40 p-5">
-      <h2 className="text-sm font-semibold text-emerald-900">Welcome to NOVIRA</h2>
+      <h2 className="text-sm font-semibold text-emerald-900">{t.welcomeTitle}</h2>
       <p className="mt-1 text-sm leading-6 text-emerald-800">
-        You don&apos;t have a profile yet — that&apos;s fine, you can start uploading documents
-        right away on the Documents tab. For matched opportunities tailored to your situation, take the free
-        assessment whenever you&apos;re ready.
+        {t.welcomeBody}
       </p>
       <Link
-        href="/assessment"
+        href={localizedHref('/assessment', lang)}
         className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-emerald-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
       >
-        Take the assessment
+        {t.takeAssessment}
       </Link>
     </section>
   );
@@ -38,29 +40,22 @@ function NoProfileBanner() {
 // The "Payment confirmed" line shown after a Stripe redirect back here —
 // names the plan the way the rest of the app does (Bronze/Silver/Gold) and
 // says until when it's paid for (Gold: when the next monthly fee is due).
-const PLAN_NAMES: Record<EffectiveTier, string> = {
-  Free: 'Free',
-  Tier1: 'Bronze',
-  Tier2: 'Silver',
-  Tier3: 'Gold',
-};
-
-function checkoutConfirmation(result: VerifySessionResponse): string {
-  const plan = PLAN_NAMES[result.effectiveTier];
+function checkoutConfirmation(result: VerifySessionResponse, lang: Lang): string {
   const until = result.accessUntil
-    ? new Date(result.accessUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? new Date(result.accessUntil).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
     : null;
-  const isGold = result.effectiveTier === 'Tier3';
   // e.g. "active until 4 January 2027" / Gold: "next monthly fee is due on …"
-  const status = !until
-    ? 'is active'
-    : isGold
-      ? `is active — your next monthly fee is due on ${until}`
-      : `is active until ${until}`;
-
-  if (result.alreadyProcessed) return `This payment has already been confirmed. Your ${plan} plan ${status}.`;
-  if (result.renewed) return `Payment confirmed — your ${plan} plan has been renewed and ${status.replace(/^is /, 'is now ')}.`;
-  return `Payment confirmed — welcome to ${plan}. Your plan ${status}.`;
+  const kind = result.alreadyProcessed ? 'already' : result.renewed ? 'renewed' : 'new';
+  return ACCOUNT_MESSAGES[lang].checkout(
+    kind,
+    planName(result.effectiveTier, lang),
+    until,
+    result.effectiveTier === 'Tier3'
+  );
 }
 
 // The Profile tab — /account itself. Split from one long page into four
@@ -70,6 +65,9 @@ function checkoutConfirmation(result: VerifySessionResponse): string {
 // checkout-verification effects below stay here.
 export default function AccountPage() {
   const router = useRouter();
+  const lang = useLang();
+  const t = ACCOUNT_MESSAGES[lang];
+  const accountHref = localizedHref('/account', lang);
   const { state, reload } = useAccount();
   const [justUpdated, setJustUpdated] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState<{ text: string; isError: boolean } | null>(
@@ -81,9 +79,9 @@ export default function AccountPage() {
   // bookmarks, so forward it to the Documents tab.
   useEffect(() => {
     if (window.location.hash === '#documents') {
-      router.replace('/account/documents');
+      router.replace(localizedHref('/account/documents', lang));
     }
-  }, [router]);
+  }, [router, lang]);
 
   // Landed here from /assessment/edit's redirectTo="/account?updated=1" —
   // read directly off window.location rather than useSearchParams() to
@@ -95,9 +93,9 @@ export default function AccountPage() {
     if (new URLSearchParams(window.location.search).get('updated') === '1') {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setJustUpdated(true);
-      router.replace('/account');
+      router.replace(accountHref);
     }
-  }, [router]);
+  }, [router, accountHref]);
 
   // Lands here from a Stripe Payment Link's "after payment" redirect
   // (configured per-tier in the Stripe dashboard, not in this app) —
@@ -116,7 +114,7 @@ export default function AccountPage() {
     const tierParam = params.get('tier');
     const tier: PurchaseTier = tierParam === 'Tier2' || tierParam === 'Tier3' ? tierParam : 'Tier1';
 
-    router.replace('/account');
+    router.replace(accountHref);
 
     verifyCheckoutSession({ tier, sessionId })
       // Refresh the account first, then show the confirmation, so the
@@ -125,17 +123,17 @@ export default function AccountPage() {
       .then(async (result) => {
         await reload();
         setCheckoutMessage({
-          text: checkoutConfirmation(result),
+          text: checkoutConfirmation(result, lang),
           isError: false,
         });
       })
       .catch((err) => {
         setCheckoutMessage({
-          text: err instanceof Error ? err.message : 'Could not verify your payment.',
+          text: err instanceof Error ? err.message : t.paymentVerifyFailed,
           isError: true,
         });
       });
-  }, [router, reload]);
+  }, [router, reload, accountHref, lang, t]);
 
   // The Tier 3 success-fee Payment Link's own redirect — a deliberately
   // distinct query param (success_fee_session) from the checkout_session
@@ -148,19 +146,19 @@ export default function AccountPage() {
     const sessionId = params.get('success_fee_session');
     if (!sessionId) return;
 
-    router.replace('/account');
+    router.replace(accountHref);
 
     verifySuccessFeeSession(sessionId)
       .then(() => {
-        setCheckoutMessage({ text: 'Success fee payment confirmed — your case is complete.', isError: false });
+        setCheckoutMessage({ text: t.successFeeConfirmed, isError: false });
       })
       .catch((err) => {
         setCheckoutMessage({
-          text: err instanceof Error ? err.message : 'Could not verify your payment.',
+          text: err instanceof Error ? err.message : t.paymentVerifyFailed,
           isError: true,
         });
       });
-  }, [router]);
+  }, [router, accountHref, t]);
 
   return (
     <AccountShell
@@ -170,7 +168,7 @@ export default function AccountPage() {
         <>
           {justUpdated && (
             <p className="mt-4 rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800">
-              Profile updated.
+              {t.profileUpdated}
             </p>
           )}
           {checkoutMessage && (

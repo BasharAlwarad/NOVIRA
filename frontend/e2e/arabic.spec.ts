@@ -1,14 +1,22 @@
 import { cardWithButton, expect, expectAccessible, signIn, test } from './support/fixtures';
-import { endTrial, latestSignInCode, newEmail } from './support/api';
+import { endTrial, latestSignInCode, myDocuments, newEmail, registerPaidSession, reviewDocument, sendCheckoutWebhook } from './support/api';
 import { QUESTIONS_AR, WIZARD_MESSAGES } from '../src/lib/i18n/messages/assessment';
 import { OCCUPATION_FIELDS_AR } from '../src/lib/i18n/messages/occupation-fields';
 import { RESULT_MESSAGES } from '../src/lib/i18n/messages/result';
 import { SIGNIN_MESSAGES, SIGNUP_PROMPT_MESSAGES } from '../src/lib/i18n/messages/signin';
-import { ARABIC_LINK_TEXT } from '../src/lib/i18n/messages/chrome';
+import { ARABIC_LINK_TEXT, NAV_MESSAGES } from '../src/lib/i18n/messages/chrome';
 import { TIER1_PAGE, TIER2_PAGE, TIER3_PAGE } from '../src/lib/i18n/messages/plan-pages';
 import { GUIDES_INDEX_MESSAGES } from '../src/lib/i18n/messages/guides';
 import { ARABIC_PATHS } from '../src/lib/i18n';
 import { MATCH_BANNER_MESSAGES, MATCH_STATUS_MESSAGES, MATCHES_MESSAGES } from '../src/lib/i18n/messages/matches';
+import {
+  ACCOUNT_MESSAGES,
+  CV_DOWNLOAD_MESSAGES,
+  DOCUMENTS_MESSAGES,
+  MESSAGES_PANEL_MESSAGES,
+  PROFILE_MESSAGES,
+  SUMMARY_REASONS_AR,
+} from '../src/lib/i18n/messages/account';
 
 // Arabic pages (MVP plan §1.7): right-to-left layout, the language switch
 // and the remembered choice. Grows with each stage (stage A: the home page).
@@ -330,4 +338,165 @@ test('with Arabic remembered, /matches opens the Arabic page and keeps the tab',
   await page.goto('/matches?section=University');
   await expect(page).toHaveURL(/\/ar\/matches\?section=University$/);
   await expect(page.getByRole('heading', { level: 1, name: /^الفرص المناسبة لك/ })).toBeVisible();
+});
+
+// Stage D2: the account area in Arabic.
+
+const am = ACCOUNT_MESSAGES.ar;
+const dm = DOCUMENTS_MESSAGES.ar;
+const pm = PROFILE_MESSAGES.ar;
+const mp = MESSAGES_PANEL_MESSAGES.ar;
+
+// Page text of the English account area that must not show on the Arabic one.
+const ACCOUNT_ENGLISH_LEFTOVERS = [
+  'Your account',
+  'Matching profile',
+  'CV details',
+  'Your CV',
+  'Your documents',
+  'Upload document',
+  'Under review',
+  'Needs another look',
+  'Payments',
+  'Your plan',
+  'Upgrade →',
+  'Loading',
+  'Live chat with our team',
+  'Upload at least two approved documents',
+];
+
+// The team's messages are written in English for now (the panel says so),
+// so the list of messages itself is left out.
+async function expectNoAccountEnglish(page: import('@playwright/test').Page) {
+  const text = await page
+    .locator('main')
+    .evaluate((main) => {
+      const copy = main.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('[data-testid="message-list"]').forEach((list) => list.remove());
+      return copy.innerText ?? copy.textContent ?? '';
+    });
+  for (const english of ACCOUNT_ENGLISH_LEFTOVERS) expect(text, english).not.toContain(english);
+}
+
+test('Arabic account, profile tab: Arabic questions, CV details note, summary reason and save bar', async ({ page, data }) => {
+  const user = await data.paidUser('Tier2');
+  await signIn(page, user);
+
+  await page.goto('/ar/account');
+  await expect(page.getByRole('heading', { level: 1, name: am.title })).toBeVisible();
+  await expect(page).toHaveTitle(new RegExp(`^${am.title}`));
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  const tabs = page.getByRole('navigation', { name: am.tabsLabel });
+  for (const tab of [am.tabs.profile, am.tabs.documents, am.tabs.messages]) {
+    await expect(tabs.getByRole('link', { name: tab })).toBeVisible();
+  }
+  await expect(tabs.getByRole('link', { name: am.tabs.documents })).toHaveAttribute('href', '/ar/account/documents');
+  await expect(page.getByRole('heading', { name: pm.matchingProfile })).toBeVisible();
+  await expect(page.getByText(QUESTIONS_AR.germanLevel.label, { exact: true })).toBeVisible();
+
+  // The CV details: the Arabic-only note, and the backend's reason in Arabic.
+  await page.getByTestId('cv-details-toggle').click();
+  await expect(page.getByText(pm.cvLanguageNote)).toBeVisible();
+  await expect(
+    page.getByText(
+      SUMMARY_REASONS_AR[
+        'Upload at least two approved documents (for example a passport and an education or language certificate) to generate an accurate summary.'
+      ],
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: CV_DOWNLOAD_MESSAGES.ar.title })).toBeVisible();
+  await expectNoAccountEnglish(page);
+  await expectRtlAndFits(page);
+  // Before editing: the green "saved" state of the save bar has a contrast
+  // problem of its own, on the English page too (tracked in languages.md).
+  await expectAccessible(page);
+
+  // Editing shows the Arabic save bar.
+  await page.getByPlaceholder(pm.phonePlaceholder).fill('+20 100 000 0000');
+  await expect(page.getByRole('button', { name: pm.saveChanges })).toBeVisible();
+  await page.getByRole('button', { name: pm.saveChanges }).click();
+  await expect(page.getByRole('button', { name: pm.savedOk })).toBeVisible();
+});
+
+test('Arabic account, documents tab: upload, review states and the corrected-version flow', async ({ page, data }) => {
+  const user = await data.user();
+  await signIn(page, user);
+
+  await page.goto('/ar/account/documents');
+  await expect(page.getByRole('heading', { name: dm.title })).toBeVisible();
+  await page.getByRole('textbox', { name: dm.nameLabel }).fill('جواز سفري');
+  await page.getByLabel(dm.fileLabel).setInputFiles({
+    name: 'passport.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n% e2e test document\n'),
+  });
+  await page.getByRole('button', { name: dm.upload }).click();
+  await expect(page.getByText(dm.uploaded)).toBeVisible();
+  await expect(page.getByText(dm.status.PendingReview, { exact: true })).toBeVisible();
+
+  const [document] = await myDocuments(user);
+  await reviewDocument(user.id, document.id, 'Denied');
+  await page.reload();
+  await expect(page.getByText(dm.status.Denied, { exact: true })).toBeVisible();
+  await expect(page.getByLabel(am.docsNeedLook(1))).toBeVisible();
+  await page.getByRole('button', { name: dm.uploadCorrected }).click();
+  await expect(page.getByText(dm.correcting)).toBeVisible();
+
+  await expectNoAccountEnglish(page);
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+});
+
+test('Arabic account, messages tab: Arabic panel, the team note and sending', async ({ page, data }) => {
+  const user = await data.paidUser('Tier2');
+  await signIn(page, user);
+
+  await page.goto('/ar/account/messages');
+  await expect(page.getByRole('heading', { name: mp.title })).toBeVisible();
+  await expect(page.getByText(mp.liveChat)).toBeVisible();
+  await expect(page.getByText(mp.englishNote)).toBeVisible();
+  await page.getByPlaceholder(mp.placeholder).fill('مرحبًا، عندي سؤال');
+  await page.getByRole('button', { name: mp.send }).click();
+  await expect(page.getByText('مرحبًا، عندي سؤال')).toBeVisible();
+  await expect(page.getByText(mp.you, { exact: true }).first()).toBeVisible();
+  // The floating contact button stays hidden here, as on the English tab.
+  await expect(page.getByRole('button', { name: NAV_MESSAGES.ar.contactUs })).toHaveCount(0);
+
+  await expectNoAccountEnglish(page);
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+});
+
+test('Arabic account, plan tab: plan card, payments and upgrades in Arabic', async ({ page, data }) => {
+  const user = await data.paidUser('Tier1');
+  await signIn(page, user);
+
+  await page.goto('/ar/account/plan');
+  await expect(page.getByRole('heading', { name: am.yourPlan('برونزي') })).toBeVisible();
+  await expect(page.getByText(am.planSummary.Tier1)).toBeVisible();
+  await expect(page.getByText(/^الاشتراك ساري حتى \d{1,2} [\u0600-\u06FF]+ \d{4}/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: am.paymentsTitle })).toBeVisible();
+  await expect(page.getByText(am.oneMonth('برونزي'))).toBeVisible();
+  await expect(page.getByRole('link', { name: am.comparePlans })).toHaveAttribute('href', '/ar#services');
+
+  await expectNoAccountEnglish(page);
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+});
+
+test('with Arabic remembered, the Stripe return and the invoice notice land on the Arabic account', async ({ page, data, context }) => {
+  const user = await data.user();
+  await signIn(page, user);
+  await context.addCookies([{ name: 'novira_lang', value: 'ar', url: test.info().project.use.baseURL! }]);
+
+  // Stripe sends the user back to the English address.
+  const sessionId = await registerPaidSession(user, 'Tier1');
+  await page.goto(`/account?checkout_session=${sessionId}&tier=Tier1`);
+  await expect(page).toHaveURL(/\/ar\/account$/);
+  await expect(page.getByText(/^تم تأكيد الدفع\. مرحبًا بك في باقة برونزي، وهي مفعّلة حتى/)).toBeVisible();
+  expect((await sendCheckoutWebhook(sessionId)).status).toBe(200);
+
+  await page.goto('/account/plan?invoice=unavailable');
+  await expect(page).toHaveURL(/\/ar\/account\/plan$/);
+  await expect(page.getByRole('alert').filter({ hasText: am.invoiceUnavailable })).toBeVisible();
 });

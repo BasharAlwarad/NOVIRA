@@ -6,6 +6,10 @@ import { cancelAccountDeletion } from '@/lib/api/account';
 import { listMyDocuments } from '@/lib/api/documents';
 import { listMyMessages } from '@/lib/api/messages';
 import type { Account, EffectiveTier } from '@/lib/contracts/account';
+import { localizedHref } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { ACCOUNT_MESSAGES, planName } from '@/lib/i18n/messages/account';
+import { formatLocalDate } from '@/lib/i18n/messages/matches';
 import type { AccountPageState } from '@/hooks/useAccount';
 import { AccessStatus } from '@/components/access-status';
 import { Tier3RequestCard } from '@/components/tier3-request';
@@ -15,20 +19,6 @@ import { countDocumentsNeedingAttention } from '@/components/account/documents-s
 
 export type AccountTab = 'profile' | 'documents' | 'messages' | 'plan';
 
-const PLAN_NAMES: Record<EffectiveTier, string> = {
-  Free: 'Free',
-  Tier1: 'Bronze',
-  Tier2: 'Silver',
-  Tier3: 'Gold',
-};
-
-function formatFullDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
 
 // Shown instead of banner-and-continue — found while building this: the
 // backend doesn't actually block normal account access during the 7-day
@@ -36,6 +26,8 @@ function formatFullDate(dateString: string): string {
 // communication + a fast path to cancel, not a hard gate. Lives in the
 // shell (moved 2026-12-03) so it shows on every account tab, not just one.
 function PendingDeletionBanner({ scheduledFor }: { scheduledFor: string }) {
+  const lang = useLang();
+  const t = ACCOUNT_MESSAGES[lang];
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,17 +38,17 @@ function PendingDeletionBanner({ scheduledFor }: { scheduledFor: string }) {
       await cancelAccountDeletion();
       window.location.reload();
     } catch {
-      setError('Failed to cancel — try again.');
+      setError(t.cancelFailed);
       setCancelling(false);
     }
   };
 
   return (
     <section className="rounded-3xl border border-red-200 bg-red-50/60 p-5">
-      <h2 className="text-sm font-semibold text-red-900">Account scheduled for deletion</h2>
+      <h2 className="text-sm font-semibold text-red-900">{t.deletionTitle}</h2>
       <p className="mt-1 text-sm leading-6 text-red-800">
-        Your account will be permanently deleted on <strong>{formatFullDate(scheduledFor)}</strong>.
-        Changed your mind?
+        {t.deletionBody} <strong>{formatLocalDate(new Date(scheduledFor), lang, true)}</strong>.{' '}
+        {t.changedMind}
       </p>
       <button
         type="button"
@@ -64,7 +56,7 @@ function PendingDeletionBanner({ scheduledFor }: { scheduledFor: string }) {
         disabled={cancelling}
         className="mt-3 rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {cancelling ? 'Cancelling…' : 'Cancel deletion, keep my account'}
+        {cancelling ? t.cancelling : t.cancelDeletion}
       </button>
       {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
     </section>
@@ -86,6 +78,8 @@ function AccountTabs({
   effectiveTier: EffectiveTier;
   documentsNeedingAttention?: number;
 }) {
+  const lang = useLang();
+  const t = ACCOUNT_MESSAGES[lang];
   const [stickyTop, setStickyTop] = useState(0);
   const [hasUnread, setHasUnread] = useState(false);
   const [fetchedDocsNeedingAttention, setFetchedDocsNeedingAttention] = useState(0);
@@ -123,16 +117,16 @@ function AccountTabs({
   const docsCount = documentsNeedingAttention ?? fetchedDocsNeedingAttention;
 
   const tabs: { key: AccountTab; label: ReactNode; href: string; badge?: ReactNode }[] = [
-    { key: 'profile', label: 'Profile', href: '/account' },
+    { key: 'profile', label: t.tabs.profile, href: localizedHref('/account', lang) },
     {
       key: 'documents',
-      label: 'Documents',
-      href: '/account/documents',
+      label: t.tabs.documents,
+      href: localizedHref('/account/documents', lang),
       badge:
         docsCount > 0 ? (
           <span
             className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800"
-            aria-label={`${docsCount} document${docsCount === 1 ? '' : 's'} need another look`}
+            aria-label={t.docsNeedLook(docsCount)}
           >
             {docsCount}
           </span>
@@ -140,11 +134,11 @@ function AccountTabs({
     },
     {
       key: 'messages',
-      label: 'Messages',
-      href: '/account/messages',
+      label: t.tabs.messages,
+      href: localizedHref('/account/messages', lang),
       badge:
         hasUnread && active !== 'messages' ? (
-          <span className="h-2 w-2 rounded-full bg-emerald-500" aria-label="New message" />
+          <span className="h-2 w-2 rounded-full bg-emerald-500" aria-label={t.newMessage} />
         ) : undefined,
     },
     // The tier name drops on phones — four tabs with it measured 405px in
@@ -153,10 +147,10 @@ function AccountTabs({
       key: 'plan',
       label: (
         <>
-          Plan<span className="hidden sm:inline"> · {PLAN_NAMES[effectiveTier]}</span>
+          {t.tabs.plan}<span className="hidden sm:inline"> · {planName(effectiveTier, lang)}</span>
         </>
       ),
-      href: '/account/plan',
+      href: localizedHref('/account/plan', lang),
     },
   ];
 
@@ -165,7 +159,7 @@ function AccountTabs({
       style={{ top: stickyTop }}
       className="sticky z-30 -mx-4 mt-6 border-b border-slate-200 bg-slate-50/95 px-4 backdrop-blur sm:-mx-6 sm:px-6"
     >
-      <nav aria-label="Account sections" className="flex gap-0.5 overflow-x-auto py-2 sm:gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label={t.tabsLabel} className="flex gap-0.5 overflow-x-auto py-2 sm:gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           const isActive = tab.key === active;
           return (
@@ -208,49 +202,51 @@ export function AccountShell({
   documentsNeedingAttention?: number;
   children: (account: Account) => ReactNode;
 }) {
+  const lang = useLang();
+  const t = ACCOUNT_MESSAGES[lang];
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      <SiteNav />
+      <SiteNav lang={lang} />
       {/* At least a full screen tall (page speed, §1.6 item 7): the account
         and then its sections load in stages; this keeps the footer below the
         fold instead of being pushed down each time (measured: 0.55-0.73). */}
       <section className="mx-auto min-h-screen w-full max-w-2xl px-4 pb-16 pt-12 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold text-slate-950 sm:text-3xl">Your account</h1>
+            <h1 className="text-2xl font-semibold text-slate-950 sm:text-3xl">{t.title}</h1>
             {state.status === 'loaded' && (
               <p className="mt-2 break-all text-sm text-slate-600">{state.account.email}</p>
             )}
           </div>
           {state.status === 'loaded' && state.account.effectiveTier !== 'Tier3' && active !== 'plan' && (
             <Link
-              href="/account/plan"
+              href={localizedHref('/account/plan', lang)}
               className="shrink-0 rounded-full border border-emerald-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
             >
-              Upgrade →
+              {t.upgrade}
             </Link>
           )}
         </div>
 
         {notices}
 
-        {state.status === 'loading' && <p className="mt-8 text-sm text-slate-500">Loading…</p>}
+        {state.status === 'loading' && <p className="mt-8 text-sm text-slate-500">{t.loading}</p>}
 
         {state.status === 'not-signed-in' && (
           <div className="mt-8 rounded-4xl border border-slate-200 bg-white p-8 text-center shadow-[0_24px_80px_rgba(15,23,42,0.08)]">
-            <p className="text-sm text-slate-600">You&apos;re not signed in, or your sign-in link has expired.</p>
+            <p className="text-sm text-slate-600">{t.notSignedIn}</p>
             <Link
-              href="/signin"
+              href={localizedHref('/signin', lang)}
               className="mt-4 inline-flex h-11 items-center justify-center rounded-full bg-emerald-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
             >
-              Sign in
+              {t.signIn}
             </Link>
           </div>
         )}
 
         {state.status === 'error' && (
           <p className="mt-8 rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-            We couldn&apos;t load your account right now. Please try again shortly.
+            {t.loadError}
           </p>
         )}
 
@@ -265,6 +261,7 @@ export function AccountShell({
                 tierExpiresAt={state.account.tierExpiresAt}
                 lapsedTier={state.account.lapsedTier}
                 lapsedTierExpiresAt={state.account.lapsedTierExpiresAt}
+                lang={lang}
               />
               {active !== 'plan' && (
                 <Tier3RequestCard effectiveTier={state.account.effectiveTier} compact placement="action-only" />
@@ -281,7 +278,7 @@ export function AccountShell({
           </>
         )}
       </section>
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </main>
   );
 }

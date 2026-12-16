@@ -3,10 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadDocument } from '@/lib/api/documents';
 import type { UserDocumentSummary } from '@/lib/contracts/documents';
+import type { Lang } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { ACCOUNT_MESSAGES, DOCUMENTS_MESSAGES } from '@/lib/i18n/messages/account';
 
-function documentTypeLabel(type: UserDocumentSummary['documentType']): string {
-  if (type === null) return 'Type not yet determined';
-  return type.replace(/([a-z])([A-Z])/g, '$1 $2');
+function documentTypeLabel(type: UserDocumentSummary['documentType'], lang: Lang): string {
+  const t = DOCUMENTS_MESSAGES[lang];
+  return type === null ? t.typeUnknown : t.types[type];
 }
 
 const STATUS_STYLES: Record<UserDocumentSummary['reviewStatus'], string> = {
@@ -16,28 +19,16 @@ const STATUS_STYLES: Record<UserDocumentSummary['reviewStatus'], string> = {
   FlaggedRed: 'bg-red-50 text-red-700',
 };
 
-function statusLabel(status: UserDocumentSummary['reviewStatus']): string {
-  switch (status) {
-    case 'PendingReview':
-      return 'Under review';
-    case 'Approved':
-      return 'Approved';
-    case 'Denied':
-      return 'Needs another look';
-    case 'FlaggedRed':
-      return 'Needs attention';
-  }
-}
-
 // A document row's blob can be missing (confirmed live 2026-12-01 QA pass:
 // several seeded test personas' document rows reference blobs that were
 // never actually uploaded, returning a real 404 from the SAS URL) — without
 // this, the browser just renders a broken-image icon with no explanation.
 function DocumentThumbnail({ previewUrl, alt }: { previewUrl: string; alt: string }) {
+  const lang = useLang();
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
-      <p className="mt-2 text-xs text-slate-500">Preview unavailable.</p>
+      <p className="mt-2 text-xs text-slate-500">{DOCUMENTS_MESSAGES[lang].previewUnavailable}</p>
     );
   }
   return (
@@ -75,15 +66,11 @@ export function countDocumentsNeedingAttention(documents: UserDocumentSummary[])
 // which can take half a minute or more. There's no real progress signal
 // to show, so instead of a fake percentage this steps through honest
 // stage messages by elapsed time (added 2026-12-03, founder's own ask —
-// the bare "Uploading…" button looked stuck).
-const WAITING_STAGES: { afterSeconds: number; text: string }[] = [
-  { afterSeconds: 0, text: 'Uploading your file…' },
-  { afterSeconds: 3, text: 'Our AI is reading your document…' },
-  { afterSeconds: 15, text: 'Checking the details…' },
-  { afterSeconds: 35, text: 'Almost done — this can take up to a minute.' },
-];
+// the bare "Uploading…" button looked stuck). Texts: DOCUMENTS_MESSAGES.waiting.
+const WAITING_STAGE_SECONDS = [0, 3, 15, 35];
 
 function UploadWaitingIndicator() {
+  const t = DOCUMENTS_MESSAGES[useLang()];
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   useEffect(() => {
@@ -94,8 +81,7 @@ function UploadWaitingIndicator() {
     return () => window.clearInterval(interval);
   }, []);
 
-  const stage = [...WAITING_STAGES].reverse().find((s) => elapsedSeconds >= s.afterSeconds) ?? WAITING_STAGES[0];
-  const stageIndex = WAITING_STAGES.indexOf(stage);
+  const stageIndex = WAITING_STAGE_SECONDS.findLastIndex((afterSeconds) => elapsedSeconds >= afterSeconds);
 
   return (
     <div role="status" aria-live="polite" className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
@@ -104,12 +90,12 @@ function UploadWaitingIndicator() {
           aria-hidden="true"
           className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-600"
         />
-        <p className="text-sm font-semibold text-emerald-900">{stage.text}</p>
+        <p className="text-sm font-semibold text-emerald-900">{t.waiting[stageIndex]}</p>
       </div>
       <div className="mt-3 flex gap-1.5" aria-hidden="true">
-        {WAITING_STAGES.map((s, index) => (
+        {WAITING_STAGE_SECONDS.map((afterSeconds, index) => (
           <span
-            key={s.text}
+            key={afterSeconds}
             className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${
               index < stageIndex
                 ? 'bg-emerald-500'
@@ -121,7 +107,7 @@ function UploadWaitingIndicator() {
         ))}
       </div>
       <p className="mt-2 text-xs text-emerald-800">
-        You can stay on this page — no need to upload again. {elapsedSeconds > 0 && `(${elapsedSeconds}s)`}
+        {t.stayOnPage} {elapsedSeconds > 0 && t.elapsed(elapsedSeconds)}
       </p>
     </div>
   );
@@ -140,6 +126,8 @@ export function DocumentsSection({
   documents: UserDocumentSummary[] | null;
   onUploaded: () => void;
 }) {
+  const lang = useLang();
+  const t = DOCUMENTS_MESSAGES[lang];
   const [name, setName] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -179,14 +167,12 @@ export function DocumentsSection({
       if (fileInputRef.current) fileInputRef.current.value = '';
       setName('');
       setMessage(
-        correcting
-          ? "Corrected version uploaded — it's being reviewed now."
-          : "Uploaded — it's being reviewed now."
+        correcting ? t.uploadedCorrected : t.uploaded
       );
       setCorrecting(null);
       onUploaded();
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Upload failed — try again.');
+      setMessage(err instanceof Error ? err.message : t.uploadFailed);
     } finally {
       setSubmitting(false);
     }
@@ -194,24 +180,26 @@ export function DocumentsSection({
 
   return (
     <section className="rounded-3xl border border-slate-200 bg-white p-5">
-      <h2 className="text-sm font-semibold text-slate-900">Your documents</h2>
+      <h2 className="text-sm font-semibold text-slate-900">{t.title}</h2>
       <p className="mt-1 text-xs text-slate-500">
-        Self-reported, not yet verified — an AI identifies the document and does a first pass,
-        then a person on our team makes the final call. Add documents one at a time. JPEG, PNG,
-        or PDF, up to 10MB.
+        {t.intro}
       </p>
 
       {correcting && (
         <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
           <span>
-            Uploading a corrected version of <strong>{correcting.name}</strong>.
+            {t.correcting}{' '}
+            <strong>
+              <bdi>{correcting.name}</bdi>
+            </strong>
+            .
           </span>
           <button
             type="button"
             onClick={cancelCorrection}
             className="shrink-0 font-semibold underline underline-offset-2 hover:text-amber-900"
           >
-            Cancel
+            {t.cancel}
           </button>
         </div>
       )}
@@ -221,8 +209,8 @@ export function DocumentsSection({
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Name this document (e.g. My passport)"
-          aria-label="Document name"
+          placeholder={t.namePlaceholder}
+          aria-label={t.nameLabel}
           maxLength={200}
           className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100"
         />
@@ -230,7 +218,7 @@ export function DocumentsSection({
           ref={fileInputRef}
           disabled={submitting}
           type="file"
-          aria-label="Document file (JPEG, PNG or PDF)"
+          aria-label={t.fileLabel}
           accept="image/jpeg,image/png,application/pdf"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 file:me-3 file:rounded-full file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950"
@@ -245,7 +233,7 @@ export function DocumentsSection({
           // while staying legible (~5:1).
           className="w-full rounded-full bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
         >
-          {submitting ? 'Uploading…' : 'Upload document'}
+          {submitting ? t.uploading : t.upload}
         </button>
         {submitting && <UploadWaitingIndicator />}
       </form>
@@ -253,9 +241,9 @@ export function DocumentsSection({
 
       <div className="mt-4 space-y-3">
         {documents === null ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="text-sm text-slate-500">{ACCOUNT_MESSAGES[lang].loading}</p>
         ) : documents.length === 0 ? (
-          <p className="text-sm text-slate-500">No documents uploaded yet.</p>
+          <p className="text-sm text-slate-500">{t.none}</p>
         ) : (
           documents.map((doc) => {
             const replaced = replacedIds.has(doc.id);
@@ -266,18 +254,18 @@ export function DocumentsSection({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold text-slate-950">{doc.name}</p>
-                  <p className="mt-1 text-xs text-slate-500">{documentTypeLabel(doc.documentType)}</p>
+                  <p className="text-sm font-semibold text-slate-950"><bdi>{doc.name}</bdi></p>
+                  <p className="mt-1 text-xs text-slate-500">{documentTypeLabel(doc.documentType, lang)}</p>
                 </div>
                 {replaced ? (
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">
-                    Replaced by a newer upload
+                    {t.replaced}
                   </span>
                 ) : (
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLES[doc.reviewStatus]}`}
                   >
-                    {statusLabel(doc.reviewStatus)}
+                    {t.status[doc.reviewStatus]}
                   </span>
                 )}
               </div>
@@ -285,7 +273,7 @@ export function DocumentsSection({
                 <DocumentThumbnail previewUrl={doc.previewUrl} alt={doc.originalFileName} />
               )}
               {doc.reviewNote && doc.reviewStatus !== 'Approved' && (
-                <p className="mt-2 text-xs text-slate-500">{doc.reviewNote}</p>
+                <p dir="auto" className="mt-2 text-xs text-slate-500">{doc.reviewNote}</p>
               )}
               {(doc.previewUrl || (doc.reviewStatus === 'Denied' && !replaced)) && (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -296,7 +284,7 @@ export function DocumentsSection({
                       rel="noreferrer"
                       className="text-xs font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
                     >
-                      Open PDF
+                      {t.openPdf}
                     </a>
                   )}
                   {doc.reviewStatus === 'Denied' && !replaced && (
@@ -305,7 +293,7 @@ export function DocumentsSection({
                       onClick={() => startCorrection(doc)}
                       className="text-xs font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
                     >
-                      Upload a corrected version
+                      {t.uploadCorrected}
                     </button>
                   )}
                 </div>

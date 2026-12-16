@@ -3,27 +3,22 @@
 import { useEffect, useState } from 'react';
 import type { PurchaseListItem } from '@/lib/contracts/purchases';
 import { getPurchases, invoiceHref } from '@/lib/api/purchases';
-
-const PLAN_NAMES: Record<PurchaseListItem['tier'], string> = {
-  Tier1: 'Bronze',
-  Tier2: 'Silver',
-  Tier3: 'Gold',
-};
+import type { Lang } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { ACCOUNT_MESSAGES, planName } from '@/lib/i18n/messages/account';
+import { formatLocalDate } from '@/lib/i18n/messages/matches';
 
 // The Gold success fee is the only Tier3 payment at this amount
 // (Tier3PricingCalculator.UniversitySuccessFeeEur); every other Tier3
 // payment is a monthly fee.
 const GOLD_SUCCESS_FEE_EUR = 2000;
 
-function describe(purchase: PurchaseListItem): string {
+function describe(purchase: PurchaseListItem, lang: Lang): string {
+  const t = ACCOUNT_MESSAGES[lang];
   if (purchase.tier === 'Tier3') {
-    return purchase.amountEur === GOLD_SUCCESS_FEE_EUR ? 'Gold — success fee' : 'Gold — monthly fee';
+    return purchase.amountEur === GOLD_SUCCESS_FEE_EUR ? t.goldSuccessFee : t.goldMonthly;
   }
-  return `${PLAN_NAMES[purchase.tier]} — one month`;
-}
-
-function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return t.oneMonth(planName(purchase.tier, lang));
 }
 
 // The user's own payments with a link to each Stripe invoice (added
@@ -31,6 +26,8 @@ function formatDate(dateString: string): string {
 // were turned on have none and say so plainly. Hidden entirely when there
 // are no payments.
 export function PaymentsList() {
+  const lang = useLang();
+  const t = ACCOUNT_MESSAGES[lang];
   const [purchases, setPurchases] = useState<PurchaseListItem[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   // Set by the invoice redirect route when the invoice couldn't be loaded.
@@ -53,7 +50,7 @@ export function PaymentsList() {
   }, []);
 
   if (loadFailed) {
-    return <p className="text-sm text-red-600">Could not load your payments.</p>;
+    return <p className="text-sm text-red-600">{t.paymentsLoadFailed}</p>;
   }
   if (!purchases || purchases.length === 0) {
     return null;
@@ -61,20 +58,20 @@ export function PaymentsList() {
 
   return (
     <section className="rounded-3xl border border-slate-200 bg-white p-5">
-      <h2 className="text-sm font-semibold text-slate-900">Payments</h2>
+      <h2 className="text-sm font-semibold text-slate-900">{t.paymentsTitle}</h2>
       {invoiceUnavailable && (
         <p role="alert" className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          We couldn&rsquo;t open that invoice right now. Please try again in a moment, or message us if it keeps happening.
+          {t.invoiceUnavailable}
         </p>
       )}
       <ul className="mt-3 divide-y divide-slate-100">
         {purchases.map((purchase) => (
           <li key={purchase.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
             <div className="min-w-0">
-              <p className="font-medium text-slate-800">{describe(purchase)}</p>
+              <p className="font-medium text-slate-800">{describe(purchase, lang)}</p>
               <p className="text-xs text-slate-500">
-                {formatDate(purchase.paidAt)} · €{purchase.amountEur.toLocaleString('en-US')}
-                {purchase.status === 'Refunded' && <span className="ms-1 text-amber-700">· Refunded</span>}
+                {formatLocalDate(new Date(purchase.paidAt), lang, true)} · {t.amount(purchase.amountEur)}
+                {purchase.status === 'Refunded' && <span className="ms-1 text-amber-700">{t.refunded}</span>}
               </p>
             </div>
             {purchase.hasInvoice ? (
@@ -84,17 +81,16 @@ export function PaymentsList() {
                 rel="noopener noreferrer"
                 className="text-xs font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
               >
-                Invoice ↗
+                {t.invoice}
               </a>
             ) : (
-              <span className="text-xs text-slate-500">No invoice</span>
+              <span className="text-xs text-slate-500">{t.noInvoice}</span>
             )}
           </li>
         ))}
       </ul>
       <p className="mt-3 text-xs text-slate-500">
-        Invoices are issued by Stripe, our payment provider, and open in a new tab. Payments made before 4 December 2026
-        have no invoice — message us if you need one.
+        {t.invoiceNote}
       </p>
     </section>
   );

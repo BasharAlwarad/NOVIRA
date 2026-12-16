@@ -10,6 +10,10 @@ export const PAGE_META = defineMessages(
     resultTitle: 'Your result',
     signinTitle: 'Sign in',
     matchesTitle: 'Your matches',
+    accountTitle: 'Your account',
+    planTitle: 'Your plan',
+    documentsTitle: 'Your documents',
+    messagesTitle: 'Messages',
   },
   {
     assessmentTitle: 'التقييم المجاني',
@@ -18,5 +22,9 @@ export const PAGE_META = defineMessages(
     resultTitle: 'نتيجتك',
     signinTitle: 'تسجيل الدخول',
     matchesTitle: 'الفرص المناسبة لك',
+    accountTitle: 'حسابك',
+    planTitle: 'باقتك',
+    documentsTitle: 'مستنداتك',
+    messagesTitle: 'الرسائل',
   },
 );

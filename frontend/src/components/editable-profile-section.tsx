@@ -31,6 +31,10 @@ import { FieldMultiPicker } from '@/components/assessment/FieldMultiPicker';
 import { MultiSelectDropdown } from '@/components/assessment/MultiSelectDropdown';
 import type { MultiSelectDropdownOption } from '@/components/assessment/MultiSelectDropdown';
 import type { Account } from '@/lib/contracts/account';
+import { localizedHref } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { PROFILE_MESSAGES, SUMMARY_REASONS_AR } from '@/lib/i18n/messages/account';
+import { localizedQuestionDefinitions } from '@/lib/i18n/messages/assessment';
 import type { ProfileSnapshot } from '@/lib/contracts/leads';
 import type {
   IntakeEducationEntry,
@@ -109,6 +113,7 @@ export function ClosedSearchableSelect({
   placeholder?: string;
   label: string;
 }) {
+  const t = PROFILE_MESSAGES[useLang()];
   const [open, setOpen] = useState(false);
   const selected = value ? options.find((option) => option.value === value) : undefined;
 
@@ -121,10 +126,10 @@ export function ClosedSearchableSelect({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label={`Change ${label.toLowerCase()}`}
+          aria-label={t.changeLabel(label)}
           className="shrink-0 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
         >
-          Change
+          {t.change}
         </button>
       </div>
     );
@@ -148,7 +153,7 @@ export function ClosedSearchableSelect({
           onClick={() => setOpen(false)}
           className="text-xs font-semibold text-slate-500 underline-offset-2 hover:underline"
         >
-          Keep {selected.label}
+          {t.keep(selected.label)}
         </button>
       )}
     </div>
@@ -183,6 +188,7 @@ function ProfileField({
   // Connects the visible label to the select for screen readers — axe
   // flagged all 11 profile selects as unnamed (docs/product/App-Review.md D2).
   const fieldId = useId();
+  const t = PROFILE_MESSAGES[useLang()];
   return (
     <div>
       <label className={labelClass} htmlFor={definition.searchable || definition.multiSelect ? undefined : fieldId}>
@@ -215,6 +221,7 @@ function ProfileField({
           selectedValues={Array.isArray(value) ? (value as string[]) : []}
           onChange={onChange}
           exclusiveValue={definition.exclusiveOptionValue as string | undefined}
+          placeholder={t.select}
         />
       ) : (
         <select
@@ -224,7 +231,7 @@ function ProfileField({
           className={`mt-1 ${inputClass}`}
         >
           <option value="" disabled>
-            Select…
+            {t.select}
           </option>
           {definition.options?.map((option) => (
             <option key={option.value as string} value={option.value as string}>
@@ -235,17 +242,17 @@ function ProfileField({
       )}
       {verifiedInfo && !verifiedInfo.diverges && (
         <p className="mt-1 text-[11px] font-semibold text-emerald-700">
-          ✓ {verifiedInfo.confirmedMessage ?? `Confirmed as ${verifiedInfo.label} from a document`}
+          ✓ {verifiedInfo.confirmedMessage ?? t.confirmedAs(verifiedInfo.label)}
         </p>
       )}
       {verifiedInfo && verifiedInfo.diverges && (
         <p className="mt-1 text-xs font-semibold text-amber-700">
           {verifiedInfo.unconfirmedMessage ??
             (verifiedInfo.affectsMatching && !verifiedInfo.canUpdateViaNewDocument
-              ? `An approved document confirmed "${verifiedInfo.label}" — matching still uses that, not what you just entered here. If this is a deliberate change (a different path you're now pursuing), let us know via Messages so we can take a look.`
+              ? t.divergesMessages(verifiedInfo.label)
               : verifiedInfo.affectsMatching
-                ? `An approved document confirmed "${verifiedInfo.label}" — matching still uses that, not what you just entered here. If you've genuinely improved since (e.g. a new certificate or a finished qualification), upload the updated document and we'll update this once it's approved.`
-                : `An approved document confirmed "${verifiedInfo.label}" — this doesn't affect matching, just shown for reference. If it's changed since (e.g. a renewed passport), upload the updated document to keep this current.`)}
+                ? t.divergesNewDocument(verifiedInfo.label)
+                : t.divergesReference(verifiedInfo.label))}
         </p>
       )}
       {referenceNote && <p className="mt-1 text-[11px] text-slate-500">{referenceNote}</p>}
@@ -344,12 +351,6 @@ function formFromPrefill(prefill: IntakePrefill | null): SaveIntakeRequest {
   };
 }
 
-const STATUS_LABELS: Record<IntakeStatus, string> = {
-  NotStarted: 'Not started',
-  InProgress: 'In progress',
-  Submitted: 'Submitted for review',
-};
-
 // No title/h2 here (round 22) — this now renders inside CollapsibleSection's
 // own body, which already owns the title (plus an entry-count teaser as its
 // description, visible even collapsed). Keeping a second h2 here read as the
@@ -386,45 +387,46 @@ function ExperienceCard({
   onChange: (entry: IntakeExperienceEntry) => void;
   onRemove: () => void;
 }) {
+  const t = PROFILE_MESSAGES[useLang()];
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <input
           value={entry.title}
           onChange={(e) => onChange({ ...entry, title: e.target.value })}
-          placeholder="Role / position (or internship, part-time job, school project)"
+          placeholder={t.rolePlaceholder}
           className={inputClass}
         />
         <input
           value={entry.employer}
           onChange={(e) => onChange({ ...entry, employer: e.target.value })}
-          placeholder="Employer / organization"
+          placeholder={t.employerPlaceholder}
           className={inputClass}
         />
         <input
           value={entry.location ?? ''}
           onChange={(e) => onChange({ ...entry, location: e.target.value || null })}
-          placeholder="Location (optional)"
+          placeholder={t.locationPlaceholder}
           className={inputClass}
         />
         <div className="flex gap-2">
           <input
             value={entry.startDate ?? ''}
             onChange={(e) => onChange({ ...entry, startDate: e.target.value || null })}
-            placeholder="Start (e.g. Sep 2023)"
+            placeholder={t.startMonthPlaceholder}
             className={inputClass}
           />
           <input
             value={entry.endDate ?? ''}
             onChange={(e) => onChange({ ...entry, endDate: e.target.value || null })}
-            placeholder="End (blank = present)"
+            placeholder={t.endPlaceholder}
             className={inputClass}
           />
         </div>
       </div>
 
       <div className="mt-3 space-y-2">
-        <p className={labelClass}>What did you do — a few short lines</p>
+        <p className={labelClass}>{t.whatDidYouDo}</p>
         {entry.bullets.map((bullet, index) => (
           <div key={index} className="flex gap-2">
             <input
@@ -434,7 +436,7 @@ function ExperienceCard({
                 bullets[index] = e.target.value;
                 onChange({ ...entry, bullets });
               }}
-              placeholder="e.g. Assisted with patient care under supervision"
+              placeholder={t.bulletPlaceholder}
               className={inputClass}
             />
             <button
@@ -442,7 +444,7 @@ function ExperienceCard({
               onClick={() => onChange({ ...entry, bullets: entry.bullets.filter((_, i) => i !== index) })}
               className="shrink-0 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-500 hover:bg-slate-100"
             >
-              Remove
+              {t.remove}
             </button>
           </div>
         ))}
@@ -451,7 +453,7 @@ function ExperienceCard({
           onClick={() => onChange({ ...entry, bullets: [...entry.bullets, ''] })}
           className="text-xs font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
         >
-          + Add a line
+          {t.addLine}
         </button>
       </div>
 
@@ -460,7 +462,7 @@ function ExperienceCard({
         onClick={onRemove}
         className="mt-3 text-xs font-semibold text-red-600 underline underline-offset-2 hover:text-red-700"
       >
-        Remove this entry
+        {t.removeEntry}
       </button>
     </div>
   );
@@ -475,51 +477,52 @@ function EducationCard({
   onChange: (entry: IntakeEducationEntry) => void;
   onRemove: () => void;
 }) {
+  const t = PROFILE_MESSAGES[useLang()];
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <input
           value={entry.institution}
           onChange={(e) => onChange({ ...entry, institution: e.target.value })}
-          placeholder="Institution (school, university, training provider)"
+          placeholder={t.institutionPlaceholder}
           className={inputClass}
         />
         <input
           value={entry.qualification}
           onChange={(e) => onChange({ ...entry, qualification: e.target.value })}
-          placeholder="Qualification (e.g. Thanaweya Amma, Bachelor's)"
+          placeholder={t.qualificationPlaceholder}
           className={inputClass}
         />
         <input
           value={entry.fieldOfStudy ?? ''}
           onChange={(e) => onChange({ ...entry, fieldOfStudy: e.target.value || null })}
-          placeholder="Field of study (optional)"
+          placeholder={t.fieldOfStudyPlaceholder}
           className={inputClass}
         />
         <input
           value={entry.city ?? ''}
           onChange={(e) => onChange({ ...entry, city: e.target.value || null })}
-          placeholder="City (optional)"
+          placeholder={t.cityPlaceholder}
           className={inputClass}
         />
         <div className="flex gap-2">
           <input
             value={entry.startDate ?? ''}
             onChange={(e) => onChange({ ...entry, startDate: e.target.value || null })}
-            placeholder="Start (e.g. 2021)"
+            placeholder={t.startYearPlaceholder}
             className={inputClass}
           />
           <input
             value={entry.endDate ?? ''}
             onChange={(e) => onChange({ ...entry, endDate: e.target.value || null })}
-            placeholder="End (blank = present)"
+            placeholder={t.endPlaceholder}
             className={inputClass}
           />
         </div>
         <input
           value={entry.grade ?? ''}
           onChange={(e) => onChange({ ...entry, grade: e.target.value || null })}
-          placeholder="Grade (optional — only if it helps your case)"
+          placeholder={t.gradePlaceholder}
           className={inputClass}
         />
       </div>
@@ -529,7 +532,7 @@ function EducationCard({
         onClick={onRemove}
         className="mt-3 text-xs font-semibold text-red-600 underline underline-offset-2 hover:text-red-700"
       >
-        Remove this entry
+        {t.removeEntry}
       </button>
     </div>
   );
@@ -546,6 +549,7 @@ function PhotoSection({
   onUploaded: () => void;
   onRemoved: () => void;
 }) {
+  const t = PROFILE_MESSAGES[useLang()];
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -559,7 +563,7 @@ function PhotoSection({
       setFile(null);
       onUploaded();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed.');
+      setError(err instanceof Error ? err.message : t.uploadFailed);
     } finally {
       setBusy(false);
     }
@@ -572,7 +576,7 @@ function PhotoSection({
       await deleteMyIntakePhoto();
       onRemoved();
     } catch {
-      setError('Failed to remove photo.');
+      setError(t.removePhotoFailed);
     } finally {
       setBusy(false);
     }
@@ -580,10 +584,9 @@ function PhotoSection({
 
   return (
     <section className="rounded-3xl border border-slate-200 bg-white p-5">
-      <h2 className="text-sm font-semibold text-slate-900">Photo</h2>
+      <h2 className="text-sm font-semibold text-slate-900">{t.photoTitle}</h2>
       <p className="mt-1 text-xs text-slate-500">
-        Entirely optional. A photo is customary on a German CV but never required — employers
-        legally can&apos;t demand one. Include it only if you&apos;re comfortable doing so.
+        {t.photoIntro}
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -591,14 +594,14 @@ function PhotoSection({
           // eslint-disable-next-line @next/next/no-img-element -- a short-lived SAS URI, not a static asset Next's optimizer should cache
           <img
             src={photoUrl}
-            alt="Your CV photo"
+            alt={t.photoAlt}
             className="h-20 w-20 rounded-2xl border border-slate-200 object-cover"
           />
         )}
         <div className="flex flex-1 flex-wrap items-center gap-2">
           <input
             type="file"
-            aria-label="CV photo (JPEG or PNG)"
+            aria-label={t.photoFileLabel}
             accept="image/jpeg,image/png"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             className="text-xs text-slate-600 file:me-3 file:rounded-full file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950"
@@ -609,7 +612,7 @@ function PhotoSection({
             onClick={handleUpload}
             className="rounded-full bg-emerald-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ? 'Working…' : hasPhoto ? 'Replace photo' : 'Upload photo'}
+            {busy ? t.working : hasPhoto ? t.replacePhoto : t.uploadPhoto}
           </button>
           {hasPhoto && (
             <button
@@ -618,7 +621,7 @@ function PhotoSection({
               onClick={handleRemove}
               className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
             >
-              Remove
+              {t.remove}
             </button>
           )}
         </div>
@@ -631,6 +634,10 @@ function PhotoSection({
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'loaded' };
 
 export function EditableProfileSection({ account }: { account: Account }) {
+  const lang = useLang();
+  const t = PROFILE_MESSAGES[lang];
+  // Display texts of the questions; answers stay the English option values.
+  const definitions = localizedQuestionDefinitions(lang);
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   const [profileAnswers, setProfileAnswers] = useState<AssessmentAnswers>(createDefaultAssessmentAnswers());
   const [form, setForm] = useState<SaveIntakeRequest | null>(null);
@@ -765,11 +772,10 @@ export function EditableProfileSection({ account }: { account: Account }) {
       const result = await generateMyIntakeSummary();
       setForm((current) => (current ? { ...current, summary: result.summary } : current));
       setCanGenerateSummary(false);
-      setCannotGenerateSummaryReason(
-        "You've already generated a summary for your current profile — update your profile or CV details, or get a new document approved, then try again."
-      );
+      // Kept in English like the backend's reasons; translated where shown.
+      setCannotGenerateSummaryReason(PROFILE_MESSAGES.en.alreadyGenerated);
     } catch (err) {
-      setGenerateSummaryError(err instanceof Error ? err.message : 'Failed to generate — try again.');
+      setGenerateSummaryError(err instanceof Error ? err.message : t.generateFailed);
     } finally {
       setGeneratingSummary(false);
     }
@@ -791,8 +797,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
     const cvContentChangedThisSave = JSON.stringify(form) !== initialFormJson;
     return profileChangedThisSave && !cvContentChangedThisSave;
   };
-  const CV_UPDATE_REQUIRED_MESSAGE =
-    "Your profile changed, but your CV hasn't — update at least one of summary, experience, education, skills, or hobbies below, then save.";
+  const CV_UPDATE_REQUIRED_MESSAGE = t.cvUpdateRequired;
 
   // The one save action for the whole page — matching-profile fields and
   // the CV form together, triggered only from the floating button below.
@@ -819,13 +824,13 @@ export function EditableProfileSection({ account }: { account: Account }) {
       setInitialProfileAnswersJson(JSON.stringify(profileAnswers));
       setInitialFormJson(JSON.stringify(form));
       setSaveStatus('success');
-      setSaveDetail('Your matches are already up to date.');
+      setSaveDetail(t.upToDate);
       window.setTimeout(() => {
         setSaveStatus((current) => (current === 'success' ? 'idle' : current));
       }, 2500);
     } catch (err) {
       setSaveStatus('error');
-      setSaveDetail(err instanceof Error ? err.message : 'Failed to save — try again.');
+      setSaveDetail(err instanceof Error ? err.message : t.saveFailed);
     }
   };
 
@@ -850,10 +855,10 @@ export function EditableProfileSection({ account }: { account: Account }) {
       setInitialProfileAnswersJson(JSON.stringify(profileAnswers));
       setInitialFormJson(JSON.stringify(form));
       setSubmitStatus('success');
-      setSubmitMessage("Submitted — we'll be in touch once we've reviewed it.");
+      setSubmitMessage(t.submitted);
     } catch (err) {
       setSubmitStatus('error');
-      setSubmitMessage(err instanceof Error ? err.message : 'Failed to submit — try again.');
+      setSubmitMessage(err instanceof Error ? err.message : t.submitFailed);
     } finally {
       setSubmitting(false);
     }
@@ -892,13 +897,12 @@ export function EditableProfileSection({ account }: { account: Account }) {
 
       const diverges = !account.verifiedHasCertifiedLanguageProof;
       return {
-        label: 'certified language proof',
+        label: t.certifiedProofLabel,
         diverges,
         affectsMatching: true,
         canUpdateViaNewDocument: true,
-        confirmedMessage: 'Confirmed by an approved language certificate document.',
-        unconfirmedMessage:
-          "You've marked this as certified, but no approved language certificate document confirms it yet — upload one (e.g. Goethe-Zertifikat, telc, IELTS, TOEFL) to confirm this.",
+        confirmedMessage: t.certifiedConfirmed,
+        unconfirmedMessage: t.certifiedUnconfirmed,
       };
     }
 
@@ -911,7 +915,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
       (questionId === 'passportStatus' && account.verifiedPassportStatus !== null);
     if (!isVerified) return null;
 
-    const def = ASSESSMENT_QUESTION_DEFINITIONS.find((d) => d.id === questionId);
+    const def = definitions.find((d) => d.id === questionId);
     const verifiedValue = verifiedAnswers[questionId];
     if (!def || typeof verifiedValue !== 'string') return null;
     const label = def.options?.find((o) => o.value === verifiedValue)?.label;
@@ -931,7 +935,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
   if (loadState.status === 'loading') {
     return (
       <section className="rounded-3xl border border-slate-200 bg-white p-5">
-        <p className="text-sm text-slate-500">Loading your profile…</p>
+        <p className="text-sm text-slate-500">{t.loadingProfile}</p>
       </section>
     );
   }
@@ -940,11 +944,17 @@ export function EditableProfileSection({ account }: { account: Account }) {
     return (
       <section className="rounded-3xl border border-slate-200 bg-white p-5">
         <p className="text-sm text-slate-500">
-          We couldn&apos;t load this right now. Please try again shortly.
+          {t.loadError}
         </p>
       </section>
     );
   }
+
+  // The backend's reasons stay English there and get their Arabic here.
+  const summaryReasonText =
+    cannotGenerateSummaryReason && lang === 'ar'
+      ? (SUMMARY_REASONS_AR[cannotGenerateSummaryReason] ?? cannotGenerateSummaryReason)
+      : cannotGenerateSummaryReason;
 
   const computedAge = account.verifiedDateOfBirth ? computeAgeFromDob(account.verifiedDateOfBirth) : null;
 
@@ -968,14 +978,14 @@ export function EditableProfileSection({ account }: { account: Account }) {
 
   const saveButtonLabel =
     saveStatus === 'saving'
-      ? 'Saving…'
+      ? t.saving
       : saveStatus === 'success'
-        ? 'Saved successfully'
+        ? t.savedOk
         : saveStatus === 'error'
-          ? 'Failed to save'
+          ? t.failedToSave
           : saveStatus === 'blocked'
-            ? "Can't save yet"
-            : 'Save changes';
+            ? t.cantSaveYet
+            : t.saveChanges;
 
   const saveDetailClass =
     saveStatus === 'blocked'
@@ -1031,19 +1041,18 @@ export function EditableProfileSection({ account }: { account: Account }) {
       <section className="rounded-3xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Matching profile</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{t.matchingProfile}</h2>
             <p className="mt-1 text-xs text-slate-500">
-              Used to find your matches. Editable here regardless of anything a document has
-              already confirmed.
+              {t.matchingProfileIntro}
             </p>
           </div>
           <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            CV status: {STATUS_LABELS[intakeStatus]}
+            {t.cvStatus(t.intakeStatus[intakeStatus])}
           </span>
         </div>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {(
-            ASSESSMENT_QUESTION_DEFINITIONS as ReadonlyArray<AssessmentQuestionDefinition<AssessmentQuestionId>>
+            definitions as ReadonlyArray<AssessmentQuestionDefinition<AssessmentQuestionId>>
           ).map((definition) => {
             // A verified DOB is a confirmed fact, not a self-report — once
             // one exists, Age becomes a plain computed number instead of
@@ -1052,13 +1061,13 @@ export function EditableProfileSection({ account }: { account: Account }) {
             if (definition.id === 'age' && computedAge !== null) {
               return (
                 <div key="age">
-                  <label className={labelClass}>Age</label>
+                  <label className={labelClass}>{t.age}</label>
                   <p className="mt-1 text-sm text-slate-900">
                     {computedAge}
-                    <span className={verifiedTagClass}>✓ Verified</span>
+                    <span className={verifiedTagClass}>{t.verified}</span>
                   </p>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Calculated from your verified date of birth.
+                    {t.ageFromDob}
                   </p>
                 </div>
               );
@@ -1080,7 +1089,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
                   }
                   referenceNote={
                     definition.id === 'country' && account.verifiedNationality
-                      ? `Passport confirms nationality: ${account.verifiedNationality}.`
+                      ? t.passportNationality(account.verifiedNationality)
                       : null
                   }
                 />
@@ -1103,10 +1112,9 @@ export function EditableProfileSection({ account }: { account: Account }) {
           className="flex w-full items-center justify-between gap-3 px-5 py-4 text-start"
         >
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">CV details</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{t.cvDetails}</h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Contact details, photo, summary, experience, education and skills: used for your CV, not
-              for matching. CV status: {STATUS_LABELS[intakeStatus]}.
+              {t.cvDetailsIntro(t.intakeStatus[intakeStatus])}
             </p>
           </div>
           <ChevronDown
@@ -1116,39 +1124,42 @@ export function EditableProfileSection({ account }: { account: Account }) {
         </button>
         {cvGroupVisible && (
           <div className="space-y-4 px-3 pb-3 sm:px-4 sm:pb-4">
+            {t.cvLanguageNote && (
+              <p className="rounded-2xl bg-amber-50 px-4 py-2.5 text-xs leading-5 text-amber-800">{t.cvLanguageNote}</p>
+            )}
             <section className="rounded-3xl border border-slate-200 bg-white p-5">
-              <h2 className="text-sm font-semibold text-slate-900">Contact details</h2>
+              <h2 className="text-sm font-semibold text-slate-900">{t.contactDetails}</h2>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
                   value={form.fullName ?? ''}
                   onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                  placeholder="Full name (as in your passport)"
-                  aria-label="Full name"
+                  placeholder={t.fullNamePlaceholder}
+                  aria-label={t.fullNameLabel}
                   autoComplete="name"
                   className={`sm:col-span-2 ${inputClass}`}
                 />
                 <input
                   value={form.phoneNumber ?? ''}
                   onChange={(e) => setForm({ ...form, phoneNumber: e.target.value || null })}
-                  placeholder="Phone number"
+                  placeholder={t.phonePlaceholder}
                   className={inputClass}
                 />
                 <input
                   value={form.address ?? ''}
                   onChange={(e) => setForm({ ...form, address: e.target.value || null })}
-                  placeholder="Address / city"
+                  placeholder={t.addressPlaceholder}
                   className={inputClass}
                 />
                 <div className="sm:col-span-2">
                   <input
                     value={form.dateOfBirth ?? ''}
                     onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value || null })}
-                    placeholder="Date of birth (optional — customary, not required)"
+                    placeholder={t.dobPlaceholder}
                     className={inputClass}
                   />
                   {account.verifiedDateOfBirth && (
                     <p className="mt-1 text-[11px] text-slate-500">
-                      Confirmed from a document — used for your exact age above.
+                      {t.dobConfirmed}
                     </p>
                   )}
                 </div>
@@ -1168,24 +1179,23 @@ export function EditableProfileSection({ account }: { account: Account }) {
             <section className="rounded-3xl border border-slate-200 bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-900">Summary</h2>
+                  <h2 className="text-sm font-semibold text-slate-900">{t.summaryTitle}</h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    A few lines about yourself — optional, write your own or have AI draft one from your
-                    verified profile.
+                    {t.summaryIntro}
                   </p>
                 </div>
                 <button
                   type="button"
                   disabled={!canGenerateSummary || generatingSummary}
-                  title={!canGenerateSummary ? (cannotGenerateSummaryReason ?? undefined) : undefined}
+                  title={!canGenerateSummary ? (summaryReasonText ?? undefined) : undefined}
                   onClick={handleGenerateSummary}
                   className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 disabled:hover:bg-slate-50"
                 >
-                  {generatingSummary ? 'Generating…' : 'AI summary'}
+                  {generatingSummary ? t.generating : t.aiSummary}
                 </button>
               </div>
               <textarea
-                aria-label="Summary"
+                aria-label={t.summaryTitle}
                 value={form.summary ?? ''}
                 onChange={(e) => setForm({ ...form, summary: e.target.value || null })}
                 rows={3}
@@ -1195,8 +1205,8 @@ export function EditableProfileSection({ account }: { account: Account }) {
                 <p className="mt-1.5 text-[11px] text-red-600">{generateSummaryError}</p>
               ) : (
                 !canGenerateSummary &&
-                cannotGenerateSummaryReason && (
-                  <p className="mt-1.5 text-[11px] text-slate-500">{cannotGenerateSummaryReason}</p>
+                summaryReasonText && (
+                  <p className="mt-1.5 text-[11px] text-slate-500">{summaryReasonText}</p>
                 )
               )}
             </section>
@@ -1207,22 +1217,22 @@ export function EditableProfileSection({ account }: { account: Account }) {
               to roughly 5000px. Each still shows a count/status teaser in its
               collapsed header so there's a reason to open it without guessing. */}
             <CollapsibleSection
-              title="Experience"
+              title={t.experience}
               description={
                 form.experience.length === 0
-                  ? 'Nothing added yet'
-                  : `${form.experience.length} ${form.experience.length === 1 ? 'entry' : 'entries'} added`
+                  ? t.nothingYet
+                  : t.entriesAdded(form.experience.length)
               }
               defaultOpen={false}
             >
               <RepeatableSectionHeader
-                description="Internships, part-time jobs, volunteer work, or school projects count — not just formal employment."
-                addLabel="+ Add experience"
+                description={t.experienceIntro}
+                addLabel={t.addExperience}
                 onAdd={() => setForm({ ...form, experience: [...form.experience, emptyExperience()] })}
               />
               <div className="mt-4 space-y-3">
                 {form.experience.length === 0 && (
-                  <p className="text-sm text-slate-500">Nothing added yet.</p>
+                  <p className="text-sm text-slate-500">{t.nothingYetDot}</p>
                 )}
                 {form.experience.map((entry, index) => (
                   <ExperienceCard
@@ -1242,22 +1252,22 @@ export function EditableProfileSection({ account }: { account: Account }) {
             </CollapsibleSection>
 
             <CollapsibleSection
-              title="Education"
+              title={t.education}
               description={
                 form.education.length === 0
-                  ? 'Nothing added yet'
-                  : `${form.education.length} ${form.education.length === 1 ? 'entry' : 'entries'} added`
+                  ? t.nothingYet
+                  : t.entriesAdded(form.education.length)
               }
               defaultOpen={false}
             >
               <RepeatableSectionHeader
-                description="School, vocational training, and university — newest first is fine, we'll order it correctly."
-                addLabel="+ Add education"
+                description={t.educationIntro}
+                addLabel={t.addEducation}
                 onAdd={() => setForm({ ...form, education: [...form.education, emptyEducation()] })}
               />
               <div className="mt-4 space-y-3">
                 {form.education.length === 0 && (
-                  <p className="text-sm text-slate-500">Nothing added yet.</p>
+                  <p className="text-sm text-slate-500">{t.nothingYetDot}</p>
                 )}
                 {form.education.map((entry, index) => (
                   <EducationCard
@@ -1277,30 +1287,30 @@ export function EditableProfileSection({ account }: { account: Account }) {
             </CollapsibleSection>
 
             <CollapsibleSection
-              title="Skills & certifications"
+              title={t.skills}
               description={
                 form.technicalSkills || form.certifications || form.drivingLicence
-                  ? 'Some details added'
-                  : 'Nothing added yet'
+                  ? t.someDetails
+                  : t.nothingYet
               }
               defaultOpen={false}
             >
               <div className="space-y-3">
                 <div>
-                  <label className={labelClass}>Technical / software skills</label>
+                  <label className={labelClass}>{t.technicalSkills}</label>
                   <input
                     value={form.technicalSkills ?? ''}
                     onChange={(e) => setForm({ ...form, technicalSkills: e.target.value || null })}
-                    placeholder="e.g. MS Office, AutoCAD, basic first aid"
+                    placeholder={t.technicalPlaceholder}
                     className={`mt-1 ${inputClass}`}
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Certifications (beyond language certificates)</label>
+                  <label className={labelClass}>{t.certifications}</label>
                   <input
                     value={form.certifications ?? ''}
                     onChange={(e) => setForm({ ...form, certifications: e.target.value || null })}
-                    placeholder="e.g. First aid certificate, forklift license"
+                    placeholder={t.certificationsPlaceholder}
                     className={`mt-1 ${inputClass}`}
                   />
                 </div>
@@ -1311,21 +1321,21 @@ export function EditableProfileSection({ account }: { account: Account }) {
                     onChange={(e) => setForm({ ...form, drivingLicence: e.target.checked })}
                     className="h-4 w-4 rounded border-slate-300 text-emerald-500 focus:ring-emerald-400"
                   />
-                  I have a driving licence
+                  {t.drivingLicence}
                 </label>
               </div>
             </CollapsibleSection>
 
             <CollapsibleSection
-              title="Hobbies & interests"
-              description={form.hobbies ? 'Added' : 'Optional — nothing added yet'}
+              title={t.hobbies}
+              description={form.hobbies ? t.hobbiesAdded : t.hobbiesNone}
               defaultOpen={false}
             >
               <p className="text-xs text-slate-500">
-                Entirely optional — only include something if it&apos;s genuinely relevant.
+                {t.hobbiesIntro}
               </p>
               <textarea
-                aria-label="Hobbies and interests"
+                aria-label={t.hobbiesLabel}
                 value={form.hobbies ?? ''}
                 onChange={(e) => setForm({ ...form, hobbies: e.target.value || null })}
                 rows={2}
@@ -1349,9 +1359,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
               that a user reading just the button label had no way to know
               their matching-profile answers were part of it too. */}
             <p className="text-xs text-slate-500">
-              Submits your CV content below for a human review. Your profile answers above are
-              saved in the same action, but aren&apos;t part of what gets reviewed here — they&apos;re
-              what your matches are based on.
+              {t.submitIntro}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <button
@@ -1360,7 +1368,7 @@ export function EditableProfileSection({ account }: { account: Account }) {
                 disabled={saveStatus === 'saving' || submitting}
                 className="rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {submitting ? 'Submitting…' : 'Save & submit CV for review'}
+                {submitting ? t.submitting : t.submit}
               </button>
               {submitMessage && (
                 <p
@@ -1388,15 +1396,13 @@ export function EditableProfileSection({ account }: { account: Account }) {
           // this was quietly giving that away for free to anyone signed in.
           <>
             <p className="text-xs text-slate-500">
-              A real human review of your CV content (summary, experience, education, skills,
-              hobbies) is part of Tier 2 — upgrade to have our team actually read through it and
-              help you get it ready.
+              {t.reviewUpsell}
             </p>
             <Link
-              href="/plans/tier-2"
+              href={localizedHref('/plans/tier-2', lang)}
               className="mt-3 inline-flex items-center justify-center rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
             >
-              Upgrade to Tier 2
+              {t.upgradeTier2}
             </Link>
           </>
         )}

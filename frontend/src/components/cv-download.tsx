@@ -2,12 +2,15 @@
 
 import { useState } from 'react';
 import { Download } from 'lucide-react';
+import { useLang } from '@/lib/i18n/lang-context';
+import { CV_DOWNLOAD_MESSAGES } from '@/lib/i18n/messages/account';
 
 // D-A free basic CV (2026-12-09, docs/product/MVP-Launch-Plan.md §1.2): any
 // signed-in user downloads a PDF built from their saved profile — no AI, no
 // review. Fetched (not a plain link) so a backend { message } — e.g. "add your
 // name first" — shows inline instead of downloading a JSON file.
 export function CvDownload({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }) {
+  const t = CV_DOWNLOAD_MESSAGES[useLang()];
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
 
@@ -19,7 +22,7 @@ export function CvDownload({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }
       if (!response.ok) {
         const data = await response.json().catch(() => null);
         setStatus('error');
-        setMessage(data?.message ?? 'Your CV could not be created. Please try again.');
+        setMessage(data?.message ?? t.failed);
         return;
       }
       const url = URL.createObjectURL(await response.blob());
@@ -31,16 +34,15 @@ export function CvDownload({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }
       setStatus('idle');
     } catch {
       setStatus('error');
-      setMessage('Your CV could not be created. Please check your connection and try again.');
+      setMessage(t.connection);
     }
   };
 
   return (
     <section className="rounded-3xl border border-slate-200 bg-white p-5">
-      <h2 className="text-sm font-semibold text-slate-900">Your CV</h2>
+      <h2 className="text-sm font-semibold text-slate-900">{t.title}</h2>
       <p className="mt-1 text-xs leading-5 text-slate-500">
-        A basic CV as a PDF, built from your saved profile in the German CV layout. Free on every
-        plan. Edit your profile above and download it again any time.
+        {t.intro}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
@@ -50,10 +52,10 @@ export function CvDownload({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }
           className="inline-flex items-center gap-2 rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Download className="h-4 w-4" aria-hidden />
-          {status === 'loading' ? 'Creating…' : 'Download my CV (PDF)'}
+          {status === 'loading' ? t.creating : t.download}
         </button>
         {hasUnsavedChanges && (
-          <p className="text-xs font-medium text-amber-700">Save your changes first — the CV uses your saved profile.</p>
+          <p className="text-xs font-medium text-amber-700">{t.saveFirst}</p>
         )}
         {status === 'error' && message && <p className="text-xs font-medium text-red-600">{message}</p>}
       </div>

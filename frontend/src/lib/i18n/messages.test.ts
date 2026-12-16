@@ -24,6 +24,13 @@ import {
 } from '@/lib/i18n/messages/plan-pages';
 import { PAGE_META } from '@/lib/i18n/messages/page-meta';
 import {
+  ACCOUNT_MESSAGES,
+  CV_DOWNLOAD_MESSAGES,
+  DOCUMENTS_MESSAGES,
+  MESSAGES_PANEL_MESSAGES,
+  PROFILE_MESSAGES,
+} from '@/lib/i18n/messages/account';
+import {
   MATCH_BANNER_MESSAGES,
   MATCH_STATUS_MESSAGES,
   MATCHES_MESSAGES,
@@ -62,6 +69,11 @@ const ALL_MESSAGES: Record<string, Messages<unknown>> = {
   matchStatus: MATCH_STATUS_MESSAGES,
   matchBanner: MATCH_BANNER_MESSAGES,
   tier3Status: TIER3_STATUS_MESSAGES,
+  account: ACCOUNT_MESSAGES,
+  documents: DOCUMENTS_MESSAGES,
+  messagesPanel: MESSAGES_PANEL_MESSAGES,
+  cvDownload: CV_DOWNLOAD_MESSAGES,
+  profile: PROFILE_MESSAGES,
 };
 
 // Walks the English and Arabic blocks side by side and lists every place

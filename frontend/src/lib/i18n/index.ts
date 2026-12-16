@@ -39,6 +39,10 @@ export const ARABIC_PATHS: readonly string[] = [
   '/fields/nursing',
   // Stage D: signed-in pages (never indexed; the layouts say noindex).
   '/matches',
+  '/account',
+  '/account/documents',
+  '/account/messages',
+  '/account/plan',
 ];
 
 export function hasArabic(path: string): boolean {

@@ -105,7 +105,7 @@ export function SiteNav({ lang: langProp }: { lang?: Lang } = {}) {
     // Messages live on /account/messages since /account split into tabs
     // (2026-12-03) — that's now the page where a live push is "already
     // seen." (The floating button is hidden there, so it can't double up.)
-    if (pathname === '/account/messages') {
+    if (englishPath(pathname) === '/account/messages') {
       markAllMessagesRead().catch(() => {});
       setHasUnread(false);
     } else {
@@ -246,7 +246,7 @@ export function SiteNav({ lang: langProp }: { lang?: Lang } = {}) {
         </div>
       </div>
     </header>
-      {signedIn && effectiveTier && pathname !== '/account/messages' && (
+      {signedIn && effectiveTier && englishPath(pathname) !== '/account/messages' && (
         <FloatingContactButton
           effectiveTier={effectiveTier}
           lang={lang}

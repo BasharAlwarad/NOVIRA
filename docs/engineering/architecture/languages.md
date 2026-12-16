@@ -240,3 +240,66 @@ Signing in from an Arabic page now lands on `/ar/matches` (the code form, the si
 - D2 (`/ar/account`) and D3 (`/auth/verify`, editing the assessment, interview practice, family share, account deletion), each its own commit.
 - The founder checks the Arabic of the matches page together with stages A–C.
 
+
+## Stage D2 — the account area in Arabic (2026-12-16)
+
+**What a signed-in user sees.** `/ar/account` and its tabs `/ar/account/documents`, `/ar/account/messages` and `/ar/account/plan` are the account area in Arabic:
+- the shell: title, tabs (with the documents badge and the new-message dot), the upgrade link, the pending-deletion banner, the access and trial banners, the not-signed-in and error states;
+- **profile:** the matching questions (the stage B Arabic of the assessment; answers stay the English option values), the verified notes, the CV details (contact, photo, summary, experience, education, skills, hobbies), the save bar, the CV download, the submit section (Silver) or the upsell (Free/Bronze), the no-profile welcome, and the confirmations after a Stripe return;
+- **documents:** upload form, waiting stages, review states, the corrected-version flow;
+- **messages:** the panel (also the floating drawer on every Arabic page);
+- **plan:** current plan card, payments with Arabic dates, invoice notice, upgrade options.
+
+All four addresses are in `ARABIC_PATHS`, so with Arabic remembered the English addresses redirect to the Arabic pages. That includes Stripe's return to `/account?checkout_session=…` and the invoice route's `/account/plan?invoice=unavailable`. Every Arabic layout is `noindex`. `/account/delete`, `/account/confirm-delete`, `/auth/verify` and `/assessment/edit` stay English until D3 (`hasArabic` matches exact paths only).
+
+**How the text is organised.** `messages/account.ts` holds:
+- `ACCOUNT_MESSAGES`: the shell, profile-tab notices, checkout confirmations, plan card and payments;
+- `DOCUMENTS_MESSAGES`, `MESSAGES_PANEL_MESSAGES`, `CV_DOWNLOAD_MESSAGES`, `PROFILE_MESSAGES` (the editor);
+- `planName(tier, lang)`;
+- `SUMMARY_REASONS_AR`: Arabic for the backend's three "can't generate a summary" reasons (`IntakeEndpoints.cs`), translated where shown; the backend and the client keep the English.
+
+Two Arabic-only lines (empty in English):
+- in the CV details, "write your CV details in English or German: employers and institutions in Germany read the CV";
+- in the messages panel, "our automatic messages are in English for now; you can write to us in Arabic".
+
+**Stays English:** the team's messages and their subjects (`MessageTemplates`), review notes, backend error messages, the CV content itself, the Gold agreement and payment steps. Text written by users or the team is marked `dir="auto"` or wrapped in `<bdi>` (document names, message bodies and subjects, a review note), so it keeps its own direction inside the Arabic page.
+
+**Wording (legal checklist).**
+- A document "Approved" by the team is "تمت الموافقة" / "وافقنا عليه", not "معتمد": "معتمد" can read as officially certified, which would blur it with recognition (Anerkennung). "معتمد" is kept only where the English says "certified" (a certified language proof).
+- Plan summaries translate the checked English: Gold is "مساعدة كاملة في التقديم" (help applying), nothing done on the user's behalf.
+- No outcome promised; no new data collected, nothing sent anywhere new.
+- The document upload wording (AI first pass, a person decides) is translated as is; the consent-wording legal review (D-B) has to cover the Arabic too.
+
+**Fixed on the way.**
+- The message list scrolls but couldn't be reached by keyboard (axe `scrollable-region-focusable`, first seen by the Arabic test, which has enough messages to scroll). It is now focusable and named "Messages" / "الرسائل", on both languages.
+- The floating contact button and the live "already seen" check compare the English path, so they also work on `/ar/account/messages`.
+- Stage C wording: "(Bundesagentur für Arbeit)" in three Arabic sentences (footer, home, plan pages) wrapped across lines at 375 px, and in a right-to-left paragraph the two halves then sit at opposite line ends. It now uses non-breaking spaces, so the name stays on one line. English unchanged.
+
+**Tests.**
+- New `account.test.ts`:
+  - reads `IntakeEndpoints.cs` and fails on a summary reason without Arabic;
+  - the English wording (checkout confirmations, counts, amounts, labels) is what the pages said before;
+  - plan names; the Arabic-only lines.
+- `messages.test.ts` registers the five new blocks.
+- `e2e/arabic.spec.ts`, five new tests:
+  - profile (Arabic questions, the CV note, the Arabic summary reason, the save bar);
+  - documents (upload, under review, needs another look, badge, the corrected-version flow);
+  - messages (Arabic panel, the note, sending, no floating button);
+  - plan (plan card, Arabic date, payments);
+  - with Arabic remembered, the Stripe return and the invoice notice land on the Arabic pages with Arabic confirmations.
+
+  Each test also checks for English leftovers, rtl, overflow and axe.
+
+**Verified 2026-12-16:**
+- **English unchanged**, compared against a build of the D1 commit (`0e337b6`) with the same settings, on the same test backend and data. Free (trial ended), Bronze and Silver users (Silver with a document under review, one needing another look, and a sent message): all four account tabs, the opened CV details, `/matches` and the home page, at 375 and 1280 px, text and pixels.
+  - `/matches` and home: identical text, 0 pixels different.
+  - Account tabs: the text differs only by the new "العربية" switch (the pages now have an Arabic version), plus "Unread" on the 375 px messages tabs, which came from the visit order (the current build was opened first and marked the messages read).
+  - Pixels: the switch, plus 9–62 anti-aliasing pixels on lines that used to be two text pieces ("CV status: Not started", "Access runs until …"), viewed side by side.
+- **Arabic:** all four tabs and the opened CV details at 375 and 1280 px for a Silver user with documents and messages; screenshots viewed. The payment line's order (date · amount) was measured in a browser, not judged by eye: right to left as intended.
+- **Tests:** Vitest 296/296 (33 files), Playwright 90/90 (phone and desktop), `tsc` and ESLint clean.
+- **Test data:** every run's users and listings deleted by the cleanup route, which fails when anything is left; the servers (stopped by PID), the baseline worktree and the scripts removed.
+
+**Open / tracked:**
+- D3: `/auth/verify`, editing the assessment, interview practice, family share, account deletion.
+- **Found, not fixed (both languages):** the save bar's green "Saved" state is white text on emerald-500, about 2.5:1 contrast (WCAG AA needs 4.5:1). It shows for 2.5 seconds after a save. A one-class fix (emerald-600 or darker), left for its own small change.
+- The founder checks the Arabic of the account area together with stages A–D1.

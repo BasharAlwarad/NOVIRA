@@ -7,14 +7,17 @@ import type { Message } from '@/lib/contracts/messages';
 import type { EffectiveTier } from '@/lib/contracts/account';
 import { usePolling } from '@/hooks/usePolling';
 import { useLiveMessages } from '@/hooks/useLiveMessages';
+import type { Lang } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { MESSAGES_PANEL_MESSAGES } from '@/lib/i18n/messages/account';
 
 // How often to check for new messages while a panel is mounted — see
 // CLAUDE.md's messaging entry for why polling was chosen over WebSockets/
 // SSE as the baseline (Tier2+ gets real push on top, via useLiveMessages).
 const MESSAGE_POLL_INTERVAL_MS = 20_000;
 
-function formatMessageDateTime(dateString: string): string {
-  return new Date(dateString).toLocaleString('en-US', {
+function formatMessageDateTime(dateString: string, lang: Lang): string {
+  return new Date(dateString).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -29,6 +32,7 @@ function formatMessageDateTime(dateString: string): string {
 // sidesteps that entirely — see the git history on this file's predecessor
 // in account/page.tsx for the full investigation.
 function AttachmentDownloadButton({ messageId, fileName }: { messageId: string; fileName: string | null }) {
+  const t = MESSAGES_PANEL_MESSAGES[useLang()];
   return (
     <div className="mt-3 flex items-center gap-2 border-t border-slate-200/70 pt-3">
       <a
@@ -37,7 +41,7 @@ function AttachmentDownloadButton({ messageId, fileName }: { messageId: string; 
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
       >
-        {`⬇ Download${fileName ? ` ${fileName}` : ''}`}
+        <bdi>{t.download(fileName)}</bdi>
       </a>
     </div>
   );
@@ -72,6 +76,8 @@ export function MessagesPanel({
   // /account/messages page has no need to close itself.
   onClose?: () => void;
 }) {
+  const lang = useLang();
+  const t = MESSAGES_PANEL_MESSAGES[lang];
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -136,7 +142,7 @@ export function MessagesPanel({
       setDraft('');
       setMessages((current) => [sent, ...(current ?? [])]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send — try again.');
+      setError(err instanceof Error ? err.message : t.sendFailed);
     } finally {
       setSending(false);
     }
@@ -147,18 +153,17 @@ export function MessagesPanel({
       {showHeader && (
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 p-4">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Messages</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{t.title}</h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              {canReply
-                ? 'Live chat with our team — replies arrive instantly.'
-                : 'Updates from our team — document decisions and anything else we send you land here.'}
+              {canReply ? t.liveChat : t.updates}
             </p>
+            {t.englishNote && <p className="mt-0.5 text-xs text-slate-500">{t.englishNote}</p>}
           </div>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={t.close}
               className="shrink-0 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
             >
               <svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5" aria-hidden="true">
@@ -169,11 +174,20 @@ export function MessagesPanel({
         </div>
       )}
 
-      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-4">
+      {/* Focusable and named, so keyboard users can scroll the list (axe:
+          scrollable-region-focusable, found by the Arabic e2e test). */}
+      <div
+        ref={listRef}
+        data-testid="message-list"
+        tabIndex={0}
+        role="region"
+        aria-label={t.title}
+        className="flex-1 space-y-3 overflow-y-auto p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300"
+      >
         {chronological === null ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="text-sm text-slate-500">{t.loading}</p>
         ) : chronological.length === 0 ? (
-          <p className="text-sm text-slate-500">No messages yet.</p>
+          <p className="text-sm text-slate-500">{t.none}</p>
         ) : (
           chronological.map((message) => (
             <div
@@ -189,14 +203,14 @@ export function MessagesPanel({
                   {message.readAt === null && message.sender === 'Admin' && (
                     <>
                       <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
-                      <span className="sr-only">Unread</span>
+                      <span className="sr-only">{t.unread}</span>
                     </>
                   )}
-                  {message.sender === 'Admin' ? message.subject : 'You'}
+                  {message.sender === 'Admin' ? <bdi>{message.subject}</bdi> : t.you}
                 </p>
-                <p className="shrink-0 text-xs text-slate-500">{formatMessageDateTime(message.createdAt)}</p>
+                <p className="shrink-0 text-xs text-slate-500">{formatMessageDateTime(message.createdAt, lang)}</p>
               </div>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{message.body}</p>
+              <p dir="auto" className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{message.body}</p>
               {message.hasAttachment && (
                 <AttachmentDownloadButton messageId={message.id} fileName={message.attachmentFileName} />
               )}
@@ -211,7 +225,7 @@ export function MessagesPanel({
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Type a message…"
+              placeholder={t.placeholder}
               rows={1}
               className="flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100"
             />
@@ -220,7 +234,7 @@ export function MessagesPanel({
               disabled={!draft.trim() || sending}
               className="shrink-0 rounded-full bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {sending ? '…' : 'Send'}
+              {sending ? '…' : t.send}
             </button>
           </div>
           {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
@@ -232,8 +246,7 @@ export function MessagesPanel({
         <div className="flex shrink-0 items-center gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3">
           <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
           <p className="text-xs text-slate-500">
-            Sending messages is part of Tier 2 and above — you&apos;ll still receive messages and
-            updates from our team here.
+            {t.locked}
           </p>
         </div>
       )}
