@@ -130,7 +130,7 @@ export default function SignInPage() {
               {m.alreadySignedIn}
             </p>
             <Link
-              href={hasProfile ? '/matches' : '/account'}
+              href={hasProfile ? localizedHref('/matches', lang) : '/account'}
               className="mt-3 inline-flex h-11 items-center justify-center rounded-full bg-emerald-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
             >
               {hasProfile ? m.viewMatches : m.goToAccount}

@@ -1,5 +1,5 @@
-import { expect, expectAccessible, test } from './support/fixtures';
-import { latestSignInCode, newEmail } from './support/api';
+import { cardWithButton, expect, expectAccessible, signIn, test } from './support/fixtures';
+import { endTrial, latestSignInCode, newEmail } from './support/api';
 import { QUESTIONS_AR, WIZARD_MESSAGES } from '../src/lib/i18n/messages/assessment';
 import { OCCUPATION_FIELDS_AR } from '../src/lib/i18n/messages/occupation-fields';
 import { RESULT_MESSAGES } from '../src/lib/i18n/messages/result';
@@ -8,6 +8,7 @@ import { ARABIC_LINK_TEXT } from '../src/lib/i18n/messages/chrome';
 import { TIER1_PAGE, TIER2_PAGE, TIER3_PAGE } from '../src/lib/i18n/messages/plan-pages';
 import { GUIDES_INDEX_MESSAGES } from '../src/lib/i18n/messages/guides';
 import { ARABIC_PATHS } from '../src/lib/i18n';
+import { MATCH_BANNER_MESSAGES, MATCH_STATUS_MESSAGES, MATCHES_MESSAGES } from '../src/lib/i18n/messages/matches';
 
 // Arabic pages (MVP plan §1.7): right-to-left layout, the language switch
 // and the remembered choice. Grows with each stage (stage A: the home page).
@@ -141,10 +142,11 @@ test('a full assessment in Arabic, the Arabic result, and sign-in by code', asyn
   await codeBox.fill(await latestSignInCode(email));
   await page.getByRole('button', { name: SIGNIN_MESSAGES.ar.code.submit, exact: true }).click();
 
-  // Signed-in pages are English until stage D; the profile reached the account.
-  await expect(page).toHaveURL(/\/matches/);
+  // Stage D1: signing in from an Arabic page lands on the Arabic matches.
+  await expect(page).toHaveURL(/\/ar\/matches/);
   await data.trackSignedIn(page);
   await expect(page.getByRole('heading', { name: listing.title })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^الفرص المناسبة لك: \d+/ })).toBeVisible();
 });
 
 test('the Arabic sign-in and plan pages are right-to-left, fit the screen and pass axe', async ({ page }) => {
@@ -233,4 +235,99 @@ test('with Arabic remembered, the English guides and field page lead to the Arab
   await expect(page).toHaveURL(/\/ar\/guides\/recognition$/);
   await page.goto('/fields/nursing');
   await expect(page).toHaveURL(/\/ar\/fields\/nursing$/);
+});
+
+// Stage D1: the signed-in matches page in Arabic.
+
+const mm = MATCHES_MESSAGES.ar;
+const ms = MATCH_STATUS_MESSAGES.ar;
+
+// English sentences that must not show on the Arabic page (backend reasons,
+// fit labels and page text that get Arabic at display time).
+const ENGLISH_LEFTOVERS = [
+  'Matches your chosen occupation field',
+  'Strong fit',
+  'Possible fit',
+  'Your matches',
+  'Unlock to see this match',
+  'Mark as applied',
+  'Not interested',
+  'View official page',
+];
+
+async function expectNoEnglishLeftovers(page: import('@playwright/test').Page) {
+  const text = await page.locator('main').innerText();
+  for (const english of ENGLISH_LEFTOVERS) expect(text, english).not.toContain(english);
+}
+
+test('Arabic matches, Free after the trial: Arabic cards, locked matches and upgrades', async ({ page, data }) => {
+  for (let i = 0; i < 3; i++) await data.listing();
+  const user = await data.user();
+  await endTrial(user);
+  await signIn(page, user);
+
+  await page.goto('/ar/matches');
+  await expect(page.getByRole('heading', { level: 1, name: /^الفرص المناسبة لك: \d+/ })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByRole('heading', { name: /\[test\] Ausbildung/ })).toHaveCount(1);
+  await expect(page.getByText(mm.unlockThis).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: new RegExp(`^${mm.path.Ausbildung} \\(\\d+\\)$`) })).toBeVisible();
+  await expect(page.getByText('يطابق مجال المهنة الذي اخترته').first()).toBeVisible();
+  await expect(page.getByText(MATCH_BANNER_MESSAGES.ar.upgradeTitle)).toBeVisible();
+  // Links on the page stay in Arabic where an Arabic page exists.
+  await expect(page.locator('a[href="/plans/tier-1"]')).toHaveCount(0);
+  await expectNoEnglishLeftovers(page);
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+});
+
+test('Arabic matches, Silver: save, hide with a reason, apply, CV request and progress', async ({ page, data }) => {
+  const listing = await data.listing();
+  const other = await data.listing();
+  const user = await data.paidUser('Tier2');
+  await signIn(page, user);
+
+  await page.goto('/ar/matches');
+  const card = (title: string, button: string) => cardWithButton(page, title, button);
+
+  // Save, then undo.
+  await card(listing.title, ms.saveStar).getByRole('button', { name: ms.saveStar }).click();
+  await expect(card(listing.title, ms.undo).getByText(ms.saved)).toBeVisible();
+  await card(listing.title, ms.undo).getByRole('button', { name: ms.undo }).click();
+
+  // Not interested, with an Arabic reason.
+  await card(other.title, ms.notInterested).getByRole('button', { name: ms.notInterested }).click();
+  await expect(page.getByText(ms.whyNot)).toBeVisible();
+  await page.getByRole('button', { name: ms.notInterestedReasons.WrongField }).click();
+  await expect(page.getByText(ms.hiddenNotInterested)).toBeVisible();
+  await expect(page.getByText(`(${ms.notInterestedReasons.WrongField})`)).toBeVisible();
+
+  // Mark as applied: status, Arabic date and the progress card.
+  await card(listing.title, ms.markApplied).getByRole('button', { name: ms.markApplied }).click();
+  // The card's status line (the filter has an option with the same words).
+  await expect(cardWithButton(page, listing.title, ms.undo).locator('p', { hasText: ms.status.Applied })).toBeVisible();
+  await expect(page.getByText(/^قدّمت في \d{1,2} [\u0600-\u06FF]+ \d{4}$/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: ms.progress })).toBeVisible();
+
+  // Silver's CV request, in Arabic.
+  await card(listing.title, mm.cvRequest).getByRole('button', { name: mm.cvRequest }).click();
+  await expect(page.getByText(mm.cvStatus.Requested)).toBeVisible();
+
+  // The filter select reads Arabic.
+  await expect(page.getByRole('combobox').locator('option').first()).toHaveText(new RegExp(`^${mm.filters.Open}`));
+
+  await expectNoEnglishLeftovers(page);
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+});
+
+test('with Arabic remembered, /matches opens the Arabic page and keeps the tab', async ({ page, data, context }) => {
+  await data.listing();
+  const user = await data.user();
+  await signIn(page, user);
+  await context.addCookies([{ name: 'novira_lang', value: 'ar', url: test.info().project.use.baseURL! }]);
+
+  await page.goto('/matches?section=University');
+  await expect(page).toHaveURL(/\/ar\/matches\?section=University$/);
+  await expect(page.getByRole('heading', { level: 1, name: /^الفرص المناسبة لك/ })).toBeVisible();
 });

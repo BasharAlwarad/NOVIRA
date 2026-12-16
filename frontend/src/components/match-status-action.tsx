@@ -12,18 +12,15 @@ import {
   AFTER_APPLYING_STATUSES,
   isAfterApplying,
   matchStatusLabel,
-  NOT_INTERESTED_REASON_LABELS,
   reasonLabel,
-  REJECTED_REASON_LABELS,
 } from '@/lib/match-status';
+import { useLang } from '@/lib/i18n/lang-context';
+import { formatFullDate, MATCH_STATUS_MESSAGES, notInterestedReasons, rejectedReasons } from '@/lib/i18n/messages/matches';
 
 // A green tick only where it's good news; Rejected / No response / Withdrew
 // are shown plainly.
 const POSITIVE_STATUSES: MatchStatus[] = ['Applied', 'Interview', 'Offer'];
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
 
 // The per-match tracker on /matches (docs/engineering/studies/Match-Activity-Study.md §3, step 1).
 // Replaces the old single "Mark as applied" button with a short set of
@@ -41,6 +38,11 @@ export function MatchStatusAction({
   activity: MatchActivity | undefined;
   onChanged: (opportunityId: string, activity: MatchActivity | null) => void;
 }) {
+  const lang = useLang();
+  const m = MATCH_STATUS_MESSAGES[lang];
+  // en-GB, no fixed time zone: the applied date as before.
+  const formatDate = (iso: string) =>
+    lang === 'ar' ? formatFullDate(iso, lang) : new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Which status is waiting for its optional reason to be picked.
@@ -58,7 +60,7 @@ export function MatchStatusAction({
       setOtherOpen(false);
       setOtherNote('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save that.');
+      setError(err instanceof Error ? err.message : m.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -71,7 +73,7 @@ export function MatchStatusAction({
       await clearMatchStatus(opportunityId);
       onChanged(opportunityId, null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to undo that.');
+      setError(err instanceof Error ? err.message : m.undoFailed);
     } finally {
       setBusy(false);
     }
@@ -80,8 +82,8 @@ export function MatchStatusAction({
   const errorLine = error && <p className="mt-2 text-xs text-red-600">{error}</p>;
 
   if (pickingReasonFor) {
-    const labels = pickingReasonFor === 'NotInterested' ? NOT_INTERESTED_REASON_LABELS : REJECTED_REASON_LABELS;
-    const question = pickingReasonFor === 'NotInterested' ? 'Why not? (optional)' : 'Did they say why? (optional)';
+    const labels = pickingReasonFor === 'NotInterested' ? notInterestedReasons(lang) : rejectedReasons(lang);
+    const question = pickingReasonFor === 'NotInterested' ? m.whyNot : m.didTheySay;
     return (
       <div className="mt-4 border-t border-slate-100 pt-4">
         <p className="text-xs font-semibold text-slate-700">{question}</p>
@@ -109,7 +111,7 @@ export function MatchStatusAction({
                 : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50'
             }`}
           >
-            Other
+            {m.other}
           </button>
         </div>
         {otherOpen && (
@@ -119,7 +121,7 @@ export function MatchStatusAction({
               value={otherNote}
               maxLength={200}
               onChange={(e) => setOtherNote(e.target.value)}
-              placeholder="A few words (optional)"
+              placeholder={m.fewWords}
               className="min-w-0 flex-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
             />
             <button
@@ -128,7 +130,7 @@ export function MatchStatusAction({
               onClick={() => save(pickingReasonFor, 'Other', otherNote.trim() || null)}
               className="rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-600 disabled:opacity-50"
             >
-              Save
+              {m.save}
             </button>
           </div>
         )}
@@ -139,7 +141,7 @@ export function MatchStatusAction({
             onClick={() => save(pickingReasonFor)}
             className="text-xs font-semibold text-slate-600 hover:text-slate-900 disabled:opacity-50"
           >
-            {busy ? 'Saving…' : 'Skip'}
+            {busy ? m.saving : m.skip}
           </button>
           <button
             type="button"
@@ -150,7 +152,7 @@ export function MatchStatusAction({
             }}
             className="text-xs text-slate-500 hover:text-slate-600 disabled:opacity-50"
           >
-            Cancel
+            {m.cancel}
           </button>
         </div>
         {errorLine}
@@ -165,13 +167,13 @@ export function MatchStatusAction({
       disabled={busy}
       className="text-xs text-slate-500 underline-offset-2 hover:text-slate-600 hover:underline disabled:cursor-not-allowed"
     >
-      Undo
+      {m.undo}
     </button>
   );
 
   // After applying: show the current state and a select to move it on.
   if (activity && isAfterApplying(activity.status)) {
-    const why = reasonLabel(activity.status, activity.reason);
+    const why = reasonLabel(activity.status, activity.reason, lang);
     return (
       <div className="mt-4 border-t border-slate-100 pt-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -181,16 +183,16 @@ export function MatchStatusAction({
             }`}
           >
             {POSITIVE_STATUSES.includes(activity.status) && '✓ '}
-            {matchStatusLabel(activity.status, path)}
+            {matchStatusLabel(activity.status, path, lang)}
             {why && <span className="font-normal text-slate-500"> — {why}</span>}
           </p>
           {activity.appliedAt && (
-            <p className="text-xs text-slate-500">Applied {formatDate(activity.appliedAt)}</p>
+            <p className="text-xs text-slate-500">{m.applied(formatDate(activity.appliedAt))}</p>
           )}
           {undoButton}
         </div>
         <label className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          Update
+          {m.update}
           <select
             value={activity.status}
             disabled={busy}
@@ -206,7 +208,7 @@ export function MatchStatusAction({
           >
             {AFTER_APPLYING_STATUSES.map((status) => (
               <option key={status} value={status}>
-                {matchStatusLabel(status, path)}
+                {matchStatusLabel(status, path, lang)}
               </option>
             ))}
           </select>
@@ -217,11 +219,11 @@ export function MatchStatusAction({
   }
 
   if (activity?.status === 'NotInterested') {
-    const why = reasonLabel(activity.status, activity.reason);
+    const why = reasonLabel(activity.status, activity.reason, lang);
     return (
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-4">
         <p className="text-xs font-semibold text-slate-500">
-          Hidden — not interested
+          {m.hiddenNotInterested}
           {why && <span className="font-normal"> ({why}{activity.reasonNote ? `: ${activity.reasonNote}` : ''})</span>}
         </p>
         {undoButton}
@@ -241,11 +243,11 @@ export function MatchStatusAction({
           disabled={busy}
           className="rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-sm transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {busy ? 'Saving…' : '✓ Mark as applied'}
+          {busy ? m.saving : m.markApplied}
         </button>
         {saved ? (
           <span className="rounded-full bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
-            ★ Saved
+            {m.saved}
           </span>
         ) : (
           <button
@@ -254,7 +256,7 @@ export function MatchStatusAction({
             disabled={busy}
             className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            ☆ Save
+            {m.saveStar}
           </button>
         )}
         <button
@@ -263,7 +265,7 @@ export function MatchStatusAction({
           disabled={busy}
           className="px-2 py-2.5 text-sm font-medium text-slate-500 hover:text-slate-800 disabled:cursor-not-allowed"
         >
-          Not interested
+          {m.notInterested}
         </button>
         {saved && undoButton}
       </div>

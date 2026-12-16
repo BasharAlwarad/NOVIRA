@@ -23,6 +23,12 @@ import {
   TIER3_REQUEST_MESSAGES,
 } from '@/lib/i18n/messages/plan-pages';
 import { PAGE_META } from '@/lib/i18n/messages/page-meta';
+import {
+  MATCH_BANNER_MESSAGES,
+  MATCH_STATUS_MESSAGES,
+  MATCHES_MESSAGES,
+  TIER3_STATUS_MESSAGES,
+} from '@/lib/i18n/messages/matches';
 import { FIELD_PAGE_MESSAGES, GUIDES_INDEX_MESSAGES, GUIDE_SHELL_MESSAGES } from '@/lib/i18n/messages/guides';
 import { FIELD_PAGE_LINKS } from '@/lib/field-pages';
 import { GUIDES } from '@/lib/guides';
@@ -52,6 +58,10 @@ const ALL_MESSAGES: Record<string, Messages<unknown>> = {
   guideShell: GUIDE_SHELL_MESSAGES,
   guidesIndex: GUIDES_INDEX_MESSAGES,
   fieldPage: FIELD_PAGE_MESSAGES,
+  matches: MATCHES_MESSAGES,
+  matchStatus: MATCH_STATUS_MESSAGES,
+  matchBanner: MATCH_BANNER_MESSAGES,
+  tier3Status: TIER3_STATUS_MESSAGES,
 };
 
 // Walks the English and Arabic blocks side by side and lists every place

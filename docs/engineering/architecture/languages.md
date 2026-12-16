@@ -195,3 +195,48 @@ The proxy now remembers Arabic only on a page load: `Sec-Fetch-Dest: document`, 
 - **The founder checks the Arabic** (stages A, B and C). Then `ARABIC_INDEXABLE = true`: one line, plus updating the test that pins it off and the e2e `noindex` checks.
 - More field pages (after the Trends check) need a `FIELD_PAGES_AR` entry and their path in `ARABIC_PATHS`; the tests fail until both exist.
 - Stage D: signed-in pages.
+
+## Stage D1 — the matches page in Arabic (2026-12-16)
+
+**What a signed-in user sees.** `/ar/matches` is the matches page in Arabic, for every tier and state:
+- the match cards: path, fit label, the detail chips (pay, tuition, start, deadline, with Arabic month names), the "why this matches" reasons, the related-field note, dual study, the passed-start note, the ranking note;
+- the status buttons, the reason picker, the status select and the status filter;
+- the progress card and the suggestions card;
+- the locked cards and the unlock line (Free), the trial and access banners, the upgrade options, the CV request and its states (Silver), a Gold request's status, the map title and tooltips;
+- the empty, loading, not-signed-in and no-profile states.
+
+Signing in from an Arabic page now lands on `/ar/matches` (the code form, the sign-in page, the result page's "view matches" and the plan pages' "back to matches" all use `localizedHref`). `/matches` is in `ARABIC_PATHS`, so with Arabic remembered `/matches` (for example after the email link's `/auth/verify`) redirects to `/ar/matches`, keeping `?section=`. The page stays `noindex` in both languages.
+
+**No language field on the account (decided 2026-12-16, approved plan).** The `novira_lang` cookie is enough for the interface. A DB field is only needed once emails or automatic messages get Arabic.
+
+**How the text is organised.**
+- `messages/matches.ts`: `MATCHES_MESSAGES` (the page), `MATCH_STATUS_MESSAGES` (statuses, reasons, progress and suggestions chrome), `MATCH_BANNER_MESSAGES` (access, trial, upgrades, map), `TIER3_STATUS_MESSAGES` (a Gold request's status). Also `countAr()` for Arabic counted nouns (فرصة واحدة, فرصتان, 3–10 فرص, 11+ فرصة) and date helpers (`ar-EG-u-nu-latn`: Arabic months, Western digits).
+- The components on the page read `useLang()` (client) or take `lang` (`AccessStatus`, `TrialStatus`); without either they stay English, so `/account` is unchanged until D2.
+- `lib/match-status.ts` keeps its English exports (the admin pages use them); `matchStatusLabel` and `reasonLabel` take an optional `lang`.
+- **Backend sentences, Arabic at display time** (`messages/match-reasons.ts`): the backend stays English (admin, logs and emails read it).
+  - match reasons (`MatchingService.cs`): fixed sentences by text, the ones with values (levels, pay, start month, city) by pattern;
+  - ranking notes (`MatchPreferenceRanker.cs`): by pattern;
+  - suggestions (`MatchInsightsService.cs`): by the id's prefix (`visa:`, `documents:`, `cv:`, `field:`, `location:`, `language:`), the count from the id, the language suggestion's detail read from its body; link labels by text. An unknown suggestion stays wholly English rather than half translated.
+- **Stays English:** listing texts (German/English as published), German state names on the map, the Gold agreement signing and payment steps (paid Gold isn't open at launch, and the agreement is an English document), the application-help offer's payment page, backend error messages.
+
+**Tests.**
+- **New `match-reasons.test.ts`** reads the three backend files: every `new MatchFactor(...)` label, expanded with sample values for each placeholder, must have Arabic (a new placeholder fails until it has a sample); the three ranking notes and their exact wording; every suggestion prefix and link label; the English each Arabic suggestion was written from (a reworded backend sentence fails here). Figures, levels and places are kept in the Arabic; banned words checked.
+- **New `matches.test.ts`:** the English wording is exactly what the page said before the move; Arabic counts and dates.
+- **`messages.test.ts`** registers the four new blocks (complete, written in Arabic, banned words).
+- **`e2e/arabic.spec.ts`:** the Arabic assessment journey now ends on `/ar/matches`; Free after the trial (locked cards, Arabic tabs and reasons, upgrades, no English left, rtl, no overflow, axe); Silver (save and undo, hide with an Arabic reason, apply with an Arabic date, progress, CV request, the Arabic filter); remembered Arabic redirects `/matches?section=University`.
+
+**Fixed on the way: listing text inside Arabic.** The first Arabic screenshots showed "[test] Ausbildung …" as "Ausbildung … [test]" and the description's full stop at the start: neutral characters at the edges of English or German text take the page's right-to-left direction. Real titles end in "(m/w/d)", so they would break the same way. Titles, providers, places and descriptions on the cards (and a Gold request's listing) are now wrapped in `<bdi>`, which keeps their own order without changing the alignment. English pages render the same.
+
+**Verified 2026-12-16:**
+- **English unchanged**, compared against a build of the stage C commit (`caa6e81`) with the same settings, on the same test backend and data, 16 pages × 375/1280 px, text and pixels:
+  - home, assessment, sign-in (signed out and signed in), the three plan pages (also signed in), `/guides`, the nursing page, `/about`, `/account` (Free and Silver): identical text, 0 pixels different;
+  - `/matches` (trial, Free after the trial, Silver with saved, hidden, applied, rejected and CV-requested matches and two suggestions): the text differs only by the new "العربية" switch; pixels: the switch, plus 1–11 anti-aliasing pixels on lines that used to be several text pieces (the trial line, "Part of Silver"), viewed side by side.
+- **Arabic** `/ar/matches` at 375 and 1280 px for the same three users: screenshots viewed (cards, locked cards, upgrades, progress, suggestions, status line with an Arabic date, map).
+- **Tests:** Vitest 279/279 (32 files); Playwright 80/80 (phone and desktop); `tsc` and ESLint clean. Removing one Arabic reason on purpose makes `match-reasons.test.ts` fail.
+- **Legal checklist:** translations of the checked English only; reasons compare the profile with the listing's stated requirements ("يستوفي المستوى المطلوب"), never "you qualify" or a chance; the CV suggestion keeps "no guarantee" without the banned roots; Gold statuses describe the request, nothing done "on your behalf"; no new data collected, no new data sent anywhere.
+- **Test data:** every run's users and listings deleted by the cleanup route, which fails when anything is left; the servers, the baseline worktree and the scripts removed.
+
+**Open / tracked:**
+- D2 (`/ar/account`) and D3 (`/auth/verify`, editing the assessment, interview practice, family share, account deletion), each its own commit.
+- The founder checks the Arabic of the matches page together with stages A–C.
+

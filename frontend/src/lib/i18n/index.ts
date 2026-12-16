@@ -37,6 +37,8 @@ export const ARABIC_PATHS: readonly string[] = [
   '/guides/fake-job-offers',
   '/guides',
   '/fields/nursing',
+  // Stage D: signed-in pages (never indexed; the layouts say noindex).
+  '/matches',
 ];
 
 export function hasArabic(path: string): boolean {

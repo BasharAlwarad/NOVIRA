@@ -13,25 +13,11 @@ import {
   TIER3_UNIVERSITY_SUCCESS_FEE_EUR,
 } from '@/lib/tier-pricing';
 import { TierCard, GOLD_BULLETS } from '@/components/tier-card';
-import type { Tier3Case, Tier3CaseStatus } from '@/lib/contracts/tier3';
+import type { Tier3Case } from '@/lib/contracts/tier3';
 import type { EffectiveTier } from '@/lib/contracts/account';
 import type { Lang } from '@/lib/i18n';
 import { TIER3_REQUEST_MESSAGES } from '@/lib/i18n/messages/plan-pages';
-
-const TIER3_STATUS_LABELS: Record<Tier3CaseStatus, string> = {
-  Requested: "We've received your request — we'll reach out here to schedule a conversation.",
-  ConsultationScheduled: 'Your consultation is scheduled — check your messages for details.',
-  AgreementSigned: "Your agreement is signed — we're getting started.",
-  ActiveSearch: "We're actively working on your case.",
-  ApplicationSubmitted: 'Your application has been submitted.',
-  Secured: 'An opportunity has been secured — check your messages for next steps.',
-  Complete: 'Your case is complete.',
-  // No self-service "request again" action here on purpose — the founder's
-  // own call: a refund should route back through a real conversation (the
-  // existing Messages channel), not a button, same as the refund itself is
-  // never a self-service action anywhere in the app.
-  Refunded: "This case was refunded. Message us if you'd like to talk about restarting.",
-};
+import { TIER3_STATUS_MESSAGES } from '@/lib/i18n/messages/matches';
 
 // The "review and sign" sub-state — between the agreement being sent
 // (AgreementSentAt set) and signed (SignedAt set). Records the signature
@@ -277,12 +263,13 @@ export function Tier3RequestCard({
           {m.statusTitle}
         </p>
         <p className="mt-1 text-sm text-slate-600">
-          {lang === 'ar' && tier3Case.status === 'Requested' ? m.requested : TIER3_STATUS_LABELS[tier3Case.status]}
+          {TIER3_STATUS_MESSAGES[lang][tier3Case.status]}
         </p>
         {tier3Case.targetOpportunityTitle && (
           <p className="mt-1 text-xs text-slate-500">
-            {tier3Case.targetOpportunityTitle}
-            {tier3Case.targetOpportunityProvider ? ` — ${tier3Case.targetOpportunityProvider}` : ''}
+            <bdi>{tier3Case.targetOpportunityTitle}</bdi>
+            {tier3Case.targetOpportunityProvider ? ' — ' : ''}
+            {tier3Case.targetOpportunityProvider && <bdi>{tier3Case.targetOpportunityProvider}</bdi>}
           </p>
         )}
         {tier3Case.isPaymentOverdue && (

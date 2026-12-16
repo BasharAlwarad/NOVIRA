@@ -3,6 +3,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { MatchInsight } from '@/lib/contracts/match-activity';
+import { localizedHref } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { MATCH_STATUS_MESSAGES } from '@/lib/i18n/messages/matches';
+import { insightText } from '@/lib/i18n/messages/match-reasons';
 
 const DISMISSED_KEY = 'novira.matchInsights.dismissed';
 
@@ -22,9 +26,15 @@ function readDismissed(): string[] {
 // dismissed; that's remembered in this browser only, and a tip comes back
 // only if the count behind it changes (its id includes the count).
 export function MatchInsightsCard({ insights, className = '' }: { insights: MatchInsight[]; className?: string }) {
+  const lang = useLang();
+  const m = MATCH_STATUS_MESSAGES[lang];
+  const arrow = lang === 'ar' ? '←' : '→';
   const [dismissed, setDismissed] = useState<string[]>(readDismissed);
 
-  const visible = insights.filter((insight) => !dismissed.includes(insight.id));
+  // Arabic at display time (match-reasons.ts); ids stay the same.
+  const visible = insights
+    .filter((insight) => !dismissed.includes(insight.id))
+    .map((insight) => insightText(insight, lang));
   if (visible.length === 0) {
     return null;
   }
@@ -40,10 +50,10 @@ export function MatchInsightsCard({ insights, className = '' }: { insights: Matc
   };
 
   return (
-    <section className={`rounded-3xl border border-slate-200 bg-white p-5 ${className}`} aria-label="Suggestions for you">
+    <section className={`rounded-3xl border border-slate-200 bg-white p-5 ${className}`} aria-label={m.suggestions}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-900">Suggestions for you</h2>
-        <p className="text-xs text-slate-500">From what you&apos;ve marked</p>
+        <h2 className="text-sm font-semibold text-slate-900">{m.suggestions}</h2>
+        <p className="text-xs text-slate-500">{m.fromMarked}</p>
       </div>
       <ul className="mt-3 space-y-3">
         {visible.map((insight) => (
@@ -54,9 +64,9 @@ export function MatchInsightsCard({ insights, className = '' }: { insights: Matc
                 type="button"
                 onClick={() => dismiss(insight.id)}
                 className="shrink-0 text-xs text-slate-500 hover:text-slate-600"
-                aria-label={`Dismiss: ${insight.title}`}
+                aria-label={m.dismissLabel(insight.title)}
               >
-                Dismiss
+                {m.dismiss}
               </button>
             </div>
             <p className="mt-1 text-sm leading-6 text-slate-600">{insight.body}</p>
@@ -75,11 +85,11 @@ export function MatchInsightsCard({ insights, className = '' }: { insights: Matc
                     </a>
                   ) : link.href.startsWith('#') ? (
                     <a key={link.href} href={link.href} className="text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-                      {link.label} →
+                      {link.label} {arrow}
                     </a>
                   ) : (
-                    <Link key={link.href} href={link.href} className="text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-                      {link.label} →
+                    <Link key={link.href} href={localizedHref(link.href, lang)} className="text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+                      {link.label} {arrow}
                     </Link>
                   )
                 )}

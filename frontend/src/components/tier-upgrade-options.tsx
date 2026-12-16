@@ -5,15 +5,18 @@ import {
   TIER1_PRICE_EUR,
   getTier2PriceEur,
   getTier3MonthlyDisplayEur,
-  GOLD_ON_REQUEST_LABEL,
   GOLD_PAYMENTS_ENABLED,
   isTier1PurchaseEnabled,
   isTier2PurchaseEnabled,
 } from '@/lib/tier-pricing';
-import { TierCard, BRONZE_BULLETS_TAIL, SILVER_BULLETS, GOLD_BULLETS } from '@/components/tier-card';
+import { TierCard, bulletsFor } from '@/components/tier-card';
 import { CollapsibleSection } from '@/components/collapsible-section';
 import { fetchMyTier3Case } from '@/lib/api/tier3';
 import type { EffectiveTier } from '@/lib/contracts/account';
+import { localizedHref } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { MATCH_BANNER_MESSAGES } from '@/lib/i18n/messages/matches';
+import { PLANS_MESSAGES } from '@/lib/i18n/messages/plans';
 
 const TIER_RANK: Record<EffectiveTier, number> = { Free: 0, Tier1: 1, Tier2: 2, Tier3: 3 };
 
@@ -113,6 +116,9 @@ export function TierUpgradeOptions({
   // count) falls back to generic copy.
   totalMatchCount?: number;
 }) {
+  const lang = useLang();
+  const m = MATCH_BANNER_MESSAGES[lang];
+  const bullets = bulletsFor(lang);
   const signature = `lapsed:${lapsedTierExpiresAt ?? 'none'}`;
   const [open, setOpen] = useState(() =>
     placement === 'plan' ? true : readInitialOpen(signature, lapsedTierExpiresAt !== null),
@@ -148,20 +154,20 @@ export function TierUpgradeOptions({
   }
 
   const monthly = [
-    showTier1 && `Bronze €${TIER1_PRICE_EUR}`,
-    showTier2 && `Silver €${getTier2PriceEur(effectiveTier)}`,
-    showTier3 && GOLD_PAYMENTS_ENABLED && `Gold from €${getTier3MonthlyDisplayEur(effectiveTier)}`,
+    showTier1 && m.bronzeFrom(TIER1_PRICE_EUR),
+    showTier2 && m.silverFrom(getTier2PriceEur(effectiveTier)),
+    showTier3 && GOLD_PAYMENTS_ENABLED && m.goldFrom(getTier3MonthlyDisplayEur(effectiveTier)),
   ]
     .filter(Boolean)
     .join(' · ');
   // M1: Gold has no price while its payments are off, so it sits after "per month".
-  const summary = [monthly && `${monthly} per month`, showTier3 && !GOLD_PAYMENTS_ENABLED && 'Gold on request']
+  const summary = [monthly && m.perMonthSummary(monthly), showTier3 && !GOLD_PAYMENTS_ENABLED && m.goldOnRequestSummary]
     .filter(Boolean)
     .join(' · ');
 
   return (
     <CollapsibleSection
-      title="Upgrade options"
+      title={m.upgradeTitle}
       collapsedSummary={summary || undefined}
       open={open}
       onOpenChange={(next) => {
@@ -173,15 +179,16 @@ export function TierUpgradeOptions({
         {showTier1 && (
           <TierCard
             variant="bronze"
-            price={`€${TIER1_PRICE_EUR}/month`}
+            lang={lang}
+            price={PLANS_MESSAGES[lang].perMonth(TIER1_PRICE_EUR)}
             priceEgpEur={TIER1_PRICE_EUR}
             bullets={[
               totalMatchCount !== undefined && totalMatchCount > 0
-                ? `All ${totalMatchCount} matches for your profile`
-                : 'Every match for your profile',
-              ...BRONZE_BULLETS_TAIL,
+                ? m.allMatchesBullet(totalMatchCount)
+                : bullets.bronze[0],
+              ...bullets.bronzeTail,
             ]}
-            href="/plans/tier-1"
+            href={localizedHref('/plans/tier-1', lang)}
             fixedWidth
           />
         )}
@@ -189,10 +196,11 @@ export function TierUpgradeOptions({
         {showTier2 && (
           <TierCard
             variant="silver"
-            price={`€${getTier2PriceEur(effectiveTier)}/month`}
+            lang={lang}
+            price={PLANS_MESSAGES[lang].perMonth(getTier2PriceEur(effectiveTier))}
             priceEgpEur={getTier2PriceEur(effectiveTier)}
-            bullets={SILVER_BULLETS}
-            href="/plans/tier-2"
+            bullets={bullets.silver}
+            href={localizedHref('/plans/tier-2', lang)}
             fixedWidth
           />
         )}
@@ -200,14 +208,15 @@ export function TierUpgradeOptions({
         {showTier3 && (
           <TierCard
             variant="gold"
+            lang={lang}
             price={
               GOLD_PAYMENTS_ENABLED
-                ? `from €${getTier3MonthlyDisplayEur(effectiveTier)}/month`
-                : GOLD_ON_REQUEST_LABEL
+                ? m.goldFromPrice(getTier3MonthlyDisplayEur(effectiveTier))
+                : PLANS_MESSAGES[lang].goldOnRequest
             }
             priceEgpEur={GOLD_PAYMENTS_ENABLED ? getTier3MonthlyDisplayEur(effectiveTier) : undefined}
-            bullets={GOLD_BULLETS}
-            href="/plans/tier-3"
+            bullets={bullets.gold}
+            href={localizedHref('/plans/tier-3', lang)}
             fixedWidth
           />
         )}

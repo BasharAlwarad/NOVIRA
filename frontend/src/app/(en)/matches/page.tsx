@@ -40,7 +40,13 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 import { GermanyMatchesMapLoading } from '@/components/germany-matches-map-shell';
 import { occupationFieldLabel } from '@/lib/occupation-field-label';
-import { hasStartDatePassed, PASSED_START_NOTE } from '@/lib/start-date';
+import { hasStartDatePassed } from '@/lib/start-date';
+import { localizedHref, type Lang } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { formatFullDate, formatMonthYear, MATCHES_MESSAGES } from '@/lib/i18n/messages/matches';
+import { matchFactorText, rankingNoteText } from '@/lib/i18n/messages/match-reasons';
+import { ENGINE_TEXT_AR } from '@/lib/i18n/messages/result';
+import { occupationFieldName } from '@/lib/i18n/messages/assessment';
 
 type PageState =
   | { status: 'loading' }
@@ -100,6 +106,7 @@ function LockIcon({ className }: { className?: string }) {
 // avoids by always pairing the blur with a lock icon + short label. Also
 // itself a click target straight to checkout, same as those references.
 function BlurredMatchCard({ variant }: { variant: number }) {
+  const lang = useLang();
   const shape = SKELETON_VARIANTS[variant % SKELETON_VARIANTS.length];
   const enabled = isTier1PurchaseEnabled();
 
@@ -128,7 +135,7 @@ function BlurredMatchCard({ variant }: { variant: number }) {
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/80 text-white">
           <LockIcon className="h-4 w-4" />
         </span>
-        <span className="text-xs font-semibold text-slate-700">Unlock to see this match</span>
+        <span className="text-xs font-semibold text-slate-700">{MATCHES_MESSAGES[lang].unlockThis}</span>
       </div>
     </>
   );
@@ -141,7 +148,7 @@ function BlurredMatchCard({ variant }: { variant: number }) {
   }
 
   return (
-    <a href={getTier1PaymentLink()} className={className}>
+    <a href={getTier1PaymentLink()} className={className} aria-label={MATCHES_MESSAGES[lang].unlockThis}>
       {content}
     </a>
   );
@@ -156,6 +163,8 @@ function BlurredMatchCard({ variant }: { variant: number }) {
 const LOCKED_CARDS_SHOWN = 3;
 
 function LockedMatchesLine({ lockedInTab, totalMatchCount }: { lockedInTab: number; totalMatchCount: number }) {
+  const lang = useLang();
+  const m = MATCHES_MESSAGES[lang];
   if (lockedInTab === 0) {
     return null;
   }
@@ -164,15 +173,11 @@ function LockedMatchesLine({ lockedInTab, totalMatchCount }: { lockedInTab: numb
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm">
       <p className="flex items-center gap-2 text-slate-700">
         <LockIcon className="h-4 w-4 shrink-0 text-slate-500" />
-        {notDrawn > 0
-          ? `…and ${notDrawn} more locked here.`
-          : lockedInTab === 1
-            ? '1 more match here is locked.'
-            : `${lockedInTab} more matches here are locked.`}
+        {notDrawn > 0 ? m.lockedMore(notDrawn) : lockedInTab === 1 ? m.lockedOne : m.lockedMany(lockedInTab)}
       </p>
       {isTier1PurchaseEnabled() && (
-        <Link href="/plans/tier-1" className="font-semibold text-emerald-700 underline underline-offset-2">
-          Unlock all {totalMatchCount} — €{TIER1_PRICE_EUR}/month →
+        <Link href={localizedHref('/plans/tier-1', lang)} className="font-semibold text-emerald-700 underline underline-offset-2">
+          {m.unlockAll(totalMatchCount, TIER1_PRICE_EUR)}
         </Link>
       )}
     </div>
@@ -194,25 +199,20 @@ const FIT_STYLES: Record<string, string> = {
   'Limited fit': 'bg-slate-100 text-slate-600',
 };
 
-// yyyy-MM-dd strings from the backend's DateOnly fields — timeZone: 'UTC'
-// pins the parsed date to the date it actually names, not whatever the
-// viewer's local offset happens to shift midnight UTC to (a real off-by-one-
-// day risk otherwise, e.g. a US-evening viewer seeing the day before).
-function formatMonthYear(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('en-US', {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+// Dates: formatMonthYear/formatFullDate (lib/i18n/messages/matches.ts) —
+// yyyy-MM-dd strings from the backend's DateOnly fields, with timeZone:
+// 'UTC' pinning the parsed date to the date it actually names, not whatever
+// the viewer's local offset happens to shift midnight UTC to (a real
+// off-by-one-day risk otherwise, e.g. a US-evening viewer seeing the day
+// before).
+
+// The fit label ("Strong fit") and path name in the page's language.
+function fitText(label: string, lang: Lang): string {
+  return lang === 'ar' ? (ENGINE_TEXT_AR[label] ?? label) : label;
 }
 
-function formatFullDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('en-US', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+function pathText(path: MatchResult['path'], lang: Lang): string {
+  return MATCHES_MESSAGES[lang].path[path] ?? path;
 }
 
 // "New" highlight (point 12 of the 2026-10-04 UI/UX hardening pass) — based
@@ -248,40 +248,12 @@ type StatusFilter =
   | 'Hidden'
   | 'Everything';
 
-const STATUS_FILTER_GROUPS: { label: string | null; options: { value: StatusFilter; label: string }[] }[] = [
-  { label: null, options: [{ value: 'Open', label: 'All open' }] },
-  {
-    label: 'To look at',
-    options: [
-      { value: 'New', label: 'New' },
-      { value: 'Undecided', label: 'Not decided yet' },
-      { value: 'Saved', label: 'Saved' },
-    ],
-  },
-  {
-    label: 'In progress',
-    options: [
-      { value: 'Applied', label: 'Applied — waiting' },
-      { value: 'Interview', label: 'Interview or test' },
-    ],
-  },
-  {
-    label: 'Closed',
-    options: [
-      { value: 'Offer', label: 'Offer / admitted' },
-      { value: 'Rejected', label: 'Rejected' },
-      { value: 'NoResponse', label: 'No response' },
-      { value: 'Withdrawn', label: 'Withdrew or declined' },
-    ],
-  },
-  {
-    label: 'Other',
-    options: [
-      { value: 'CvRequested', label: 'CV requested' },
-      { value: 'Hidden', label: 'Hidden (not interested)' },
-      { value: 'Everything', label: 'Everything' },
-    ],
-  },
+const STATUS_FILTER_GROUPS: { group: 'toLookAt' | 'inProgress' | 'closed' | 'other' | null; options: StatusFilter[] }[] = [
+  { group: null, options: ['Open'] },
+  { group: 'toLookAt', options: ['New', 'Undecided', 'Saved'] },
+  { group: 'inProgress', options: ['Applied', 'Interview'] },
+  { group: 'closed', options: ['Offer', 'Rejected', 'NoResponse', 'Withdrawn'] },
+  { group: 'other', options: ['CvRequested', 'Hidden', 'Everything'] },
 ];
 
 function matchesFilter(
@@ -328,12 +300,13 @@ function canRequestCv(effectiveTier: EffectiveTier): boolean {
   return effectiveTier === 'Tier2' || effectiveTier === 'Tier3';
 }
 
-function cvRequestedEmptyMessage(): ReactNode {
+function cvRequestedEmptyMessage(lang: Lang): ReactNode {
+  const m = MATCHES_MESSAGES[lang];
   return (
     <>
-      Requesting a CV is a Silver (Tier 2) feature, so there&apos;s nothing to show here yet.{' '}
-      <Link href="/plans/tier-2" className="font-semibold text-emerald-700 underline underline-offset-2">
-        Upgrade to Silver →
+      {m.cvSilverOnly}{' '}
+      <Link href={localizedHref('/plans/tier-2', lang)} className="font-semibold text-emerald-700 underline underline-offset-2">
+        {m.upgradeToSilver}
       </Link>
     </>
   );
@@ -351,21 +324,19 @@ function cvRequestedEmptyMessage(): ReactNode {
 // just the bare page, so it doesn't drop someone at the top of a long page
 // they then have to scroll through themselves.
 function DocumentUploadNudge() {
+  const lang = useLang();
+  const m = MATCHES_MESSAGES[lang];
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5">
       <div>
-        <p className="text-sm font-semibold text-slate-900">Want more accurate matches?</p>
-        <p className="mt-1 text-xs text-slate-500">
-          Upload your passport, education certificates, or language proof — once a document&apos;s
-          approved, we use the verified details instead of your self-reported answers for
-          better-matched results.
-        </p>
+        <p className="text-sm font-semibold text-slate-900">{m.nudgeTitle}</p>
+        <p className="mt-1 text-xs text-slate-500">{m.nudgeBody}</p>
       </div>
       <Link
-        href="/account/documents"
+        href={localizedHref('/account/documents', lang)}
         className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-emerald-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
       >
-        Upload documents
+        {m.uploadDocuments}
       </Link>
     </div>
   );
@@ -482,29 +453,31 @@ function buildArchivedHistory(
 }
 
 function ArchivedHistoryCard({ item }: { item: ArchivedHistoryItem }) {
+  const lang = useLang();
+  const m = MATCHES_MESSAGES[lang];
   return (
     <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           {item.path && (
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-              {item.path}
+              {pathText(item.path, lang)}
             </p>
           )}
-          <h3 className="mt-1 text-base font-semibold text-slate-700">{item.title}</h3>
-          <p className="mt-1 text-sm text-slate-500">{item.provider}</p>
+          <h3 className="mt-1 text-base font-semibold text-slate-700"><bdi>{item.title}</bdi></h3>
+          <p className="mt-1 text-sm text-slate-500"><bdi>{item.provider}</bdi></p>
         </div>
         <span className="shrink-0 rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">
-          No longer available
+          {m.noLongerAvailable}
         </span>
       </div>
       {(item.activity || item.cvRequestStatus) && (
         <p className="mt-3 text-xs text-slate-500">
-          {item.activity && `Your status: ${matchStatusLabel(item.activity.status, item.path)}.`}
+          {item.activity && m.yourStatus(matchStatusLabel(item.activity.status, item.path, lang))}
           {item.activity?.appliedAt &&
             isAfterApplying(item.activity.status) &&
-            ` Applied on ${formatFullDate(item.activity.appliedAt)}.`}
-          {item.cvRequestStatus && ` CV request status: ${item.cvRequestStatus}.`}
+            m.appliedOn(formatFullDate(item.activity.appliedAt, lang))}
+          {item.cvRequestStatus && m.cvRequestStatus(lang === 'ar' ? m.cvStatus[item.cvRequestStatus] : item.cvRequestStatus)}
         </p>
       )}
     </div>
@@ -515,6 +488,7 @@ function ArchivedHistoryCard({ item }: { item: ArchivedHistoryItem }) {
 // result, so it's deliberately a separate, visually quieter section rather
 // than mixed into the ranked list above.
 function ArchivedHistorySection({ items }: { items: ArchivedHistoryItem[] }) {
+  const m = MATCHES_MESSAGES[useLang()];
   if (items.length === 0) {
     return null;
   }
@@ -523,12 +497,9 @@ function ArchivedHistorySection({ items }: { items: ArchivedHistoryItem[] }) {
     <div className="mt-8 space-y-4">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-          No longer available
+          {m.noLongerAvailable}
         </p>
-        <p className="mt-1 text-xs text-slate-500">
-          These are no longer live from their original source, but your own activity on them
-          (status / CV requested) is kept.
-        </p>
+        <p className="mt-1 text-xs text-slate-500">{m.archivedNote}</p>
       </div>
       {items.map((item) => (
         <ArchivedHistoryCard key={item.opportunityId} item={item} />
@@ -543,28 +514,29 @@ function ArchivedHistorySection({ items }: { items: ArchivedHistoryItem[] }) {
 // Ausbildung rows) — same discipline as /account's ProfileSection/
 // VerifiedSection. Built 2026-09-29 so the one free match actually gives
 // enough concrete detail to be worth unlocking the rest for.
-function buildMatchDetails(match: MatchResult): string[] {
+function buildMatchDetails(match: MatchResult, lang: Lang): string[] {
+  const m = MATCHES_MESSAGES[lang];
   const details: string[] = [];
 
   if (match.path === 'Ausbildung' && match.monthlyCompensationEur !== null) {
-    details.push(`€${match.monthlyCompensationEur}/month`);
+    details.push(m.perMonth(match.monthlyCompensationEur));
   }
 
   if (match.path === 'University') {
     if (match.tuitionFeeEur === 0) {
-      details.push('Tuition-free');
+      details.push(m.tuitionFree);
     } else if (match.tuitionFeeEur !== null) {
-      details.push(`Tuition: €${match.tuitionFeeEur}`);
+      details.push(m.tuition(match.tuitionFeeEur));
     }
   }
 
   // G9: a passed start date gets its own note under the chips instead.
   if (match.startDate && !hasStartDatePassed(match.startDate)) {
-    details.push(`Starts ${formatMonthYear(match.startDate)}`);
+    details.push(m.starts(formatMonthYear(match.startDate, lang)));
   }
 
   if (match.applicationDeadline) {
-    details.push(`Apply by ${formatFullDate(match.applicationDeadline)}`);
+    details.push(m.applyBy(formatFullDate(match.applicationDeadline, lang)));
   }
 
   return details;
@@ -582,6 +554,7 @@ function buildMatchDetails(match: MatchResult): string[] {
 // exists would be exactly the kind of dark pattern docs/product/Plan.md §5's
 // "radical transparency" positioning exists to rule out.
 function ApplicationHelpOffer({ match }: { match: MatchResult }) {
+  const m = MATCHES_MESSAGES[useLang()];
   const [expanded, setExpanded] = useState(false);
 
   if (!isApplicationHelpEnabled()) {
@@ -595,7 +568,7 @@ function ApplicationHelpOffer({ match }: { match: MatchResult }) {
         onClick={() => setExpanded(true)}
         className="mt-4 border-t border-slate-100 pt-4 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
       >
-        Get help applying to this →
+        {m.helpOpen}
       </button>
     );
   }
@@ -603,12 +576,12 @@ function ApplicationHelpOffer({ match }: { match: MatchResult }) {
   return (
     <div className="mt-4 rounded-2xl bg-emerald-50/60 p-4">
       <p className="text-sm font-semibold text-emerald-900">
-        What&apos;s included (€{APPLICATION_HELP_PRICE_EUR}, one-time)
+        {m.helpIncluded(APPLICATION_HELP_PRICE_EUR)}
       </p>
       <ul className="mt-2 space-y-1 text-sm text-emerald-800">
-        <li>• We check your documents against this program&apos;s specific requirements</li>
-        <li>• We review what you&apos;re about to submit, before you submit it</li>
-        <li>• Feedback on your CV or motivation letter, if you have one</li>
+        {m.helpBullets.map((bullet) => (
+          <li key={bullet}>• {bullet}</li>
+        ))}
       </ul>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <a
@@ -617,14 +590,14 @@ function ApplicationHelpOffer({ match }: { match: MatchResult }) {
           rel="noopener noreferrer"
           className="inline-flex h-10 items-center justify-center rounded-full bg-emerald-500 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-600"
         >
-          Continue — €{APPLICATION_HELP_PRICE_EUR}
+          {m.helpContinue(APPLICATION_HELP_PRICE_EUR)}
         </a>
         <button
           type="button"
           onClick={() => setExpanded(false)}
           className="text-sm text-slate-500 hover:text-slate-700"
         >
-          Not now
+          {m.notNow}
         </button>
       </div>
       {/* A single interpolated string, not mixed JSX text nodes split
@@ -635,17 +608,13 @@ function ApplicationHelpOffer({ match }: { match: MatchResult }) {
           word that follows (found live during verification: rendered as
           "GmbHon" instead of "GmbH on"). */}
       <p className="mt-2 text-xs text-slate-500">
-        {`You can also apply directly with ${match.provider} on your own — this is optional, hands-on help if you'd like a second pair of eyes.`}
+        {m.helpDirect(match.provider)}
       </p>
     </div>
   );
 }
 
-const CV_REQUEST_STATUS_LABELS: Record<CvRequestStatus, string> = {
-  Requested: "CV requested — we'll review your profile and be in touch",
-  InReview: 'CV in review',
-  Delivered: 'CV delivered — check your messages',
-};
+// CV request status labels: MATCHES_MESSAGES.cvStatus.
 
 // Tier2+'s per-match "request a CV" action (docs/engineering/architecture/README.md's "Tier 2
 // services" build order, step 3) — tied to this specific opportunity, not a
@@ -663,6 +632,8 @@ function CvRequestAction({
   existingRequest: CvRequest | undefined;
   onRequested: (request: CvRequest) => void;
 }) {
+  const lang = useLang();
+  const m = MATCHES_MESSAGES[lang];
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -672,9 +643,9 @@ function CvRequestAction({
     if (!isTier2PurchaseEnabled()) return null;
     return (
       <p className="mt-4 text-xs text-slate-500">
-        Want a CV and cover letter tailored to this one?{' '}
-        <Link href="/plans/tier-2" className="font-semibold text-emerald-700 underline underline-offset-2">
-          Part of Silver — €{getTier2PriceEur(effectiveTier)}/month →
+        {m.cvUpsell}{' '}
+        <Link href={localizedHref('/plans/tier-2', lang)} className="font-semibold text-emerald-700 underline underline-offset-2">
+          {m.cvUpsellLink(getTier2PriceEur(effectiveTier))}
         </Link>
       </p>
     );
@@ -683,7 +654,7 @@ function CvRequestAction({
   if (existingRequest) {
     return (
       <p className="mt-4 text-xs font-semibold text-emerald-700">
-        ✓ {CV_REQUEST_STATUS_LABELS[existingRequest.status]}
+        ✓ {m.cvStatus[existingRequest.status]}
       </p>
     );
   }
@@ -695,7 +666,7 @@ function CvRequestAction({
       const request = await requestCv(match.opportunityId);
       onRequested(request);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to request a CV.');
+      setError(err instanceof Error ? err.message : m.cvRequestFailed);
     } finally {
       setSubmitting(false);
     }
@@ -709,7 +680,7 @@ function CvRequestAction({
         disabled={submitting}
         className="rounded-full bg-emerald-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {submitting ? 'Requesting…' : 'Request a CV for this match'}
+        {submitting ? m.cvRequesting : m.cvRequest}
       </button>
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
@@ -731,33 +702,38 @@ function MatchCard({
   matchActivity: MatchActivity | undefined;
   onMatchActivityChanged: (opportunityId: string, activity: MatchActivity | null) => void;
 }) {
-  const details = buildMatchDetails(match);
+  const lang = useLang();
+  const m = MATCHES_MESSAGES[lang];
+  const details = buildMatchDetails(match, lang);
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-            {match.path}
+            {pathText(match.path, lang)}
           </p>
+          {/* <bdi>: listing text is German or English as published; on the
+            Arabic page it keeps its own word order (brackets, "(m/w/d)"). */}
           <h2 className="mt-1 text-base font-semibold text-slate-950">
-            {match.title}
+            <bdi>{match.title}</bdi>
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            {match.provider}
-            {match.location ? ` — ${match.location}` : ''}
+            <bdi>{match.provider}</bdi>
+            {match.location ? ' — ' : ''}
+            {match.location && <bdi>{match.location}</bdi>}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           {isNewMatch(match) && (
             <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">
-              New
+              {m.newBadge}
             </span>
           )}
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold ${FIT_STYLES[match.fitLabel] ?? 'bg-slate-100 text-slate-600'}`}
           >
-            {match.fitLabel}
+            {fitText(match.fitLabel, lang)}
           </span>
         </div>
       </div>
@@ -780,13 +756,15 @@ function MatchCard({
           className="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800"
           data-testid="match-start-passed"
         >
-          <span className="font-semibold">The start date ({formatMonthYear(match.startDate)}) has passed.</span>{' '}
-          {PASSED_START_NOTE}
+          <span className="font-semibold">{m.startPassed(formatMonthYear(match.startDate, lang))}</span>{' '}
+          {m.passedStartNote}
         </p>
       )}
 
       {match.description && (
-        <p className="mt-3 text-sm leading-6 text-slate-600">{match.description}</p>
+        <p className="mt-3 text-sm leading-6 text-slate-600">
+          <bdi>{match.description}</bdi>
+        </p>
       )}
 
       {match.factors.length > 0 && (
@@ -797,7 +775,7 @@ function MatchCard({
               className={`text-sm ${factor.positive ? 'text-emerald-700' : 'text-slate-500'}`}
             >
               {factor.positive ? '✓ ' : '– '}
-              {factor.label}
+              {matchFactorText(factor.label, lang)}
             </li>
           ))}
         </ul>
@@ -807,6 +785,7 @@ function MatchCard({
         <div className="mt-4">
           <LanguagePath
             context="listing"
+            lang={lang}
             gaps={match.languageGaps.map((gap) => ({
               language: gap.language,
               required: gap.required,
@@ -818,19 +797,20 @@ function MatchCard({
 
       {match.isDualStudy && (
         <p className="mt-3 text-xs text-slate-500">
-          Dual study: a bachelor&apos;s degree with paid training at the company. Like any bachelor&apos;s, it needs
-          a school certificate that gives access to university.
+          {m.dualStudy}
         </p>
       )}
 
       {match.relatedOccupationField && (
         <p className="mt-3 text-xs text-slate-500">
-          In a related field: {occupationFieldLabel(match.relatedOccupationField)} — not exactly yours.
+          {m.relatedField(
+            occupationFieldName(match.relatedOccupationField, occupationFieldLabel(match.relatedOccupationField), lang),
+          )}
         </p>
       )}
 
       {match.rankingNote && (
-        <p className="mt-3 text-xs text-slate-500">↓ {match.rankingNote}</p>
+        <p className="mt-3 text-xs text-slate-500">↓ {rankingNoteText(match.rankingNote, lang)}</p>
       )}
 
       {match.sourceUrl && (
@@ -843,7 +823,7 @@ function MatchCard({
           onAuxClick={(e) => e.button === 1 && recordOpenedSource(match.opportunityId)}
           className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
         >
-          View official page →
+          {m.viewOfficial}
         </a>
       )}
 
@@ -892,6 +872,7 @@ function OutOfViewNote({
   closedCount: number;
   onShow: (filter: StatusFilter) => void;
 }) {
+  const m = MATCHES_MESSAGES[useLang()];
   if (statusFilter !== 'Open' || (hiddenCount === 0 && closedCount === 0)) {
     return null;
   }
@@ -901,18 +882,18 @@ function OutOfViewNote({
     <p className="mt-4 text-center text-xs text-slate-500">
       {hiddenCount > 0 && (
         <>
-          {hiddenCount} hidden{' '}
+          {m.hiddenCount(hiddenCount)}{' '}
           <button type="button" onClick={() => onShow('Hidden')} className={linkClass}>
-            Show
+            {m.showHidden}
           </button>
         </>
       )}
       {hiddenCount > 0 && closedCount > 0 && ' · '}
       {closedCount > 0 && (
         <>
-          {closedCount} closed{' '}
+          {m.closedCount(closedCount)}{' '}
           <button type="button" onClick={() => onShow('Everything')} className={linkClass}>
-            Show all
+            {m.showAll}
           </button>
         </>
       )}
@@ -937,6 +918,7 @@ function MatchSection({
   matchActivityByOpportunity: Record<string, MatchActivity>;
   onMatchActivityChanged: (opportunityId: string, activity: MatchActivity | null) => void;
 }) {
+  const m = MATCHES_MESSAGES[useLang()];
   const [visibleCount, setVisibleCount] = useState(MATCHES_PER_BATCH);
   const visibleMatches = matches.slice(0, visibleCount);
   const remaining = matches.length - visibleMatches.length;
@@ -945,7 +927,7 @@ function MatchSection({
     <div className="space-y-4">
       {matches.length === 0 && (
         <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-          {emptyMessage ?? '0 matching opportunities found.'}
+          {emptyMessage ?? m.zeroFound}
         </p>
       )}
       {visibleMatches.map((match) => (
@@ -965,7 +947,7 @@ function MatchSection({
           onClick={() => setVisibleCount((count) => count + MATCHES_PER_BATCH)}
           className="w-full rounded-3xl border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
         >
-          Show {Math.min(remaining, MATCHES_PER_BATCH)} more ({remaining} left)
+          {m.showMore(Math.min(remaining, MATCHES_PER_BATCH), remaining)}
         </button>
       )}
     </div>
@@ -995,6 +977,7 @@ const MATCH_TABS: MatchTab[] = ['Ausbildung', 'University'];
 // path when it has matches (backend MatchingEndpoints.DefaultSection) — so
 // every tab link names its section explicitly.
 function SectionTabs({ counts, defaultTab }: { counts: Record<MatchTab, number>; defaultTab: MatchTab }) {
+  const lang = useLang();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const activeTab = (searchParams.get('section') as MatchTab | null) ?? defaultTab;
@@ -1013,7 +996,7 @@ function SectionTabs({ counts, defaultTab }: { counts: Record<MatchTab, number>;
               active ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            {tab} ({counts[tab]})
+            {pathText(tab, lang)} ({counts[tab]})
           </Link>
         );
       })}
@@ -1035,6 +1018,7 @@ function SectionTabs({ counts, defaultTab }: { counts: Record<MatchTab, number>;
 // there instead gives it the full content width to work with, not just
 // whatever's left of the button specifically.
 function MatchesInfoButton() {
+  const m = MATCHES_MESSAGES[useLang()];
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -1062,7 +1046,7 @@ function MatchesInfoButton() {
         ref={buttonRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label="How matches are determined"
+        aria-label={m.infoLabel}
         className="rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
       >
         <Info className="h-5 w-5" aria-hidden="true" />
@@ -1072,9 +1056,7 @@ function MatchesInfoButton() {
           ref={popoverRef}
           className="absolute inset-s-0 inset-e-0 top-full z-10 mt-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600 shadow-[0_24px_80px_rgba(15,23,42,0.12)] sm:inset-s-0 sm:inset-e-auto sm:w-80"
         >
-          Matched against your profile — self-reported answers, plus anything confirmed from your
-          approved documents. A licensed advisor or our own review can confirm exactly what
-          applies to your situation.
+          {m.info}
         </div>
       )}
     </>
@@ -1082,6 +1064,8 @@ function MatchesInfoButton() {
 }
 
 function MatchesPageContent() {
+  const lang = useLang();
+  const m = MATCHES_MESSAGES[lang];
   const [state, setState] = useState<PageState>({ status: 'loading' });
   const [statusFilter, setStatusFilterState] = useState<StatusFilter>('Open');
   // Matches acted on since the filter last changed — kept visible so a card
@@ -1233,61 +1217,50 @@ function MatchesPageContent() {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      <SiteNav />
+      <SiteNav lang={lang} />
       {/* At least a full screen tall (page speed, §1.6 item 7): the footer
         starts below the fold instead of being pushed off the screen as the
         matches and their cards load in stages (measured: a 0.6 layout shift). */}
       <section className="mx-auto min-h-screen w-full max-w-2xl px-4 py-16 sm:px-6">
         <div className="relative flex items-center gap-2">
           <h1 className="text-2xl font-semibold text-slate-950 sm:text-3xl">
-            Your matches{state.status === 'loaded' ? `: ${state.matches.length + state.blurredCount}` : ''}
+            {state.status === 'loaded' ? m.titleCount(state.matches.length + state.blurredCount) : m.title}
           </h1>
           <MatchesInfoButton />
         </div>
 
         <div className="mt-8 space-y-4">
           {state.status === 'loading' && (
-            <p className="text-sm text-slate-500">Loading your matches…</p>
+            <p className="text-sm text-slate-500">{m.loading}</p>
           )}
 
           {state.status === 'not-signed-in' && (
             <div className="rounded-4xl border border-slate-200 bg-white p-8 text-center shadow-[0_24px_80px_rgba(15,23,42,0.08)]">
-              <p className="text-sm text-slate-600">
-                You&apos;re not signed in, or your sign-in link has expired.
-              </p>
+              <p className="text-sm text-slate-600">{m.notSignedIn}</p>
               <Link
-                href="/signin"
+                href={localizedHref('/signin', lang)}
                 className="mt-4 inline-flex h-11 items-center justify-center rounded-full bg-emerald-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
               >
-                Sign in
+                {m.signIn}
               </Link>
             </div>
           )}
 
           {state.status === 'error' && (
             <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-              We couldn&apos;t load your matches right now. Please try again
-              shortly.
+              {m.loadError}
             </p>
           )}
 
           {state.status === 'loaded' && state.matches.length === 0 && !state.hasProfile && (
             <div className="rounded-3xl border border-amber-200 bg-amber-50/60 p-5">
-              <p className="text-sm font-semibold text-amber-900">
-                We don&apos;t have your profile yet
-              </p>
-              <p className="mt-1 text-sm leading-6 text-amber-800">
-                Matching runs against your assessment answers (occupation
-                field, education, language level, and more) — your account
-                doesn&apos;t have any yet, so there&apos;s nothing to match
-                against regardless of how many opportunities exist. Take the
-                free assessment to see real matches.
-              </p>
+              <p className="text-sm font-semibold text-amber-900">{m.noProfileTitle}</p>
+              <p className="mt-1 text-sm leading-6 text-amber-800">{m.noProfileBody}</p>
               <Link
-                href="/assessment"
+                href={localizedHref('/assessment', lang)}
                 className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-amber-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
               >
-                Take the assessment
+                {m.takeAssessment}
               </Link>
             </div>
           )}
@@ -1311,7 +1284,7 @@ function MatchesPageContent() {
               are no matches yet. Renders nothing unless the field is a
               regulated health profession. */}
           {state.status === 'loaded' && state.hasProfile && (
-            <RecognitionNote occupationField={state.occupationField} className="mb-6" />
+            <RecognitionNote occupationField={state.occupationField} className="mb-6" lang={lang} />
           )}
           {/* G11 career outlook: same rule, collapsed here; renders nothing
               for a field without curated data. */}
@@ -1320,22 +1293,23 @@ function MatchesPageContent() {
               occupationField={state.occupationField}
               listingCount={state.fieldListingCount}
               className="mb-6"
+              lang={lang}
             />
           )}
 
           {/* G12: link to the timeline and cost calculator. */}
           {state.status === 'loaded' && state.hasProfile && (
             <p className="mb-6 text-sm text-slate-700">
-              <Link href="/my-plan" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="my-plan-link">
-                My plan to Germany
+              <Link href={localizedHref('/my-plan', lang)} className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="my-plan-link">
+                {m.myPlan}
               </Link>
-              : your steps worked back from your start month, and what it costs. Invited to an interview? Read the{' '}
-              <Link href="/interview-guide" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-guide-link">
-                interview guide
+              {m.myPlanText}{' '}
+              <Link href={localizedHref('/interview-guide', lang)} className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-guide-link">
+                {m.interviewGuide}
               </Link>{' '}
-              or{' '}
-              <Link href="/interview-practice" className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-practice-link">
-                practise in German
+              {m.or}{' '}
+              <Link href={localizedHref('/interview-practice', lang)} className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-practice-link">
+                {m.practise}
               </Link>
               .
             </p>
@@ -1345,8 +1319,7 @@ function MatchesPageContent() {
             <>
               {state.matches.length === 0 && state.blurredCount === 0 ? (
                 <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-                  No matching opportunities yet — check back soon as more real opportunities are
-                  added.
+                  {m.noMatchesYet}
                 </p>
               ) : (
                 <>
@@ -1363,6 +1336,7 @@ function MatchesPageContent() {
                       effectiveTier={state.effectiveTier}
                       trialEndsAt={state.trialEndsAt}
                       newSinceTrialCount={state.newSinceTrialCount}
+                      lang={lang}
                     />
                     {/* Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app
                       expiry reminder) — the lapsed-tier branch only ever
@@ -1377,7 +1351,7 @@ function MatchesPageContent() {
                     />
                     {/* A user's own Tier 3 case status (fixed 2026-11-09) —
                       never hidden behind a collapsible. */}
-                    <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" />
+                    <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" lang={lang} />
                   </div>
 
                   {funnel && (
@@ -1414,7 +1388,7 @@ function MatchesPageContent() {
                     {state.matches.filter((match) => match.path === activeTab).length === 0 &&
                       (state.pathBreakdown.find((p) => p.path === activeTab)?.count ?? 0) === 0 && (
                         <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-                          0 matching opportunities found.
+                          {m.zeroFound}
                         </p>
                       )}
                     {Array.from({
@@ -1492,7 +1466,7 @@ function MatchesPageContent() {
                   see tier3-request.tsx's own comment for why the idle Gold
                   pitch moved into the collapsible below instead of sitting
                   here unconditionally). */}
-                <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" />
+                <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" lang={lang} />
                 {/* No upgrade block for paying users here (2026-12-06,
                   upsell study): it showed on every visit. They upgrade from
                   the Plan tab, the "Upgrade →" link on /account, or the
@@ -1516,7 +1490,7 @@ function MatchesPageContent() {
                   }}
                 />
                 <label className="flex items-center gap-2 text-xs font-medium text-slate-500">
-                  Show
+                  {m.show}
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
@@ -1524,19 +1498,19 @@ function MatchesPageContent() {
                   >
                     {STATUS_FILTER_GROUPS.map((group) => {
                       const options = group.options.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label} (
+                        <option key={option} value={option}>
+                          {m.filters[option]} (
                           {countForFilter(
                             activeTabMatches,
-                            option.value,
+                            option,
                             cvRequestsByOpportunity,
                             matchActivityByOpportunity
                           )}
                           )
                         </option>
                       ));
-                      return group.label ? (
-                        <optgroup key={group.label} label={group.label}>
+                      return group.group ? (
+                        <optgroup key={group.group} label={m.filterGroups[group.group]}>
                           {options}
                         </optgroup>
                       ) : (
@@ -1559,10 +1533,10 @@ function MatchesPageContent() {
                   )}
                   emptyMessage={
                     statusFilter === 'CvRequested' && !canRequestCv(state.effectiveTier)
-                      ? cvRequestedEmptyMessage()
+                      ? cvRequestedEmptyMessage(lang)
                       : statusFilter === 'Open'
-                        ? `No open ${activeTab === 'University' ? 'university' : 'Ausbildung'} matches right now — check back soon as more real opportunities are added.`
-                        : 'Nothing here yet.'
+                        ? m.noOpenMatches(activeTab)
+                        : m.nothingHere
                   }
                   effectiveTier={state.effectiveTier}
                   cvRequestsByOpportunity={cvRequestsByOpportunity}
@@ -1593,7 +1567,7 @@ function MatchesPageContent() {
           )}
         </div>
       </section>
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </main>
   );
 }

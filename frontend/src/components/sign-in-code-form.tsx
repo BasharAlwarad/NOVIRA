@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { RateLimitedError, verifySignInCode } from '@/lib/api/auth';
 import { useLang } from '@/lib/i18n/lang-context';
+import { localizedHref } from '@/lib/i18n';
 import { SIGNIN_MESSAGES } from '@/lib/i18n/messages/signin';
 
 // "Enter the code instead" on the check-your-inbox screens (added
@@ -26,7 +27,7 @@ export function SignInCodeForm({ email }: { email: string }) {
     setMessage(null);
     try {
       const response = await verifySignInCode(email, code);
-      router.replace(response.hasProfile ? '/matches' : '/account');
+      router.replace(response.hasProfile ? localizedHref('/matches', lang) : '/account');
     } catch (error) {
       setStatus('error');
       setMessage(

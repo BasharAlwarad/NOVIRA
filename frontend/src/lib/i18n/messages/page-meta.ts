@@ -9,6 +9,7 @@ export const PAGE_META = defineMessages(
       'Answer a few questions about your background and goals to see how your profile fits studying, training, or working in Germany.',
     resultTitle: 'Your result',
     signinTitle: 'Sign in',
+    matchesTitle: 'Your matches',
   },
   {
     assessmentTitle: 'التقييم المجاني',
@@ -16,5 +17,6 @@ export const PAGE_META = defineMessages(
       'أجب عن بعض الأسئلة عن خلفيتك وأهدافك لترى كيف يتوافق ملفك مع الدراسة أو التدريب المهني أو العمل في ألمانيا.',
     resultTitle: 'نتيجتك',
     signinTitle: 'تسجيل الدخول',
+    matchesTitle: 'الفرص المناسبة لك',
   },
 );

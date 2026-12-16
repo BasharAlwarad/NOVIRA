@@ -8,6 +8,9 @@ import {
   TIER1_PRICE_EUR,
 } from '@/lib/tier-pricing';
 import type { EffectiveTier } from '@/lib/contracts/account';
+import type { Lang } from '@/lib/i18n';
+import { formatLocalDate, MATCH_BANNER_MESSAGES } from '@/lib/i18n/messages/matches';
+import { PLANS_MESSAGES } from '@/lib/i18n/messages/plans';
 
 // The monthly-access restructure's in-app expiry reminder
 // (docs/product/Monetization-Strategy.md §4.2e — "a banner shown on page load when
@@ -42,8 +45,9 @@ import type { EffectiveTier } from '@/lib/contracts/account';
 // of the existing helpers for free with no special-casing needed here.
 const REMINDER_THRESHOLD_DAYS = 7;
 
-function tierDisplayName(tier: 'Tier1' | 'Tier2'): string {
-  return tier === 'Tier1' ? 'Bronze' : 'Silver';
+function tierDisplayName(tier: 'Tier1' | 'Tier2', lang: Lang): string {
+  const labels = PLANS_MESSAGES[lang].tierLabel;
+  return tier === 'Tier1' ? labels.bronze : labels.silver;
 }
 
 function renewalFor(tier: 'Tier1' | 'Tier2') {
@@ -56,10 +60,12 @@ function Banner({
   message,
   expired,
   renewal,
+  lang,
 }: {
   message: string;
   expired: boolean;
   renewal: { enabled: boolean; link: string; priceEur: number };
+  lang: Lang;
 }) {
   return (
     <div
@@ -69,14 +75,14 @@ function Banner({
     >
       <div>
         <p>{message}</p>
-        {renewal.enabled && <CardDeclinedNote className="mt-1" />}
+        {renewal.enabled && <CardDeclinedNote className="mt-1" lang={lang} />}
       </div>
       {renewal.enabled && (
         <a
           href={renewal.link}
           className="shrink-0 rounded-full bg-emerald-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
         >
-          Renew — €{renewal.priceEur}/month
+          {MATCH_BANNER_MESSAGES[lang].renew(renewal.priceEur)}
         </a>
       )}
     </div>
@@ -88,12 +94,15 @@ export function AccessStatus({
   tierExpiresAt,
   lapsedTier,
   lapsedTierExpiresAt,
+  lang = 'en',
 }: {
   effectiveTier: EffectiveTier;
   tierExpiresAt: string | null;
   lapsedTier?: 'Tier1' | 'Tier2' | null;
   lapsedTierExpiresAt?: string | null;
+  lang?: Lang;
 }) {
+  const m = MATCH_BANNER_MESSAGES[lang];
   const now = new Date();
 
   if ((effectiveTier === 'Tier1' || effectiveTier === 'Tier2') && tierExpiresAt) {
@@ -103,17 +112,14 @@ export function AccessStatus({
     // already have dropped effectiveTier to Free, see the lapsedTier
     // branch below — but kept as a defensive floor rather than assumed.
     if (daysLeft > REMINDER_THRESHOLD_DAYS) return null;
-    const tierName = tierDisplayName(effectiveTier);
-    const formattedDate = expiresAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const tierName = tierDisplayName(effectiveTier, lang);
+    const formattedDate = formatLocalDate(expiresAt, lang, true);
     return (
       <Banner
         expired={daysLeft <= 0}
         renewal={renewalFor(effectiveTier)}
-        message={
-          daysLeft <= 0
-            ? `Your ${tierName} access has expired — renew to keep your benefits.`
-            : `${tierName} access ends on ${formattedDate} (${daysLeft} day${daysLeft === 1 ? '' : 's'} left). Renewing now adds a month after that — you won't lose any days.`
-        }
+        lang={lang}
+        message={daysLeft <= 0 ? m.expired(tierName) : m.endsOn(tierName, formattedDate, daysLeft)}
       />
     );
   }
@@ -126,7 +132,8 @@ export function AccessStatus({
       <Banner
         expired
         renewal={renewalFor(lapsedTier)}
-        message={`Your ${tierDisplayName(lapsedTier)} access has expired — renew to keep your benefits.`}
+        lang={lang}
+        message={m.expired(tierDisplayName(lapsedTier, lang))}
       />
     );
   }
