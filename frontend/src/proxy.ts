@@ -24,17 +24,22 @@ function remember(response: NextResponse, lang: 'en' | 'ar'): NextResponse {
   return response;
 }
 
-// Next fetches linked pages in the background (prefetch). Those requests
-// are not a visit and must not change the remembered language: found by the
-// browser tests, a prefetch of an /ar link landing after a click on
-// "English" switched the cookie back to Arabic.
-function isPrefetch(request: NextRequest): boolean {
+// Only a page load counts as a visit. Next fetches linked pages in the
+// background (prefetch) and fetches page data on in-app navigation; those
+// must not change the remembered language (found by the browser tests: a
+// prefetch of an /ar link landing after a click on "English" switched the
+// cookie back to Arabic). Next strips its own prefetch headers before the
+// proxy runs (docs: proxy.md, "RSC requests and rewrites"), so the browser's
+// Sec-Fetch-Dest decides: "document" for a page load, "empty" for those
+// fetches. Moving between the English and Arabic pages is always a full page
+// load (separate root layouts). Without the header (an old browser, a
+// script) a request counts as a visit, unless it says it is a prefetch.
+function isPageVisit(request: NextRequest): boolean {
   const h = request.headers;
-  return (
-    h.has('next-router-prefetch') ||
-    h.get('purpose') === 'prefetch' ||
-    (h.get('sec-purpose') ?? '').includes('prefetch')
-  );
+  const purpose = `${h.get('purpose') ?? ''} ${h.get('sec-purpose') ?? ''}`;
+  if (purpose.includes('prefetch')) return false;
+  const dest = h.get('sec-fetch-dest');
+  return dest === null || dest === 'document';
 }
 
 export function proxy(request: NextRequest) {
@@ -49,7 +54,7 @@ export function proxy(request: NextRequest) {
 
   if (isArabicPath(pathname)) {
     const response = NextResponse.next();
-    return remembered === 'ar' || isPrefetch(request) ? response : remember(response, 'ar');
+    return remembered === 'ar' || !isPageVisit(request) ? response : remember(response, 'ar');
   }
 
   if (remembered === 'ar' && ARABIC_PATHS.includes(pathname)) {

@@ -36,6 +36,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 
 - [Stage A — groundwork and the Arabic home page (2026-12-15)](languages.md#stage-a--groundwork-and-the-arabic-home-page-2026-12-15)
 - [Stage B — assessment, result, sign-in and plan pages (2026-12-15)](languages.md#stage-b--assessment-result-sign-in-and-plan-pages-2026-12-15)
+- [Stage C — guides, /guides, the nursing page, hreflang and sitemap (2026-12-16)](languages.md#stage-c--guides-guides-the-nursing-page-hreflang-and-sitemap-2026-12-16)
 
 ## [Email capture, sign-up and sign-in](auth-and-signup.md)
 

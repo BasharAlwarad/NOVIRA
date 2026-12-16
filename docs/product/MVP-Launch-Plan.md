@@ -136,7 +136,7 @@ Gaps:
 | 5 | **Structured data**: Organization, FAQPage (plans FAQ, guides), BreadcrumbList. **Done 2026-12-15** without FAQPage (Google stopped showing FAQ results 2026-05-07): Organization on the home page, breadcrumbs on guides and field pages (`lib/structured-data.ts`). **Open:** logo image; guides index page as middle breadcrumb step (item 6) | 0.3 | No JobPosting markup: the listings belong to the Bundesagentur |
 | 6 | **Sitemap includes every guide and field page; canonical URLs; internal links** from the homepage, result page and footer. Canonical URLs **done 2026-12-12** (`alternates.canonical` per public page, never in the root layout, which every route would inherit). **Done 2026-12-15:** `/guides` page listing every guide and field page (middle breadcrumb step), "Guides" in the desktop menu, "Guides for your path" on the result page, "More guides" on every guide, footer and home links | 0.3 | |
 | 7 | **Page speed**: Core Web Vitals check (Lighthouse) on phone, fix the worst issues (images, map script loaded only when needed). **Done 2026-12-15** (`docs/engineering/Testing.md` §9): Sentry and SignalR loaded only when used, DaisyUI trimmed (CSS 163 → 95 KB), layout shift on `/matches` and `/account` fixed (0.6 → 0.004); public pages LCP 2.5–2.9 s. **Open:** result/matches/account are drawn in the browser (3.3–4.9 s) | 0.5 | |
-| 8 | **hreflang** English/Arabic once §1.7 exists | 0.2 | |
+| 8 | **hreflang** English/Arabic once §1.7 exists | 0.2 | **Built 2026-12-16** with §1.7 stage C (`pageAlternates`, sitemap alternates); switched on with `ARABIC_INDEXABLE` after F's check of the Arabic |
 
 ## 1.7 Arabic (G5)
 
@@ -151,7 +151,7 @@ Arabic for the pages a new visitor sees:
 |---|---|---|---|
 | A | Groundwork: Arabic under `/ar/...` (English addresses unchanged), language switch remembered in a cookie (no browser-language redirect), right-to-left layout, text in one typed dictionary per area with a test that fails on a missing translation; the Arabic home page | 1.5 | **Built 2026-12-15** (`docs/engineering/architecture/languages.md`) |
 | B | Assessment, result, sign-in, the three plan pages; a full Arabic assessment run in the end-to-end suite | 3 (was 2: ≈5,500 words of text, plus the rules-engine sentences and the three fact cards) | **Built 2026-12-15** (`docs/engineering/architecture/languages.md`) |
-| C | Guides, `/guides`, nursing page; hreflang (§1.6 item 8), sitemap, Arabic breadcrumbs; `/ar` pages indexable | 2 | |
+| C | Guides, `/guides`, nursing page; hreflang (§1.6 item 8), sitemap, Arabic breadcrumbs; `/ar` pages indexable | 2 | **Built 2026-12-16** (`docs/engineering/architecture/languages.md`). Indexing waits behind one switch (`ARABIC_INDEXABLE`) for F's check of the Arabic |
 | D | Signed-in pages, interface text only; storing the user's language on the account is a DB change (ask first) | 1.5 | |
 
 - **Wording:** Modern Standard Arabic plus the Egyptian search terms (`docs/research/SEO-Keyword-Study.md` §3). I draft; F checks the Arabic before stage C makes it indexable.
@@ -161,8 +161,8 @@ Arabic for the pages a new visitor sees:
   - all unit and browser tests;
   - `lang`/`dir`, no overflow at 375/1280 px, axe, screenshots viewed;
   - legal check on the Arabic wording.
-- **Open from stages A and B:**
-  - F checks the Arabic wording (home, assessment, result, sign-in, plan pages);
+- **Open from stages A–C:**
+  - F checks the Arabic wording (home, assessment, result, sign-in, plan pages, the five guides, `/guides`, the nursing page); then `ARABIC_INDEXABLE = true` makes `/ar` indexable with hreflang and sitemap entries;
   - the `novira_lang` cookie goes into the privacy notice (L2);
   - `/auth/verify`, `/matches` and the Gold case states stay English until stage D.
 

@@ -4,8 +4,12 @@ import { ExternalLink } from 'lucide-react';
 import { JsonLd } from '@/components/json-ld';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
+import { EnglishNote } from '@/components/english-note';
 import { GUIDES, GUIDES_INDEX } from '@/lib/guides';
 import { breadcrumbJsonLd } from '@/lib/structured-data';
+import { localizedHref, type Lang } from '@/lib/i18n';
+import { ARABIC_LINK_TEXT } from '@/lib/i18n/messages/chrome';
+import { GUIDE_SHELL_MESSAGES } from '@/lib/i18n/messages/guides';
 
 // Shared layout for the public guide pages (MVP plan §1.6 item 3): one H1,
 // an "on this page" list, a "checked" date, sections with their sources
@@ -18,17 +22,29 @@ export interface GuideSource {
 
 export function GuideSourceLink({ source }: { source: GuideSource }) {
   return (
-    <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
+    // dir="auto" isolates the name: an English title inside Arabic text keeps
+    // its own word order and its brackets stay where they belong. On Arabic
+    // pages it is one box, so a long title wraps within itself instead of
+    // starting at the end of one line and going on at the next.
+    <a
+      href={source.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      dir="auto"
+      className="text-emerald-700 underline underline-offset-2 rtl:inline-block rtl:max-w-full"
+    >
       {source.name}
       <ExternalLink className="ms-0.5 inline h-3 w-3 align-baseline" aria-hidden />
     </a>
   );
 }
 
-export function GuideSources({ list }: { list: GuideSource[] }) {
+// Source names stay as published (official German and English titles).
+export function GuideSources({ list, lang = 'en' }: { list: GuideSource[]; lang?: Lang }) {
+  const m = GUIDE_SHELL_MESSAGES[lang];
   return (
     <p className="mt-3 text-xs text-slate-500">
-      Source{list.length > 1 ? 's' : ''}:{' '}
+      {list.length > 1 ? m.sources : m.source}:{' '}
       {list.map((s, i) => (
         <span key={s.url}>
           {i > 0 && ' · '}
@@ -59,25 +75,31 @@ export function GuideSection({
 }
 
 // §1.6 item 6: every guide links the others and the guides page.
-function MoreGuides({ current }: { current: string }) {
+function MoreGuides({ current, lang }: { current: string; lang: Lang }) {
+  const m = GUIDE_SHELL_MESSAGES[lang];
   return (
     <nav aria-labelledby="h-more-guides" className="rounded-2xl border border-slate-200 bg-white p-6" data-testid="more-guides">
       <h2 id="h-more-guides" className="text-lg font-bold text-slate-900">
-        More guides
+        {m.moreGuides}
       </h2>
       <ul className="mt-3 list-disc space-y-2 ps-5 text-sm leading-6">
         {GUIDES.filter((g) => g.path !== current).map((g) => (
           <li key={g.path}>
-            <Link href={g.path} className="font-semibold text-emerald-700 underline underline-offset-2">
-              {g.title}
+            <Link href={localizedHref(g.path, lang)} className="font-semibold text-emerald-700 underline underline-offset-2">
+              {lang === 'ar' ? (ARABIC_LINK_TEXT[g.path]?.title ?? g.title) : g.title}
             </Link>
+            <EnglishNote path={g.path} lang={lang} />
           </li>
         ))}
       </ul>
       <p className="mt-3 text-sm">
-        <Link href={GUIDES_INDEX.path} className="font-semibold text-emerald-700 underline underline-offset-2">
-          All guides and field pages
+        <Link
+          href={localizedHref(GUIDES_INDEX.path, lang)}
+          className="font-semibold text-emerald-700 underline underline-offset-2"
+        >
+          {m.allGuidesAndFields}
         </Link>
+        <EnglishNote path={GUIDES_INDEX.path} lang={lang} />
       </p>
     </nav>
   );
@@ -91,9 +113,12 @@ export function GuideShell({
   checked,
   toc,
   children,
+  lang = 'en',
 }: {
-  // The page's own path, for the breadcrumb markup (same as its canonical URL).
+  // The page's English path, for the breadcrumb markup and the links
+  // (the Arabic page's address is /ar + path).
   path: string;
+  lang?: Lang;
   eyebrow: string;
   title: string;
   intro: ReactNode;
@@ -101,17 +126,18 @@ export function GuideShell({
   toc: { id: string; label: string }[];
   children: ReactNode;
 }) {
+  const m = GUIDE_SHELL_MESSAGES[lang];
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      <JsonLd data={breadcrumbJsonLd(path, title)} />
-      <SiteNav />
+      <JsonLd data={breadcrumbJsonLd(path, title, lang)} />
+      <SiteNav lang={lang} />
       <article className="mx-auto w-full max-w-3xl space-y-8 px-4 py-12 sm:px-6">
         <header>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">{eyebrow}</p>
           <h1 className="mt-2 text-3xl font-bold text-slate-900">{title}</h1>
           <div className="mt-3 space-y-2 text-sm leading-6 text-slate-600">{intro}</div>
-          <p className="mt-2 text-xs text-slate-500">Facts checked: {checked}. General information, not legal or immigration advice.</p>
-          <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-2 text-sm">
+          <p className="mt-2 text-xs text-slate-500">{m.checked(checked)}</p>
+          <nav aria-label={m.onThisPage} className="mt-4 flex flex-wrap gap-2 text-sm">
             {toc.map(({ id, label }) => (
               <a
                 key={id}
@@ -124,9 +150,9 @@ export function GuideShell({
           </nav>
         </header>
         {children}
-        {path.startsWith('/guides/') && <MoreGuides current={path} />}
+        {path.startsWith('/guides/') && <MoreGuides current={path} lang={lang} />}
       </article>
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </main>
   );
 }

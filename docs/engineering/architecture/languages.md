@@ -120,3 +120,78 @@ The language switch now appears on all of these, and the home page's "Start" and
 - The founder checks the Arabic wording (all of stage A and B) before stage C makes it indexable.
 - `/auth/verify`, `/matches` and every other signed-in page stay English until stage D. So do the Gold case states (signing, payment, status) and the backend's English error texts, which Arabic pages replace with their own.
 - The test listings' titles are German/English by design (listings are never translated).
+
+## Stage C — guides, /guides, the nursing page, hreflang and sitemap (2026-12-16)
+
+**What a visitor sees.** In Arabic:
+- the five guides `/ar/guides/ausbildung-from-egypt`, `german-level`, `study-from-egypt`, `recognition`, `fake-job-offers`;
+- the `/ar/guides` index;
+- `/ar/fields/nursing`.
+
+Every link between Arabic pages now stays Arabic. On the result page the guide links no longer carry "(بالإنجليزية)". Pages still only in English (`/my-plan`, `/free-help`, `/offer-check`, `/interview-guide`, `/funding`, `/about`) keep the marker. The English guides, `/guides` and the nursing page gained the language switch.
+
+**Still hidden from Google, behind one switch.** `ARABIC_INDEXABLE` in `lib/i18n/index.ts` is `false` until the founder has checked the Arabic. While it is off:
+- every Arabic page is `noindex, follow`;
+- no page carries hreflang links;
+- the sitemap lists the English pages only, exactly as before.
+
+Turning it on is a one-line change that does all three:
+- `pageAlternates(path, lang)` gives every page with both versions `languages: { en, ar, x-default: en }`;
+- `arabicRobots()` drops the `noindex`;
+- `sitemapEntries()` (`lib/sitemap.ts`) adds the `/ar` pages, with both versions naming each other.
+
+The result pages stay `noindex` in both languages, since they show one person's answers.
+
+**How the text is organised.**
+- **Articles:** the five guides are separate Arabic components (`components/guides-ar/*`), not one template with keys. They import every figure and source from the same modules as the English pages and use the same section ids. Running prose translates better as whole paragraphs than as sentence keys.
+- **Shared pages:** `/guides` (`components/guides-index.tsx`) and the field pages (`components/field-page-view.tsx`) are shared by both addresses, like the plan pages.
+- **Data maps:** sentences that come from data files get Arabic maps keyed like the data:
+  - `FACTS_AR` (`messages/facts.ts`) for the fee rules, warning signs, embassy warnings, the Egyptian licence check and the nurse facts of `field-pages.ts`;
+  - `LEVEL_RULES_AR` and `ENGLISH_SCORES_AR` for the German-level guide;
+  - `FIELD_PAGES_AR` for each field page's intro, route titles and count line (`messages/guides.ts`).
+- **Frame text:** `GUIDE_SHELL_MESSAGES`, `GUIDES_INDEX_MESSAGES` and `FIELD_PAGE_MESSAGES`. Page titles and descriptions reuse `ARABIC_LINK_TEXT`.
+- **Not translated:** source names stay as the sources publish them, and German job titles stay German.
+- **Breadcrumbs:** `breadcrumbJsonLd(path, title, 'ar')` names the steps in Arabic and points at the `/ar` addresses.
+
+**English source names inside Arabic text.** A source link carries `dir="auto"`, so an English title keeps its own word order and its brackets stay in place. On Arabic pages the link, and the bracketed source after a fact, is one box (`rtl:inline-block`), so a long title never starts at the end of one line and goes on at the next. English pages are unchanged: text identical, at most anti-aliasing pixels.
+
+**Fixed on the way: the language cookie and prefetches, properly this time.** Stage B's fix checked Next's `next-router-prefetch` header. Next strips its own Flight headers before the proxy runs (`node_modules/next/dist/docs/app/api-reference/file-conventions/proxy.md`, "RSC requests and rewrites"), so the check never matched Next's own prefetches. It only seemed to work while few `/ar` links existed. With the guides, the browser suite caught a prefetch of `/ar/signin` setting the cookie back to Arabic after a click on "English" (seen in the trace: the request carried the header, the response still set the cookie).
+
+The proxy now remembers Arabic only on a page load: `Sec-Fetch-Dest: document`, a browser header that Next leaves alone. Prefetches and in-app data fetches send `empty`. Moving between the English and Arabic pages is always a full page load (separate root layouts), so nothing real is lost. A browser speculative prefetch (`Sec-Purpose: prefetch`) is ignored too. The switch tests ran 8× on phone and desktop: 48/48.
+
+**Tests.**
+- **New `lib/i18n/guides-ar.test.ts`:**
+  - every fact the Arabic pages show has Arabic, no stale entries, and every figure of a fact appears in its Arabic;
+  - every level rule, English score, field-page route and check date has Arabic;
+  - banned words across the data maps and the five article files;
+  - every guide, `/guides` and every field page is in `ARABIC_PATHS`, and every Arabic path has a route file;
+  - `pageAlternates`/`arabicRobots` with the switch off and on, and the switch itself is off;
+  - the sitemap off (as before) and on (alternates both ways, no result page);
+  - Arabic breadcrumbs.
+- **`messages.test.ts`** registers the three new message blocks.
+- **`src/proxy.test.ts`:** page load vs. background fetch, as above.
+- **`e2e/arabic.spec.ts`:**
+  - each Arabic guide, `/ar/guides` and the nursing page is compared with its English page: the same section ids, the same set of figures, and no link to the English version of a page that has an Arabic one;
+  - right to left, no overflow, axe, `noindex`, canonical to the `/ar` address and no hreflang;
+  - remembered Arabic redirects the English guides and field page;
+  - the result page's guide links are now Arabic.
+
+**Verified 2026-12-16:**
+- **English unchanged**, compared against a build of the stage B commit (`f7a85a8`), 15 pages × 375/1280 px, text, `<head>` metadata, JSON-LD, links and pixels:
+  - home, assessment, sign-in, tier-3 plan page, `/funding` and `/about`: identical;
+  - the five guides, `/guides` and the nursing page: identical text and metadata apart from the new "العربية" switch; 144–9,947 pixels, which is the switch plus anti-aliasing (viewed side by side);
+  - the tier-1 and tier-2 plan pages differ only because the baseline worktree had no `.env.local` (no Stripe payment links, so "Payment isn't set up yet"); their metadata is identical and their code changed only in the metadata line;
+  - `sitemap.xml` identical.
+- **Arabic at 375 and 1280 px**, all seven pages: `dir="rtl"`, no overflow, screenshots viewed.
+- **Tests:** Vitest 219/219 (30 files); Playwright 74/74 (phone and desktop); `tsc` and ESLint clean.
+- **Legal checklist on the Arabic wording:**
+  - the same facts and sources as the checked English pages; general rules only;
+  - the authority decides recognition, and the free official advisers are named;
+  - no outcome promised; the scam sign about "guaranteed" visas is worded without the banned roots;
+  - no new data collected.
+- Test data: 10 personas, 30 listings, none from these runs; servers, scripts and the baseline worktree removed.
+
+**Open / tracked:**
+- **The founder checks the Arabic** (stages A, B and C). Then `ARABIC_INDEXABLE = true`: one line, plus updating the test that pins it off and the e2e `noindex` checks.
+- More field pages (after the Trends check) need a `FIELD_PAGES_AR` entry and their path in `ARABIC_PATHS`; the tests fail until both exist.
+- Stage D: signed-in pages.

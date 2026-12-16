@@ -23,6 +23,7 @@ import {
   TIER3_REQUEST_MESSAGES,
 } from '@/lib/i18n/messages/plan-pages';
 import { PAGE_META } from '@/lib/i18n/messages/page-meta';
+import { FIELD_PAGE_MESSAGES, GUIDES_INDEX_MESSAGES, GUIDE_SHELL_MESSAGES } from '@/lib/i18n/messages/guides';
 import { FIELD_PAGE_LINKS } from '@/lib/field-pages';
 import { GUIDES } from '@/lib/guides';
 import { EGP_NOTE, EGP_PER_EUR, EGP_RATE_DATE, formatEgp, egpRounded } from '@/lib/tier-pricing';
@@ -48,6 +49,9 @@ const ALL_MESSAGES: Record<string, Messages<unknown>> = {
   tier3: TIER3_PAGE,
   tier3Request: TIER3_REQUEST_MESSAGES,
   pageMeta: PAGE_META,
+  guideShell: GUIDE_SHELL_MESSAGES,
+  guidesIndex: GUIDES_INDEX_MESSAGES,
+  fieldPage: FIELD_PAGE_MESSAGES,
 };
 
 // Walks the English and Arabic blocks side by side and lists every place
@@ -102,7 +106,7 @@ describe('translations', () => {
     // Catches an English line pasted into the Arabic block by mistake.
     // Brand and product names alone ("English" on the switch) are allowed.
     const notArabic = allStrings(ALL_MESSAGES[name].ar).filter(
-      (s) => !/[؀-ۿ]/.test(s) && !['English', 'This page in English', 'you@example.com'].includes(s),
+      (s) => !/[؀-ۿ]/.test(s) && !['English', 'This page in English', 'you@example.com', 'NOVIRA'].includes(s),
     );
     expect(notArabic).toEqual([]);
   });

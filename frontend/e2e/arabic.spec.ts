@@ -6,6 +6,8 @@ import { RESULT_MESSAGES } from '../src/lib/i18n/messages/result';
 import { SIGNIN_MESSAGES, SIGNUP_PROMPT_MESSAGES } from '../src/lib/i18n/messages/signin';
 import { ARABIC_LINK_TEXT } from '../src/lib/i18n/messages/chrome';
 import { TIER1_PAGE, TIER2_PAGE, TIER3_PAGE } from '../src/lib/i18n/messages/plan-pages';
+import { GUIDES_INDEX_MESSAGES } from '../src/lib/i18n/messages/guides';
+import { ARABIC_PATHS } from '../src/lib/i18n';
 
 // Arabic pages (MVP plan §1.7): right-to-left layout, the language switch
 // and the remembered choice. Grows with each stage (stage A: the home page).
@@ -16,7 +18,7 @@ test('the Arabic home page is right-to-left, fits the screen and passes axe', as
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByRole('heading', { level: 1, name: /اعرف طريقك إلى ألمانيا/ })).toBeVisible();
-  // Not indexed until the Arabic guides and hreflang links exist (stage C).
+  // Not indexed until the founder has checked the Arabic (ARABIC_INDEXABLE).
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
@@ -112,11 +114,11 @@ test('a full assessment in Arabic, the Arabic result, and sign-in by code', asyn
   // These answers give the "not clear yet" verdict, as in English.
   await expect(page.getByRole('heading', { level: 1, name: r.verdict.unclearHeading })).toBeVisible();
   await expect(page.getByText(SIGNUP_PROMPT_MESSAGES.ar.title)).toBeVisible();
-  // Guides keep their order and get their Arabic titles, marked "(English)" until stage C.
+  // Guides keep their order and lead to the Arabic guides (stage C).
   await expect(page.getByTestId('result-guides').getByRole('listitem')).toHaveText([
-    `${ARABIC_LINK_TEXT['/guides/ausbildung-from-egypt'].title}(بالإنجليزية)`,
-    `${ARABIC_LINK_TEXT['/guides/german-level'].title}(بالإنجليزية)`,
-    `${ARABIC_LINK_TEXT['/guides/fake-job-offers'].title}(بالإنجليزية)`,
+    ARABIC_LINK_TEXT['/guides/ausbildung-from-egypt'].title,
+    ARABIC_LINK_TEXT['/guides/german-level'].title,
+    ARABIC_LINK_TEXT['/guides/fake-job-offers'].title,
   ]);
   await expectRtlAndFits(page);
   await expectAccessible(page);
@@ -173,4 +175,62 @@ test('with Arabic remembered, the English assessment and plan pages lead to the 
   // Pages without an Arabic version stay English.
   await page.goto('/funding');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
+// Stage C: the Arabic guides, /ar/guides and the Arabic field pages. Each is
+// compared with its English page: the same sections, the same figures, and
+// no link to the English version of a page that has an Arabic one.
+const GUIDE_PAGES = [
+  '/guides/ausbildung-from-egypt',
+  '/guides/german-level',
+  '/guides/study-from-egypt',
+  '/guides/recognition',
+  '/guides/fake-job-offers',
+  '/fields/nursing',
+  '/guides',
+];
+
+async function articleFacts(page: import('@playwright/test').Page) {
+  return page.locator('article').evaluate((article) => {
+    const text = (article as HTMLElement).innerText;
+    const figures = [...new Set((text.match(/\d[\d,.]*\d|\d/g) ?? []).map((n) => n.replace(/[.,]$/, '')))].sort();
+    const ids = [...article.querySelectorAll('[id]')].map((e) => e.id).filter((id) => !id.startsWith('h-'));
+    const links = [...article.querySelectorAll('a[href^="/"]')].map((a) => a.getAttribute('href')!);
+    return { figures, ids, links };
+  });
+}
+
+test('the Arabic guides and field page match the English ones: sections, figures, links', async ({ page }) => {
+  for (const path of GUIDE_PAGES) {
+    await page.goto(path);
+    const english = await articleFacts(page);
+    const response = await page.goto(`/ar${path}`);
+    expect(response?.status(), path).toBe(200);
+    const arabic = await articleFacts(page);
+    expect(arabic.ids, path).toEqual(english.ids);
+    expect(arabic.figures, path).toEqual(english.figures);
+    const toEnglish = arabic.links.filter((href) => ARABIC_PATHS.includes(href.split('#')[0]) && href !== '/');
+    expect(toEnglish, path).toEqual([]);
+  }
+});
+
+test('the Arabic guides are right-to-left, fit the screen, pass axe and stay out of Google for now', async ({ page }) => {
+  for (const path of GUIDE_PAGES) {
+    await page.goto(`/ar${path}`);
+    const title = ARABIC_LINK_TEXT[path]?.title ?? GUIDES_INDEX_MESSAGES.ar.title;
+    await expect(page.getByRole('heading', { level: 1, name: title }), path).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/ar${path}$`));
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+    await expectRtlAndFits(page);
+    await expectAccessible(page);
+  }
+});
+
+test('with Arabic remembered, the English guides and field page lead to the Arabic ones', async ({ page, context }) => {
+  await context.addCookies([{ name: 'novira_lang', value: 'ar', url: test.info().project.use.baseURL! }]);
+  await page.goto('/guides/recognition');
+  await expect(page).toHaveURL(/\/ar\/guides\/recognition$/);
+  await page.goto('/fields/nursing');
+  await expect(page).toHaveURL(/\/ar\/fields\/nursing$/);
 });

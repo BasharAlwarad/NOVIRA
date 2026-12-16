@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageAlternates } from '@/lib/i18n';
 import Link from 'next/link';
 import { GuideSection, GuideShell, GuideSourceLink } from '@/components/guide-page';
 import {
@@ -11,7 +12,7 @@ import {
 } from '@/lib/free-help';
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/guides/fake-job-offers' },
+  alternates: pageAlternates('/guides/fake-job-offers', 'en'),
   title: 'How to spot a fake Germany job or Ausbildung offer',
   description:
     'Warning signs of a fake job, Ausbildung or visa offer for Germany, the fees German law says you never owe, what the German Embassy in Cairo warns about, and how to check a recruitment company in Egypt. Official sources only.',

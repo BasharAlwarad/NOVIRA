@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
+import { arabicRobots, pageAlternates } from '@/lib/i18n';
 import { PAGE_META } from '@/lib/i18n/messages/page-meta';
 
-// Not indexed until stage C of §1.7 (hreflang, sitemap); the founder checks
-// the Arabic wording first (docs/engineering/architecture/languages.md).
+// Indexed, with hreflang links, once ARABIC_INDEXABLE is on (lib/i18n),
+// after the founder has checked the Arabic wording.
 export const metadata: Metadata = {
-  alternates: { canonical: '/ar/signin' },
+  alternates: pageAlternates('/signin', 'ar'),
   title: PAGE_META.ar.signinTitle,
-  robots: { index: false, follow: true },
+  robots: arabicRobots(),
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

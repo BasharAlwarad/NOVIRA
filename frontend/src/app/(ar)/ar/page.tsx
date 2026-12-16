@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
+import { arabicRobots, pageAlternates } from '@/lib/i18n';
 import { HomePage } from '@/components/home-page';
 
-// The Arabic home page (§1.7 stage A). Not indexed until the Arabic guide
-// pages and hreflang links exist (stage C); the founder checks the Arabic
-// wording before then.
+// The Arabic home page (§1.7 stage A). Indexed, with hreflang links, once
+// ARABIC_INDEXABLE is on (lib/i18n), after the founder has checked the Arabic.
 export const metadata: Metadata = {
-  alternates: { canonical: '/ar' },
-  robots: { index: false, follow: true },
+  alternates: pageAlternates('/', 'ar'),
+  robots: arabicRobots(),
 };
 
 export default function ArabicHome() {

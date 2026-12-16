@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageAlternates } from '@/lib/i18n';
 import Link from 'next/link';
 import { GuideSection, GuideShell, GuideSources } from '@/components/guide-page';
 import {
@@ -21,7 +22,7 @@ import {
 } from '@/lib/my-plan';
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/guides/study-from-egypt' },
+  alternates: pageAlternates('/guides/study-from-egypt', 'en'),
   title: 'Studying in Germany from Egypt: Studienkolleg, uni-assist, costs, visa',
   description:
     'How to get from Egypt to a German university: the Thanaweya Amma and the Studienkolleg, applying through uni-assist, tuition and living costs, the €11,904 blocked account, and the student visa. Official sources, checked December 2026.',

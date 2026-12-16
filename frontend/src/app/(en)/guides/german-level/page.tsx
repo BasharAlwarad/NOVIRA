@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageAlternates } from '@/lib/i18n';
 import Link from 'next/link';
 import { GuideSection, GuideShell, GuideSourceLink, GuideSources } from '@/components/guide-page';
 import {
@@ -12,7 +13,7 @@ import { ENGLISH_TESTS, GERMAN_COURSES, GERMAN_EXAMS, type Provider } from '@/li
 import { GERMAN_LESSONS_TO_B1, SOURCES } from '@/lib/my-plan';
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/guides/german-level' },
+  alternates: pageAlternates('/guides/german-level', 'en'),
   title: 'German level you need for an Ausbildung or university in Germany',
   description:
     'Which German level is asked for, and by whom: B1 for the Ausbildung visa from Egypt, what companies and universities ask, B2 for nurses, English tests for English-taught degrees, and where to learn and take exams in Egypt.',

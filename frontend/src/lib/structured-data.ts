@@ -5,6 +5,8 @@
 // the Bundesagentur.
 import { CONTACT_EMAIL } from '@/lib/about';
 import { GUIDES_INDEX } from '@/lib/guides';
+import { arabicPath, type Lang } from '@/lib/i18n';
+import { GUIDE_SHELL_MESSAGES } from '@/lib/i18n/messages/guides';
 
 // The public site address — set NEXT_PUBLIC_SITE_URL once the real domain
 // exists (pre-deployment checklist). Canonical URLs, the sitemap, robots.txt
@@ -32,10 +34,16 @@ export function organizationJsonLd(): JsonLd {
 }
 
 // "NOVIRA › Guides › <page>" for guides and field pages; "NOVIRA › Guides"
-// for the guides page itself.
-export function breadcrumbJsonLd(path: string, title: string): JsonLd {
-  const steps = [{ name: 'NOVIRA', path: '/' }, { name: GUIDES_INDEX.title, path: GUIDES_INDEX.path }];
-  if (path !== GUIDES_INDEX.path) steps.push({ name: title, path });
+// for the guides page itself. `path` is the English path; Arabic pages get
+// Arabic names and their /ar addresses.
+export function breadcrumbJsonLd(path: string, title: string, lang: Lang = 'en'): JsonLd {
+  const m = GUIDE_SHELL_MESSAGES[lang];
+  const at = (p: string) => (lang === 'ar' ? arabicPath(p) : p);
+  const steps = [
+    { name: m.breadcrumbHome, path: at('/') },
+    { name: lang === 'ar' ? m.breadcrumbGuides : GUIDES_INDEX.title, path: at(GUIDES_INDEX.path) },
+  ];
+  if (path !== GUIDES_INDEX.path) steps.push({ name: title, path: at(path) });
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',

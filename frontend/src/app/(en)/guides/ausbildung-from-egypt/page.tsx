@@ -20,9 +20,10 @@ import {
   VISA_FEE_EUR,
 } from '@/lib/my-plan';
 import { RECOGNITION_HELP } from '@/lib/recognition';
+import { pageAlternates } from '@/lib/i18n';
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/guides/ausbildung-from-egypt' },
+  alternates: pageAlternates('/guides/ausbildung-from-egypt', 'en'),
   title: 'Ausbildung in Germany from Egypt: steps, German level, costs',
   description:
     'How to get from Egypt to an Ausbildung (paid vocational training) in Germany: B1 German, documents, the training contract, the €1,048 pay rule, the visa, and training pay by field. Official sources, checked December 2026.',

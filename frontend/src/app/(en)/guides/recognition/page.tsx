@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageAlternates } from '@/lib/i18n';
 import Link from 'next/link';
 import { GuideSection, GuideShell, GuideSourceLink, GuideSources } from '@/components/guide-page';
 import { ZAB_EVALUATION_EUR } from '@/lib/my-plan';
@@ -6,7 +7,7 @@ import { occupationFieldLabel } from '@/lib/occupation-field-label';
 import { RECOGNITION_CHECKED, RECOGNITION_HELP, RECOGNITION_SOURCES, REGULATED_FIELDS } from '@/lib/recognition';
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/guides/recognition' },
+  alternates: pageAlternates('/guides/recognition', 'en'),
   title: 'Recognition of Egyptian qualifications in Germany (Anerkennung)',
   description:
     'When an Egyptian qualification needs official recognition to work in Germany, which health professions are regulated, the steps, time and cost, the rules for nurses, university degrees (ZAB), and free official advice in Egypt.',

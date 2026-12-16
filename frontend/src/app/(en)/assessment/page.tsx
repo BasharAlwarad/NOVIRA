@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageAlternates } from '@/lib/i18n';
 import { AssessmentProvider } from '@/context/AssessmentProvider';
 import { AssessmentWizard } from '@/components/assessment/AssessmentWizard';
 import { SiteFooter } from '@/components/site-footer';
@@ -6,7 +7,7 @@ import { SiteNav } from '@/components/site-nav';
 import { PAGE_META } from '@/lib/i18n/messages/page-meta';
 
 export const metadata: Metadata = {
-  alternates: { canonical: '/assessment' },
+  alternates: pageAlternates('/assessment', 'en'),
   title: PAGE_META.en.assessmentTitle,
   description: PAGE_META.en.assessmentDescription,
 };

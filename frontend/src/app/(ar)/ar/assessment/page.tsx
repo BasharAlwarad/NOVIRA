@@ -1,17 +1,18 @@
 import type { Metadata } from 'next';
+import { arabicRobots, pageAlternates } from '@/lib/i18n';
 import { AssessmentProvider } from '@/context/AssessmentProvider';
 import { AssessmentWizard } from '@/components/assessment/AssessmentWizard';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 import { PAGE_META } from '@/lib/i18n/messages/page-meta';
 
-// Not indexed until stage C of §1.7 (hreflang, sitemap); the founder checks
-// the Arabic wording first (docs/engineering/architecture/languages.md).
+// Indexed, with hreflang links, once ARABIC_INDEXABLE is on (lib/i18n),
+// after the founder has checked the Arabic wording.
 export const metadata: Metadata = {
-  alternates: { canonical: '/ar/assessment' },
+  alternates: pageAlternates('/assessment', 'ar'),
   title: PAGE_META.ar.assessmentTitle,
   description: PAGE_META.ar.assessmentDescription,
-  robots: { index: false, follow: true },
+  robots: arabicRobots(),
 };
 
 // The wizard reads the language from LangProvider in the (ar) layout.

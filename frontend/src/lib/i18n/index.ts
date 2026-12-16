@@ -13,6 +13,13 @@ export type Lang = 'en' | 'ar';
 
 export const LANG_COOKIE = 'novira_lang';
 
+// One switch for search engines (stage C). Off: every Arabic page is
+// noindex, no page links its other-language version (hreflang), and the
+// sitemap lists English only. On (after the founder has checked the Arabic
+// wording): all three at once. Read through pageAlternates() and
+// arabicRobots() below, never directly in a page.
+export const ARABIC_INDEXABLE = false;
+
 // English paths that have an Arabic version. Grows stage by stage
 // (stage A: the home page).
 export const ARABIC_PATHS: readonly string[] = [
@@ -23,6 +30,13 @@ export const ARABIC_PATHS: readonly string[] = [
   '/plans/tier-1',
   '/plans/tier-2',
   '/plans/tier-3',
+  '/guides/ausbildung-from-egypt',
+  '/guides/german-level',
+  '/guides/study-from-egypt',
+  '/guides/recognition',
+  '/guides/fake-job-offers',
+  '/guides',
+  '/fields/nursing',
 ];
 
 export function hasArabic(path: string): boolean {
@@ -78,4 +92,18 @@ export type Messages<T> = { readonly en: Translation<T>; readonly ar: Translatio
 
 export function defineMessages<T>(en: T, ar: Translation<T>): Messages<T> {
   return { en: en as Translation<T>, ar };
+}
+
+// metadata.alternates for a page in either language: its own canonical
+// address, plus hreflang links to both versions once ARABIC_INDEXABLE is on.
+// `path` is always the English path.
+export function pageAlternates(path: string, lang: Lang, indexable: boolean = ARABIC_INDEXABLE) {
+  const canonical = lang === 'ar' ? arabicPath(path) : path;
+  if (!indexable || !hasArabic(path)) return { canonical };
+  return { canonical, languages: { en: path, ar: arabicPath(path), 'x-default': path } };
+}
+
+// metadata.robots for an Arabic page: noindex until ARABIC_INDEXABLE is on.
+export function arabicRobots(indexable: boolean = ARABIC_INDEXABLE) {
+  return indexable ? undefined : { index: false, follow: true };
 }
