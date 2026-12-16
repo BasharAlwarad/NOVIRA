@@ -1,6 +1,7 @@
 import { computeVerdict, type VerdictOutcome } from '@/lib/assessment-verdict';
 import { enteredCosts, type Month, type PlanPath } from '@/lib/my-plan';
 import type { AssessmentAnswers } from '@/types/assessment';
+import type { Lang } from '@/lib/i18n';
 import type { FamilyEvaluablePath, FamilyFit, FamilyShareSnapshot } from '@/lib/contracts/family-share';
 
 // G14: what a family link carries. Built from the plan choices on /my-plan
@@ -64,6 +65,8 @@ export function buildFamilySnapshot(plan: FamilySharePlan, answers: AssessmentAn
   };
 }
 
-export function familyLinkUrl(origin: string, token: string): string {
-  return `${origin}/family/${encodeURIComponent(token)}`;
+// A link made on the Arabic plan opens the Arabic family page (same token;
+// the page has a switch to English).
+export function familyLinkUrl(origin: string, token: string, lang: Lang = 'en'): string {
+  return `${origin}${lang === 'ar' ? '/ar' : ''}/family/${encodeURIComponent(token)}`;
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { ARABIC_PATHS, LANG_COOKIE, arabicPath, isArabicPath } from '@/lib/i18n';
+import { LANG_COOKIE, arabicPath, hasArabic, isArabicPath } from '@/lib/i18n';
 
 // Language choice (MVP plan §1.7). No guessing from the browser's language:
 // English stays the default, and the visitor's own choice is remembered.
@@ -57,7 +57,7 @@ export function proxy(request: NextRequest) {
     return remembered === 'ar' || !isPageVisit(request) ? response : remember(response, 'ar');
   }
 
-  if (remembered === 'ar' && ARABIC_PATHS.includes(pathname)) {
+  if (remembered === 'ar' && hasArabic(pathname)) {
     const arabic = request.nextUrl.clone();
     arabic.pathname = arabicPath(pathname);
     return NextResponse.redirect(arabic);

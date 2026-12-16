@@ -48,10 +48,20 @@ export const ARABIC_PATHS: readonly string[] = [
   '/account/delete',
   '/account/confirm-delete',
   '/interview-practice',
+  '/my-plan',
 ];
 
+// Dynamic addresses with an Arabic version: every path under the prefix
+// (stage D3b: /family/<token> -> /ar/family/<token>, same token). Never in
+// the sitemap; their pages are noindex.
+export const ARABIC_PREFIXES: readonly string[] = ['/family/'];
+
 export function hasArabic(path: string): boolean {
-  return ARABIC_PATHS.includes(stripHash(path));
+  const clean = stripHash(path);
+  return (
+    ARABIC_PATHS.includes(clean) ||
+    ARABIC_PREFIXES.some((prefix) => clean.startsWith(prefix) && clean.length > prefix.length)
+  );
 }
 
 // The Arabic address of an English path, e.g. '/' -> '/ar', '/guides' -> '/ar/guides'.

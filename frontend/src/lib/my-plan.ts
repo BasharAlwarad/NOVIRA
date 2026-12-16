@@ -6,6 +6,7 @@
 // Update the study and MY_PLAN_CHECKED together.
 
 import type { ProfileSnapshot } from '@/lib/contracts/leads';
+import type { Lang } from '@/lib/i18n';
 import { careerOutlookFor } from '@/lib/career-outlook';
 import { regulatedField } from '@/lib/recognition';
 
@@ -126,10 +127,11 @@ export function monthOf(date: Date): Month {
   return toMonth(date.getFullYear(), date.getMonth() + 1);
 }
 
-export function monthLabel(m: Month): string {
+// Arabic: Egyptian month names with Latin digits, like the other Arabic dates.
+export function monthLabel(m: Month, lang: Lang = 'en'): string {
   const p = parseMonth(m);
   if (!p) return m;
-  return new Date(Date.UTC(p.year, p.month - 1, 1)).toLocaleString('en', {
+  return new Date(Date.UTC(p.year, p.month - 1, 1)).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en', {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -520,8 +522,14 @@ function icsEscape(text: string): string {
 }
 
 // One all-day event on the 1st of each dated step's month. Generated in the
-// browser; nothing is stored on the server.
-export function planToIcs(steps: PlanStep[], now: Date): string {
+// browser; nothing is stored on the server. The steps come in the page's
+// language (localizePlan), and so do the two event prefixes.
+const ICS_WHAT: Record<Lang, { start: string; doneBy: string }> = {
+  en: { start: 'Start', doneBy: 'Done by now' },
+  ar: { start: 'ابدأ', doneBy: 'آخر موعد للانتهاء' },
+};
+
+export function planToIcs(steps: PlanStep[], now: Date, lang: Lang = 'en'): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const events = steps.flatMap((step) => {
     const month = step.startBy ?? step.doneBy;
@@ -530,7 +538,7 @@ export function planToIcs(steps: PlanStep[], now: Date): string {
     const ym = `${p.year}${String(p.month).padStart(2, '0')}`;
     const day = `${ym}01`;
     const next = `${ym}02`;
-    const what = step.startBy ? 'Start' : 'Done by now';
+    const what = step.startBy ? ICS_WHAT[lang].start : ICS_WHAT[lang].doneBy;
     return [
       'BEGIN:VEVENT',
       `UID:novira-plan-${step.id}-${day}@novira`,

@@ -31,6 +31,14 @@ import {
   DELETE_ACCOUNT_MESSAGES,
 } from '../src/lib/i18n/messages/account';
 import { INTERVIEW_PRACTICE_MESSAGES, INTERVIEW_QUESTIONS_AR } from '../src/lib/i18n/messages/interview-practice';
+import {
+  FAMILY_SHARE_MESSAGES,
+  FAMILY_VIEW_MESSAGES,
+  MY_PLAN_MESSAGES,
+  PLAN_SHARED_MESSAGES,
+  PLAN_STEPS_AR,
+} from '../src/lib/i18n/messages/my-plan';
+import { STUDENT_FUNDS_PER_MONTH_EUR, VISA_FEE_EUR, type PlanInput } from '../src/lib/my-plan';
 
 // Arabic pages (MVP plan §1.7): right-to-left layout, the language switch
 // and the remembered choice. Grows with each stage (stage A: the home page).
@@ -612,4 +620,117 @@ test('interview practice in Arabic: Silver practises German answers, Free sees t
   await expect(page.locator('a[href="/plans/tier-2"]')).toHaveCount(0);
   await expectRtlAndFits(page);
   await expectAccessible(page);
+});
+
+// Stage D3b: /ar/my-plan and the family share.
+const plan = MY_PLAN_MESSAGES.ar;
+const planShared = PLAN_SHARED_MESSAGES.ar;
+const fam = FAMILY_VIEW_MESSAGES.ar;
+const stepText = (id: string, path: PlanInput['path']) =>
+  PLAN_STEPS_AR[id]({ path, startMonth: '2027-10', germanLevel: null, schoolCertificateOnly: true, occupationField: null });
+
+const PLAN_ENGLISH_LEFTOVERS = [
+  'Official source',
+  'What it costs',
+  'Official fees',
+  'Your total so far',
+  'Start in',
+  'As early as you can',
+  'Visa fee',
+  'Book a TLScontact appointment',
+  'Money the embassy asks',
+];
+
+async function expectNoPlanEnglish(page: import('@playwright/test').Page) {
+  const text = await page.locator('main').innerText();
+  for (const english of PLAN_ENGLISH_LEFTOVERS) expect(text, english).not.toContain(english);
+}
+
+test('my plan in Arabic, signed out: Arabic steps, fees and totals, both paths', async ({ page }) => {
+  await page.goto('/ar/my-plan');
+  await expect(page.getByRole('heading', { level: 1, name: plan.title })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByTestId('plan-step-visa')).toContainText(stepText('visa', 'ausbildung').title);
+  await expect(page.getByTestId('plan-step-visa')).toContainText(planShared.officialSource);
+  await expect(page.getByTestId('plan-step-detail')).toHaveCount(0); // the checklist is Bronze
+  await expect(page.getByTestId('plan-upgrade')).toContainText(plan.upgrade);
+  await expect(page.getByText(`${VISA_FEE_EUR} يورو`).first()).toBeVisible();
+  await expect(page.getByTestId('family-share-signin').locator('a')).toHaveAttribute('href', '/ar/signin');
+  await expectNoPlanEnglish(page);
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+
+  await page.getByText(plan.pathUniversity, { exact: true }).click();
+  await expect(page.getByTestId('plan-step-blocked-account')).toContainText(`${STUDENT_FUNDS_PER_MONTH_EUR} يورو`);
+  await page.getByTestId('plan-cost-course').fill('200');
+  await expect(page.getByTestId('plan-total')).toContainText(plan.total);
+  await expect(page.getByTestId('plan-total')).toContainText('يورو');
+  await expectNoPlanEnglish(page);
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+});
+
+test('my plan in Arabic, signed in: Arabic checklist and calendar file, an Arabic family link with a switch to English', async ({ page, browser, data }) => {
+  const user = await data.user();
+  await signIn(page, user);
+
+  await page.goto('/ar/my-plan');
+  await expect(page.getByTestId('plan-step-detail').first()).toBeVisible();
+  await expect(page.getByTestId('plan-step-visa')).toContainText(stepText('visa', 'ausbildung').detail[0]);
+  const download = page.waitForEvent('download');
+  await page.getByTestId('plan-calendar').click();
+  const ics = await (await download).createReadStream().then(async (stream) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(chunk as Buffer);
+    return Buffer.concat(chunks).toString('utf8');
+  });
+  expect(ics).toContain(`SUMMARY:ابدأ: ${stepText('visa', 'ausbildung').title}`);
+  expect(ics).not.toMatch(/SUMMARY:(Start|Done by now)/);
+
+  await page.getByTestId('family-share-create').click();
+  const url = await page.getByTestId('family-share-url').inputValue();
+  expect(url).toMatch(/\/ar\/family\/[^/]+$/);
+  await expect(page.getByText(FAMILY_SHARE_MESSAGES.ar.linkLanguageNote)).toBeVisible();
+  await expectNoPlanEnglish(page);
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
+
+  // A relative opens it, not signed in: the Arabic family page.
+  const family = await browser.newContext();
+  const familyPage = await family.newPage();
+  await familyPage.goto(url);
+  await expect(familyPage.getByRole('heading', { level: 1, name: fam.title })).toBeVisible();
+  await expect(familyPage.getByTestId('family-steps')).toContainText(stepText('visa', 'ausbildung').title);
+  await expect(familyPage.getByTestId('print-button')).toHaveText(fam.print);
+  await expect(familyPage.getByText(user.email)).toHaveCount(0);
+  await expect(familyPage.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(familyPage.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
+  await expectNoPlanEnglish(familyPage);
+  await expectRtlAndFits(familyPage);
+  await expectAccessible(familyPage);
+
+  // The switch opens the same plan in English, same token.
+  const token = url.split('/family/')[1];
+  await familyPage.getByTestId('language-switch').filter({ visible: true }).first().click();
+  await expect(familyPage).toHaveURL(new RegExp(`:\\d+/family/${token}$`));
+  await expect(familyPage.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(familyPage.getByRole('heading', { level: 1, name: 'A plan to Germany' })).toBeVisible();
+  await family.close();
+
+  // With Arabic remembered, the English family address opens the Arabic page.
+  const remembered = await browser.newContext();
+  const rememberedPage = await remembered.newPage();
+  const origin = new URL(url).origin;
+  await rememberedPage.goto(`${origin}/ar`);
+  await rememberedPage.goto(`${origin}/family/${token}`);
+  await expect(rememberedPage).toHaveURL(new RegExp(`/ar/family/${token}$`));
+
+  // Turned off: the Arabic page says so, in Arabic.
+  await page.getByTestId('family-share-off').click();
+  await expect(page.getByTestId('family-share-create')).toBeVisible();
+  await rememberedPage.reload();
+  await expect(rememberedPage.getByTestId('family-unavailable')).toContainText(fam.gone);
+  await expect(rememberedPage.getByRole('heading', { level: 1, name: fam.unavailableTitle })).toBeVisible();
+  await expectAccessible(rememberedPage);
+  await remembered.close();
 });

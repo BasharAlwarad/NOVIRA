@@ -10,6 +10,22 @@ import { loadAssessment } from '@/lib/assessment-storage';
 import { buildProfileSnapshot } from '@/lib/profile-snapshot';
 import { occupationFieldLabel } from '@/lib/occupation-field-label';
 import type { ProfileSnapshot } from '@/lib/contracts/leads';
+import { EnglishNote } from '@/components/english-note';
+import { GuideSourceLink } from '@/components/guide-page';
+import { localizedHref, type Lang } from '@/lib/i18n';
+import { useLang } from '@/lib/i18n/lang-context';
+import { occupationFieldName } from '@/lib/i18n/messages/assessment';
+import { CHECKED_AR } from '@/lib/i18n/messages/cards';
+import {
+  MY_PLAN_MESSAGES,
+  PLAN_SHARED_MESSAGES,
+  STEP_WHEN_MESSAGES,
+  euroIn,
+  euroRangeIn,
+  localizeEnteredCosts,
+  localizeFixedCosts,
+  localizePlan,
+} from '@/lib/i18n/messages/my-plan';
 import {
   AUSBILDUNG_PAY_THRESHOLD_EUR,
   GERMAN_LESSONS_TO_B1,
@@ -44,15 +60,18 @@ const STORAGE_KEY = 'novira.myPlan';
 
 type GermanChoice = NonNullable<ProfileSnapshot['germanLevel']> | 'Unknown';
 
-const GERMAN_CHOICES: { value: GermanChoice; label: string }[] = [
-  { value: 'Unknown', label: 'Not sure' },
-  { value: 'None', label: 'None yet' },
-  { value: 'A1', label: 'A1' },
-  { value: 'A2', label: 'A2' },
-  { value: 'B1', label: 'B1' },
-  { value: 'B2', label: 'B2' },
-  { value: 'C1', label: 'C1 or higher' },
-];
+function germanChoices(lang: Lang): { value: GermanChoice; label: string }[] {
+  const t = MY_PLAN_MESSAGES[lang];
+  return [
+    { value: 'Unknown', label: t.germanUnknown },
+    { value: 'None', label: t.germanNone },
+    { value: 'A1', label: 'A1' },
+    { value: 'A2', label: 'A2' },
+    { value: 'B1', label: 'B1' },
+    { value: 'B2', label: 'B2' },
+    { value: 'C1', label: t.germanC1 },
+  ];
+}
 
 interface Saved {
   path?: PlanPath;
@@ -72,9 +91,10 @@ interface Loaded {
   saved: Saved;
 }
 
-const euro = (n: number) => `€${n.toLocaleString('en')}`;
-
-function SourceLink({ source }: { source: Source }) {
+// Source names stay as published. In Arabic the guides' link isolates the
+// (English or German) name so it keeps its own word order.
+function SourceLink({ source, lang }: { source: Source; lang: Lang }) {
+  if (lang === 'ar') return <GuideSourceLink source={source} />;
   return (
     <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline underline-offset-2">
       {source.name}
@@ -110,13 +130,15 @@ function germanChoiceFrom(level: ProfileSnapshot['germanLevel']): GermanChoice {
   }
 }
 
-function stepWhen(step: PlanStep): string {
-  if (step.startBy) return `Start in ${monthLabel(step.startBy)}`;
-  if (step.doneBy) return `As early as you can · done by ${monthLabel(step.doneBy)}`;
-  return 'As early as you can';
+function stepWhen(step: PlanStep, lang: Lang): string {
+  const t = STEP_WHEN_MESSAGES[lang];
+  if (step.startBy) return t.start(monthLabel(step.startBy, lang));
+  if (step.doneBy) return t.plan.doneBy(monthLabel(step.doneBy, lang));
+  return t.plan.early;
 }
 
 export function MyPlan() {
+  const lang = useLang();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
   useEffect(() => {
@@ -147,13 +169,18 @@ export function MyPlan() {
   }, []);
 
   if (!loaded) {
-    return <p className="text-sm text-slate-500">Loading your plan…</p>;
+    return <p className="text-sm text-slate-500">{MY_PLAN_MESSAGES[lang].loading}</p>;
   }
-  return <PlanBody key="plan" initial={loaded} />;
+  return <PlanBody key="plan" initial={loaded} lang={lang} />;
 }
 
-function PlanBody({ initial }: { initial: Loaded }) {
+function PlanBody({ initial, lang }: { initial: Loaded; lang: Lang }) {
   const { profile, canSeeDetail, signedIn, saved } = initial;
+  const t = MY_PLAN_MESSAGES[lang];
+  const shared = PLAN_SHARED_MESSAGES[lang];
+  const euro = (n: number) => euroIn(n, lang);
+  const href = (path: string) => localizedHref(path, lang);
+  const fieldName = (field: string) => occupationFieldName(field, occupationFieldLabel(field), lang);
   const today = useMemo(() => new Date(), []);
   const occupationField = profile?.occupationField ?? null;
 
@@ -180,15 +207,17 @@ function PlanBody({ initial }: { initial: Loaded }) {
   }, [path, startMonth, german, schoolOnly, lessonsPerWeek, documents, applications, entered]);
 
   const validStart = parseMonth(startMonth) ? startMonth : defaultStartMonth(path, null, today);
-  const steps = buildPlan({
+  const planInput = {
     path,
     startMonth: validStart,
     germanLevel: german === 'Unknown' ? null : german,
     schoolCertificateOnly: schoolOnly,
     occupationField,
-  });
-  const fixed = fixedCosts(path, { documents, universityApplications: applications });
-  const enteredLines = enteredCosts(path, occupationField);
+  };
+  const steps = localizePlan(buildPlan(planInput), planInput, lang);
+  const counts = { documents, universityApplications: applications };
+  const fixed = localizeFixedCosts(fixedCosts(path, counts), counts, lang);
+  const enteredLines = localizeEnteredCosts(enteredCosts(path, occupationField), lang);
   const enteredForPath = Object.fromEntries(enteredLines.map((l) => [l.id, entered[l.id] ?? null]));
   const total = totalRange(fixed, enteredForPath);
   const anyPast = steps.some((s) => isPast(s, today));
@@ -201,7 +230,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
   }
 
   function downloadCalendar() {
-    const blob = new Blob([planToIcs(steps, new Date())], { type: 'text/calendar' });
+    const blob = new Blob([planToIcs(steps, new Date(), lang)], { type: 'text/calendar' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -214,21 +243,21 @@ function PlanBody({ initial }: { initial: Loaded }) {
     <div className="space-y-8">
       {!profile && (
         <p className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
-          We couldn&apos;t find your assessment on this device, so the plan starts from the choices below.{' '}
-          <Link href="/assessment" className="font-semibold text-emerald-700 underline underline-offset-2">
-            Take the assessment
+          {t.noAssessmentBefore}{' '}
+          <Link href={href('/assessment')} className="font-semibold text-emerald-700 underline underline-offset-2">
+            {t.takeAssessment}
           </Link>{' '}
-          to fill them in.
+          {t.noAssessmentAfter}
         </p>
       )}
 
       <section aria-labelledby="plan-about" className="rounded-2xl border border-slate-200 bg-white p-5">
         <h2 id="plan-about" className="text-base font-semibold text-slate-950">
-          Your plan is based on
+          {t.basedOn}
         </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <fieldset>
-            <legend className="text-sm font-medium text-slate-700">Path</legend>
+            <legend className="text-sm font-medium text-slate-700">{t.path}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {(['ausbildung', 'university'] as const).map((p) => (
                 <label
@@ -245,17 +274,17 @@ function PlanBody({ initial }: { initial: Loaded }) {
                     onChange={() => changePath(p)}
                     className="sr-only"
                   />
-                  {p === 'ausbildung' ? 'Ausbildung' : 'University'}
+                  {p === 'ausbildung' ? t.pathAusbildung : t.pathUniversity}
                 </label>
               ))}
             </div>
             {profile?.desiredPath === 'Employment' && (
-              <p className="mt-2 text-xs text-slate-500">A plan for a skilled-work visa isn&apos;t available yet.</p>
+              <p className="mt-2 text-xs text-slate-500">{t.employmentNote}</p>
             )}
           </fieldset>
 
           <label className="block text-sm font-medium text-slate-700">
-            When you want to start
+            {t.start}
             <input
               type="month"
               value={startMonth}
@@ -265,20 +294,18 @@ function PlanBody({ initial }: { initial: Loaded }) {
               data-testid="plan-start-month"
             />
             <span className="mt-1 block text-xs font-normal text-slate-500">
-              {path === 'ausbildung'
-                ? 'Ausbildung usually starts on 1 August or 1 September.'
-                : 'Semesters start in October (winter) and April (summer).'}
+              {path === 'ausbildung' ? t.startHintAusbildung : t.startHintUniversity}
             </span>
           </label>
 
           <label className="block text-sm font-medium text-slate-700">
-            Your German now
+            {t.german}
             <select
               value={german}
               onChange={(e) => setGerman(e.target.value as GermanChoice)}
               className="mt-2 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
             >
-              {GERMAN_CHOICES.map((c) => (
+              {germanChoices(lang).map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>
@@ -293,18 +320,18 @@ function PlanBody({ initial }: { initial: Loaded }) {
               onChange={(e) => setSchoolOnly(e.target.checked)}
               className="mt-1"
             />
-            My highest qualification is the school certificate (Thanaweya Amma)
+            {t.schoolOnly}
           </label>
         </div>
         {occupationField && (
-          <p className="mt-4 text-xs text-slate-500">Field from your profile: {occupationFieldLabel(occupationField)}</p>
+          <p className="mt-4 text-xs text-slate-500">{t.field(fieldName(occupationField))}</p>
         )}
       </section>
 
       <section aria-labelledby="plan-steps">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 id="plan-steps" className="text-lg font-semibold text-slate-950">
-            Your steps to a start in {monthLabel(validStart)}
+            {t.stepsTitle(monthLabel(validStart, lang))}
           </h2>
           {canSeeDetail && (
             <button
@@ -314,7 +341,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
               data-testid="plan-calendar"
             >
               <CalendarPlus className="h-4 w-4" aria-hidden />
-              Add to my calendar
+              {t.calendar}
             </button>
           )}
         </div>
@@ -322,7 +349,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
         {anyPast && (
           <p className="mt-3 flex gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="plan-past">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            Some dates below are already behind us. A later start month may leave enough time for every step.
+            {t.past}
           </p>
         )}
 
@@ -336,13 +363,13 @@ function PlanBody({ initial }: { initial: Loaded }) {
                 <div className="min-w-0">
                   <h3 className="font-semibold text-slate-950">{step.title}</h3>
                   <p className={`mt-0.5 text-sm font-medium ${isPast(step, today) ? 'text-amber-800' : 'text-emerald-700'}`}>
-                    {stepWhen(step)}
+                    {stepWhen(step, lang)}
                   </p>
                   <p className="mt-2 text-sm leading-6 text-slate-700">{step.summary}</p>
 
                   {step.id === 'german' && germanFromStart && (
                     <label className="mt-3 block text-sm text-slate-700">
-                      Lessons a week you plan to take
+                      {t.lessons}
                       <input
                         type="number"
                         min={1}
@@ -354,8 +381,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
                       />
                       {lessonsPerWeek != null && lessonsPerWeek > 0 && (
                         <span className="mt-1 block text-xs text-slate-500" data-testid="plan-lessons-estimate">
-                          Your own estimate: {GERMAN_LESSONS_TO_B1} lessons at {lessonsPerWeek} a week is about{' '}
-                          {Math.ceil(GERMAN_LESSONS_TO_B1 / lessonsPerWeek)} weeks of lessons, before the exam.
+                          {t.lessonsEstimate(GERMAN_LESSONS_TO_B1, lessonsPerWeek, Math.ceil(GERMAN_LESSONS_TO_B1 / lessonsPerWeek))}
                         </span>
                       )}
                     </label>
@@ -363,10 +389,11 @@ function PlanBody({ initial }: { initial: Loaded }) {
 
                   {step.id === 'training-place' && (
                     <p className="mt-2 text-sm text-slate-700" data-testid="plan-interview-link">
-                      Invited to an interview?{' '}
-                      <Link href="/interview-guide" className="font-semibold text-emerald-700 underline underline-offset-2">
-                        how to prepare
+                      {t.interview}{' '}
+                      <Link href={href('/interview-guide')} className="font-semibold text-emerald-700 underline underline-offset-2">
+                        {t.interviewLink}
                       </Link>
+                      <EnglishNote path="/interview-guide" lang={lang} />
                     </p>
                   )}
 
@@ -383,11 +410,11 @@ function PlanBody({ initial }: { initial: Loaded }) {
                   {/* Official sources stay free for everyone: the embassy warns
                       against anyone charging for visa information. */}
                   <p className="mt-2 text-xs text-slate-500">
-                    Official source:{' '}
+                    {shared.officialSource}{' '}
                     {step.sources.map((s, j) => (
                       <span key={s.url}>
                         {j > 0 && ' · '}
-                        <SourceLink source={s} />
+                        <SourceLink source={s} lang={lang} />
                       </span>
                     ))}
                   </p>
@@ -401,10 +428,11 @@ function PlanBody({ initial }: { initial: Loaded }) {
           <p className="mt-4 flex gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700" data-testid="plan-upgrade">
             <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden />
             <span>
-              Bronze adds a step-by-step checklist for every step and puts the dates in your calendar. The official sources above are free to read.{' '}
-              <Link href="/plans" className="font-semibold text-emerald-700 underline underline-offset-2">
-                See the plans
+              {t.upgrade}{' '}
+              <Link href={href('/plans')} className="font-semibold text-emerald-700 underline underline-offset-2">
+                {t.seePlans}
               </Link>
+              <EnglishNote path="/plans" lang={lang} />
             </span>
           </p>
         )}
@@ -412,13 +440,13 @@ function PlanBody({ initial }: { initial: Loaded }) {
 
       <section aria-labelledby="plan-costs" className="rounded-2xl border border-slate-200 bg-white p-5">
         <h2 id="plan-costs" className="text-lg font-semibold text-slate-950">
-          What it costs
+          {shared.costsTitle}
         </h2>
 
-        <h3 className="mt-4 text-sm font-semibold text-slate-900">Official fees</h3>
+        <h3 className="mt-4 text-sm font-semibold text-slate-900">{shared.officialFees}</h3>
         <div className="mt-2 flex flex-wrap gap-4 text-sm text-slate-700">
           <label>
-            Documents to legalise
+            {t.documents}
             <input
               type="number"
               min={0}
@@ -431,7 +459,7 @@ function PlanBody({ initial }: { initial: Loaded }) {
           </label>
           {path === 'university' && (
             <label>
-              Programmes you apply to
+              {t.applications}
               <input
                 type="number"
                 min={0}
@@ -449,18 +477,16 @@ function PlanBody({ initial }: { initial: Loaded }) {
               <span className="text-slate-700">
                 {c.label}{' '}
                 <a href={c.source.url} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-700 underline underline-offset-2">
-                  source
+                  {t.source}
                 </a>
               </span>
-              <span className="shrink-0 font-medium text-slate-900">
-                {c.min === c.max ? euro(c.min) : `${euro(c.min)}–${euro(c.max)}`}
-              </span>
+              <span className="shrink-0 font-medium text-slate-900">{euroRangeIn(c.min, c.max, lang)}</span>
             </li>
           ))}
         </ul>
 
-        <h3 className="mt-6 text-sm font-semibold text-slate-900">Costs with no official price</h3>
-        <p className="mt-1 text-xs text-slate-500">Type in the prices you are quoted. Empty fields count as €0.</p>
+        <h3 className="mt-6 text-sm font-semibold text-slate-900">{t.noPrice}</h3>
+        <p className="mt-1 text-xs text-slate-500">{t.noPriceHint}</p>
         <ul className="mt-2 space-y-3 text-sm">
           {enteredLines.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -471,13 +497,13 @@ function PlanBody({ initial }: { initial: Loaded }) {
                   {c.source && (
                     <>
                       {' · '}
-                      <SourceLink source={c.source} />
+                      <SourceLink source={c.source} lang={lang} />
                     </>
                   )}
                 </span>
               </span>
               <span className="flex items-center gap-1">
-                €
+                {lang === 'en' && '€'}
                 <input
                   type="number"
                   min={0}
@@ -490,63 +516,57 @@ function PlanBody({ initial }: { initial: Loaded }) {
                   aria-label={c.label}
                   data-testid={`plan-cost-${c.id}`}
                 />
+                {lang === 'ar' && 'يورو'}
               </span>
             </li>
           ))}
         </ul>
 
         <p className="mt-6 flex justify-between gap-4 border-t border-slate-200 pt-4 text-base font-semibold text-slate-950" data-testid="plan-total">
-          <span>Your total so far</span>
-          <span>{total.min === total.max ? euro(total.min) : `${euro(total.min)}–${euro(total.max)}`}</span>
+          <span>{t.total}</span>
+          <span>{euroRangeIn(total.min, total.max, lang)}</span>
         </p>
 
         <p className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-testid="plan-funding-link">
-          Scholarships and free programmes can lower these costs.{' '}
-          <Link href="/funding" className="font-semibold underline underline-offset-2">
-            See which may fit your profile
+          {t.funding}{' '}
+          <Link href={href('/funding')} className="font-semibold underline underline-offset-2">
+            {t.fundingLink}
           </Link>
+          <EnglishNote path="/funding" lang={lang} />
         </p>
 
         <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700" data-testid="plan-funds">
-          <h3 className="font-semibold text-slate-900">Money the embassy asks you to show (not a cost)</h3>
+          <h3 className="font-semibold text-slate-900">{t.fundsTitle}</h3>
           {path === 'university' ? (
             <p className="mt-1">
-              The embassy asks students to have {euro(STUDENT_FUNDS_PER_MONTH_EUR)} a month, so{' '}
-              {euro(STUDENT_FUNDS_PER_YEAR_EUR)} for the first year, for example in a blocked account. It is paid out
-              to you month by month in Germany. <SourceLink source={SOURCES.studyPage} />
+              {shared.fundsUniversityStart(euro(STUDENT_FUNDS_PER_MONTH_EUR), euro(STUDENT_FUNDS_PER_YEAR_EUR))}{' '}
+              {t.fundsUniversityEnd} <SourceLink source={SOURCES.studyPage} lang={lang} />
             </p>
           ) : (
             <>
               <p className="mt-1">
-                The embassy checks that year-1 training pay is at least {euro(AUSBILDUNG_PAY_THRESHOLD_EUR)} gross a
-                month. If a contract pays less, the difference has to be in a blocked account. For school-based
-                training, {euro(SCHOOL_BASED_FUNDS_NET_EUR)} net a month has to be available.{' '}
-                <SourceLink source={SOURCES.ausbildungLeaflet} />
+                {shared.fundsAusbildung(euro(AUSBILDUNG_PAY_THRESHOLD_EUR), euro(SCHOOL_BASED_FUNDS_NET_EUR))}{' '}
+                <SourceLink source={SOURCES.ausbildungLeaflet} lang={lang} />
               </p>
               {payYearOne != null && occupationField && (
                 <p className="mt-2" data-testid="plan-pay">
-                  For comparison: average year-1 pay under collective agreements for{' '}
-                  {occupationFieldLabel(occupationField)} was {euro(payYearOne)} gross a month in 2025. What a
-                  company pays can differ, so check the figure in your own contract.{' '}
-                  <SourceLink source={TRAINING_PAY_SOURCE} />
+                  {t.pay(fieldName(occupationField), euro(payYearOne))}{' '}
+                  <SourceLink source={TRAINING_PAY_SOURCE} lang={lang} />
                 </p>
               )}
               <p className="mt-2">
-                The Federal Employment Agency says trainees must be able to pay their living costs for the whole
-                training. The training pay counts towards this, but is often not enough.{' '}
-                <SourceLink source={SOURCES.baTraining} />
+                {t.baLiving} <SourceLink source={SOURCES.baTraining} lang={lang} />
               </p>
             </>
           )}
           {path === 'university' && (
             <p className="mt-2">
-              DAAD puts students&apos; living costs at about €{STUDENT_LIVING_COSTS_MIN_EUR}–
-              {STUDENT_LIVING_COSTS_MAX_EUR.toLocaleString('en')} a month. <SourceLink source={SOURCES.daadCosts} />
+              {t.daadLiving(STUDENT_LIVING_COSTS_MIN_EUR, STUDENT_LIVING_COSTS_MAX_EUR)}{' '}
+              <SourceLink source={SOURCES.daadCosts} lang={lang} />
             </p>
           )}
           <p className="mt-2">
-            A Deutschlandticket for local and regional transport costs €63 a month in 2026.{' '}
-            <SourceLink source={SOURCES.deutschlandticket} />
+            {t.ticket} <SourceLink source={SOURCES.deutschlandticket} lang={lang} />
           </p>
         </div>
       </section>
@@ -566,17 +586,16 @@ function PlanBody({ initial }: { initial: Loaded }) {
       />
 
       <p className="text-xs leading-5 text-slate-500">
-        General information from official sources, checked {MY_PLAN_CHECKED}. It is not advice for your own case and
-        says nothing about your chances. Visa rules change: always check the{' '}
+        {t.disclaimerBefore(lang === 'ar' ? (CHECKED_AR[MY_PLAN_CHECKED] ?? MY_PLAN_CHECKED) : MY_PLAN_CHECKED)}{' '}
         <a
           href="https://kairo.diplo.de/eg-de/service/05-visaeinreise"
           target="_blank"
           rel="noopener noreferrer"
           className="text-emerald-700 underline underline-offset-2"
         >
-          German Embassy Cairo&apos;s pages
+          {shared.embassyPages}
         </a>{' '}
-        before you apply.
+        {t.disclaimerAfter}
       </p>
     </div>
   );

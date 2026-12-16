@@ -35,6 +35,13 @@ import {
 } from '@/lib/i18n/messages/account';
 import { INTERVIEW_PRACTICE_MESSAGES } from '@/lib/i18n/messages/interview-practice';
 import {
+  FAMILY_SHARE_MESSAGES,
+  FAMILY_VIEW_MESSAGES,
+  MY_PLAN_MESSAGES,
+  PLAN_SHARED_MESSAGES,
+  STEP_WHEN_MESSAGES,
+} from '@/lib/i18n/messages/my-plan';
+import {
   MATCH_BANNER_MESSAGES,
   MATCH_STATUS_MESSAGES,
   MATCHES_MESSAGES,
@@ -82,6 +89,11 @@ const ALL_MESSAGES: Record<string, Messages<unknown>> = {
   assessmentEdit: ASSESSMENT_EDIT_MESSAGES,
   deleteAccount: DELETE_ACCOUNT_MESSAGES,
   interviewPractice: INTERVIEW_PRACTICE_MESSAGES,
+  myPlan: MY_PLAN_MESSAGES,
+  planShared: PLAN_SHARED_MESSAGES,
+  stepWhen: STEP_WHEN_MESSAGES,
+  familyShare: FAMILY_SHARE_MESSAGES,
+  familyView: FAMILY_VIEW_MESSAGES,
 };
 
 // Walks the English and Arabic blocks side by side and lists every place

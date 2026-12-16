@@ -352,3 +352,43 @@ The English server page of interview practice became a shared `InterviewPractice
 - D3b: `/ar/my-plan` (steps, costs and embassy fees translated from the checked English, a test that numbers and links match, the calendar file follows the page language) and the family share (`/ar/family/<token>` with a language switch, same token, no DB change).
 - `/assessment/edit` has no link pointing to it (both languages); reached only by address.
 - The founder checks the Arabic of D3a together with stages A–D2.
+
+## Stage D3b — my plan and the family share in Arabic (2026-12-16)
+
+**What changed.**
+- `/ar/my-plan` ("خطتي"): the whole plan in Arabic, for every path and choice: the steps with their dates, the Bronze checklist, the official fees, the lines the user prices, the total, the "money the embassy asks you to show" box, the share box. `noindex` like the English page.
+- **Text from the checked English, same facts:** `lib/my-plan.ts` still builds the steps and costs in English from `docs/research/My-Plan-Study.md`. `messages/my-plan.ts` holds the Arabic per step id (`PLAN_STEPS_AR`) and per cost line (`FIXED_COSTS_AR`, `ENTERED_COSTS_AR`), wording taken from the stage C guides where they say the same thing, every amount from the same constants. `localizePlan()` / `localizeFixedCosts()` / `localizeEnteredCosts()` swap only the text and keep dates, amounts and sources.
+- **The calendar file** follows the page: steps in Arabic, "ابدأ" / "آخر موعد للانتهاء" instead of "Start" / "Done by now" (`planToIcs(steps, now, lang)`). Months in Arabic with Latin digits (`monthLabel(m, lang)`, `ar-EG-u-nu-latn`).
+- **Family share:** a link made on the Arabic plan is `/ar/family/<token>` (same token, no DB change; `familyLinkUrl(origin, token, lang)`), with an Arabic-only line saying the link opens in Arabic and can be switched to English. `/ar/family/<token>` is the Arabic family page: same backend call, rate limit, `noindex, nofollow` and `no-referrer`; print follows the page (right to left). The language switch works both ways on the same token.
+- **The first dynamic address:** `ARABIC_PREFIXES = ['/family/']` next to `ARABIC_PATHS`; `hasArabic()` checks both, and the proxy now uses `hasArabic()`, so with Arabic remembered `/family/<token>` redirects to `/ar/family/<token>`. Prefixes never go into the sitemap.
+- Both pages became shared components (`MyPlanPage`, `FamilyPage`) used by the English and Arabic routes; the guides' "(بالإنجليزية)" note after "خطتي" disappears by itself now that `/my-plan` has an Arabic version.
+
+**Stays as published:** source names (English or German titles, isolated with the guides' `GuideSourceLink`). The month field shows the browser's own language (a native date control).
+
+**Display details found on the screenshots.**
+- A range like "70–430 يورو" shows reversed ("430–70") in a right-to-left line: the bidi rules treat a dash between Latin digits as right-to-left (measured in a browser). The plan's amount column wraps the numbers in a left-to-right isolate (U+2066…U+2069), so it shows "70–430 يورو"; the flight hint says it in words ("بين 120 و250 يورو"). Earlier stages write ranges with a plain dash ("2–5 سنوات", "5,000–12,000 يورو", "بعد 6–12 شهرًا", the interview tip's "2–3 دقائق"), which an Arabic reader meets low number first, reading right to left. Left as they are for F's check: one convention for the whole site is F's call.
+- On the family page at 375 px, a long source name in brackets left "(" and ")" on lines of their own; in Arabic the fee's source now sits on its own small line under the fee name, without brackets (English unchanged).
+- The family intro needed the preposition joined to the path name ("للأوسبيلدونغ", "للدراسة الجامعية").
+
+**Wording (legal checklist).**
+- Steps say what the embassy and the rules ask for; the disclaimer says the plan is not advice for one's own case and says nothing about one's acceptance. The family page's path-fit rows use the result page's Arabic word labels (no numbers), with "not a decision by any school, employer or authority".
+- The share box's four consent lines translate the English exactly (what the link shows, never name/email/phone/documents, anyone with the link can open it, 90 days, turn off at any time). No new data, nothing sent anywhere new; only the address of the link differs.
+- "أعلى شهادة حصلت عليها" (not "أعلى مؤهل لدي", which the banned-words test reads as "مؤهل لـ", qualified for). Neutral Arabic where English says "they" ("من الاختيارات التي أُدخلت فيها", "الملف الشخصي", "اطلب ممن شاركه").
+
+**Tests.**
+- New `messages/my-plan.test.ts`: builds every plan variant (2 paths × 3 German levels × school certificate yes/no × 3 fields) and checks each step: Arabic exists for every id buildPlan can produce, same dates, same sources, same number of detail lines, the same numbers as the English in title, summary and each line, and no banned words; the same for every fee line (4 document/application counts) and every priced line; amounts, Arabic weeks, Arabic months, the Arabic calendar file, the Arabic family link and `hasArabic` for the prefix.
+- `messages.test.ts` registers the five new blocks.
+- `e2e/arabic.spec.ts`, two new tests:
+  - signed out: Arabic steps, fees, sign-in link to `/ar/signin`, no checklist (Bronze), switching to university, a priced line and the total, no English leftovers;
+  - signed in (trial): the Arabic checklist, the downloaded calendar file in Arabic, an `/ar/family/` link; the relative's view in Arabic (no email, `noindex`, `no-referrer`, print button), the switch to the English page on the same token, Arabic remembered redirecting `/family/<token>`, and the Arabic "not available" page once turned off. rtl, overflow and axe on each.
+
+**Verified 2026-12-16:**
+- **English unchanged**, against a build of the D3a commit (`ed1152e`) on the same test backend and data: `/my-plan` signed out (Ausbildung, and a saved university plan with priced lines and the lessons estimate), signed in on trial and Free after the trial; the family page for an Ausbildung and a university link and the unavailable state; home. At 375 and 1280 px: the text identical apart from the new "العربية" switch (home identical); pixels only in the switch area plus anti-aliasing spots on lines that became one text piece, viewed side by side. Re-run after the last fixes: same.
+- **Arabic:** the same pages at 375 and 1280 px, screenshots viewed; the order of the numbers in the ranges measured on the live page.
+- **Tests:** Vitest 366/366 (35 files), Playwright 102/102 (phone and desktop), `tsc` and ESLint clean.
+- **Test data:** test users deleted after every run (cleanup fails when anything is left); a final count shows the 10 seeded personas and 0 test users. Servers stopped by PID, the baseline worktree and the scripts removed. No paid AI call.
+
+**Open / tracked:**
+- F checks the Arabic of stages A–D3b, including the range convention above; then `ARABIC_INDEXABLE = true`.
+- The family-link privacy wording (H7) and the consent review (D-B) should cover the Arabic.
+- `/assessment/edit` still has no link pointing to it (both languages).

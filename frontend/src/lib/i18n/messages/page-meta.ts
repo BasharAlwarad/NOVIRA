@@ -19,6 +19,8 @@ export const PAGE_META = defineMessages(
     deleteTitle: 'Delete account',
     confirmDeleteTitle: 'Confirm account deletion',
     interviewPracticeTitle: 'Interview practice in German',
+    myPlanTitle: 'My plan to Germany',
+    familyTitle: 'A plan to Germany, shared with you',
   },
   {
     assessmentTitle: 'التقييم المجاني',
@@ -36,5 +38,7 @@ export const PAGE_META = defineMessages(
     deleteTitle: 'حذف الحساب',
     confirmDeleteTitle: 'تأكيد حذف الحساب',
     interviewPracticeTitle: 'التدرّب على مقابلة بالألمانية',
+    myPlanTitle: 'خطتي إلى ألمانيا',
+    familyTitle: 'خطة إلى ألمانيا، تمت مشاركتها معك',
   },
 );
