@@ -67,3 +67,4 @@ Every project document, by area, with when to read it. Read on demand; nothing h
 | Doc | Read when |
 |---|---|
 | [Working-Process-Review.md](process/Working-Process-Review.md) | How we work with Claude Code: CLAUDE.md, docs structure, research agents, skills, hooks (approved 2026-12-07) |
+| [Workflow-Upgrade-Plan.md](process/Workflow-Upgrade-Plan.md) | Where the time goes (measured 2026-12-03..21), what Anthropic recommends now, and the proposed faster workflow (approved 2026-12-21) |

@@ -31,20 +31,21 @@ Helps people from the Middle East/North Africa (Egypt first) find a pathway to G
 
 ## How we work (founder's standing rules)
 
-1. **Approval before action.** State what you intend to do and wait for an explicit yes before coding, committing or pushing — every time. "add commit and push" is the usual go-ahead.
-2. **Plan mode for bigger work** (approved 2026-12-07): changes across several layers, payments, legal/consent, data migrations. Write the plan (goal, out of scope, data changes, how it will be verified), get approval, then code.
+1. **One approval per task** (approved 2026-12-21, `docs/process/Workflow-Upgrade-Plan.md`). Bug fix or small change: fix it, test it, commit and push to `dev`, then report cause, fix and proof — no "may I?" first. Feature or bigger change (several layers, payments, legal/consent, data): a short plan (goal, out of scope, data changes, how it will be checked), one "yes", then build it to the end, one commit per logical step, one report at the end.
+2. **Always ask first:** changes to the real Azure database (migrations, data fixes); Stripe live mode; merging to `main`; deleting real user data; a paid AI call; new legally sensitive user-facing wording (after `novira-legal-check`); a choice between options that changes the product.
 3. **Research agents** (approved 2026-12-07): for study-sized questions (several independent parts), use parallel research subagents writing findings with sources to files, then combine. Small factual questions: search directly. Official sources first; every claim with a URL; mark anything unconfirmed. Web answers end with a Sources list.
-4. **Verify for real** before saying "works/fixed/done": real HTTP calls and Playwright against running servers, never code reading alone. Use the `novira-verify` skill.
+4. **Verify what the change touches, for real** before saying "works/fixed/done": a test that runs the changed code, plus a real curl or Playwright check on the warm test servers for API/UI changes — never code reading alone. Full suites only for cross-cutting changes; CI runs everything on every push, and I check its result. Levels and commands: the `novira-verify` skill.
 5. **Breadth-first:** get each piece working end-to-end before polishing. Every shortcut or known gap gets tracked (in `docs/product/MVP-Launch-Plan.md` or the relevant doc), never silently dropped.
 6. **Legal work is paused** (prototype): track legal items, don't push them. Still run `novira-legal-check` on user-facing wording, data collection, consent, pricing tied to outcomes, or acting for a user.
-7. **Keep docs in sync** with every change, and keep this file short: new history goes to `docs/engineering/architecture/README.md` or the build log, not here.
+7. **Light docs:** per change, a clear commit message plus one dated line or short section in the matching `docs/engineering/architecture/*.md`. The MVP plan only when an item changes status; this file only when a rule or deploy blocker changes. The founder runs `/doc-sync` before a release or when docs drift.
+9. **A new session per task** (`/clear`): this file, the plan and git carry the state.
 8. **Opinion first:** give a recommendation, not a survey of options.
 
-**Tooling:** stack-specific rules load from `.claude/rules/backend.md` / `frontend.md` when those files are touched. Research goes through the `novira-research` skill (parallel `researcher` agents, which may only write to `docs/research/notes/`). The founder runs `/doc-sync` before committing. A PostToolUse hook runs ESLint on every edited frontend file and reports problems back.
+**Tooling:** stack-specific rules load from `.claude/rules/backend.md` / `frontend.md` when those files are touched. Research goes through the `novira-research` skill (parallel `researcher` agents, which may only write to `docs/research/notes/`). Hooks (`.claude/hooks/`): ESLint on every edited frontend file. Deny rules (`.claude/settings.json`) block pushing to `main` and force pushes.
 
 ## Hard rules
 
-- Never commit `frontend/src/lib/account-events.ts` (untracked on purpose).
+- `frontend/src/lib/account-events.ts` stays uncommitted (listed in `.git/info/exclude` on this machine).
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Work happens on `dev`; `main` is for PRs.
 - Never print secrets or the DB password. Never put the user's email or personal details into external requests.
 - Never restart the founder's own dev server on :5080/:3000 — run isolated instances (backend :5081, frontend :3001 with `NOVIRA_VERIFY_DIST_DIR=.next-verify`) for verification.

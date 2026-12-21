@@ -147,8 +147,9 @@ Compiled on 2026-12-07 from the existing docs (dated decisions only; spot-checke
 - 2026-12-07 — Docs moved into `docs/` with an index and this decision log — `docs/process/Working-Process-Review.md` §4
 - 2026-12-07 — `CLAUDE.md` cut to a short operating manual; history moved to the build log — `docs/process/Working-Process-Review.md` §4
 - 2026-12-07 — Plan mode as standard for multi-layer, payment, legal and migration work — `docs/process/Working-Process-Review.md` §4
-- 2026-12-07 — Only an ESLint hook for now; no `Stop` hook — `docs/process/Working-Process-Review.md` §4
+- 2026-12-07 — Only an ESLint hook for now; no `Stop` hook — `docs/process/Working-Process-Review.md` §4 *(superseded 2026-12-21)*
 - 2026-12-07 — Every new MVP feature ships with its tests; AI calls stubbed in CI — `docs/product/MVP-Launch-Plan.md` §1.5
+- 2026-12-21 — One approval per task (bug fixes run to commit+push on `dev`; features need one plan approval; a fixed list always asks), checks sized to the change with CI as the full run, "never" rules in deny rules and hooks (incl. a `Stop` hook), lighter docs, a new session per task — `docs/process/Workflow-Upgrade-Plan.md` §3
 
 ## Earlier decisions with no recorded date
 

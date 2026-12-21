@@ -20,6 +20,20 @@
     ],
     "additionalDirectories": [
       "C:/Users/beelw/AppData/Local/Temp/claude"
+    ],
+    "deny": [
+      "Bash(git push *main*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push *--force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *+*)",
+      "PowerShell(git push *main*)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f*)",
+      "PowerShell(git push *--force*)",
+      "PowerShell(git push * -f*)",
+      "PowerShell(git push *+*)"
     ]
   },
   "hooks": {
