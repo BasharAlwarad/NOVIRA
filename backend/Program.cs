@@ -4,6 +4,7 @@ using System.Net.Mail;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Novira.Backend.Data;
@@ -96,6 +97,14 @@ builder.Services.AddSingleton<DevDeletionLinkStore>();
 // (default true) can switch the hourly job off, e.g. for a second local
 // instance sharing the same database.
 builder.Services.AddScoped<ReminderService>();
+
+// G6 notification emails (Services/EmailNotifier.cs). The unsubscribe-link
+// tokens are signed with ASP.NET Data Protection; a fixed application name
+// keeps old links valid when the app moves folders (keys stay in the default
+// per-machine store; on Azure App Service that's the persisted %HOME%).
+builder.Services.AddDataProtection().SetApplicationName("Novira.Backend");
+builder.Services.AddSingleton<EmailPreferenceTokens>();
+builder.Services.AddScoped<EmailNotifier>();
 // Match-history retention (MatchHistory:RetentionMonths, default 24) runs
 // in the same hourly job — see MatchHistoryRetentionService.cs.
 builder.Services.AddScoped<MatchHistoryRetentionService>();
@@ -257,6 +266,7 @@ app.MapRevenueAdminEndpoints();
 app.MapInboxAdminEndpoints();
 app.MapAdminNavEndpoints();
 app.MapAccountEndpoints();
+app.MapEmailPreferencesEndpoints();
 app.MapMessagesEndpoints();
 app.MapPurchasesEndpoints();
 app.MapStripeWebhookEndpoints();

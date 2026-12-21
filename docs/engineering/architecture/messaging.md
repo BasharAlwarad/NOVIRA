@@ -2,6 +2,26 @@
 
 Part of the architecture docs — index: [README.md](README.md). Section text moved unchanged from `Architecture.md` on 2026-12-07.
 
+
+## G6 notification emails with unsubscribe (built 2026-12-21)
+
+MVP plan §2.4 G6, App-Review A3. A short email goes out next to six in-app messages, so people who don't open NOVIRA still hear about them.
+
+- **Which:** access ending soon (E1) and ended (E3), Gold fee overdue (D5), a payment that couldn't be recorded (`PaymentRecorder.RejectAsync`), CV and cover letter delivered (one email for both), and the Monday digest (I1, the count only). The last-day reminder (E2) stays in-app only.
+- **Content:** a subject, one generic line, a button to the page, and a footer link to the email settings (`MessageTemplates.Email*`). No match titles, amounts or document names. English only.
+- **Code:** `Services/EmailNotifier.cs` sends after the message is saved; a skipped or failed email never undoes the message. It skips users who turned the type off (`Users.EmailOptOut`, `[Flags] EmailCategory`) or whose deletion is scheduled. Wired into `ReminderService.TrySendAsync` (not on a dry run), `PaymentRecorder` and the CV deliver endpoint.
+- **Unsubscribe:**
+  - Every email has a signed link to `/email-preferences?token=…&type=…`, which needs no sign-in, shows the masked address and offers "Unsubscribe from …" plus all switches. Opening the page changes nothing, so link scanners can't unsubscribe anyone.
+  - Every email also carries `List-Unsubscribe` and `List-Unsubscribe-Post` (RFC 8058). The mail app POSTs to `/api/email-preferences/one-click`, which turns that type off.
+  - Tokens are signed with ASP.NET Data Protection (`EmailPreferenceTokens`, app name `Novira.Backend`). On the host the key store must survive restarts and deploys, or older links stop working: Azure App Service persists keys under `%HOME%`.
+- **Settings:** an "Emails" card on `/account/plan` and `/ar/account/plan` with four switches that save at once. Routes are `GET/PUT /account/email-preferences` (session) and `GET/PUT /email-preferences` plus `POST /email-preferences/one-click` (token); the public frontend routes have a per-visitor limit.
+- **Checks:** `NotificationEmailApiTests` (one email per type, opt-out stops it, no repeat, forged token refused, the account routes); `email-preferences.spec.ts` (the link from a fake email, one-click "Unsubscribe", a changed link refused, the account card in English and Arabic).
+- **Open:**
+  - The `AddUserEmailOptOut` migration on Azure (founder's yes).
+  - Real sending waits for the Resend domain.
+  - Legal: the privacy notice must name notification emails and Resend (L2), and the weekly digest goes on the lawyer's list for § 7 UWG (H7).
+  - WhatsApp and trial-ending emails (L10) come later.
+
 ## Two-way live messaging (Tier2+, built 2026-09-30)
 
 Closes the "documentation gap" flagged under "Message polling, not WebSockets" above — the founder explicitly asked for real two-way, live messaging once Tier 2 existed to justify it; Free/Tier1 keep the original one-way poll completely unchanged.

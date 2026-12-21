@@ -16,7 +16,10 @@ public class ResendEmailService(
     IConfiguration configuration,
     ILogger<ResendEmailService> logger) : IEmailSender
 {
-    public async Task<bool> SendAsync(string toEmail, string subject, string html)
+    public Task<bool> SendAsync(string toEmail, string subject, string html) =>
+        SendAsync(toEmail, subject, html, new Dictionary<string, string>());
+
+    public async Task<bool> SendAsync(string toEmail, string subject, string html, IReadOnlyDictionary<string, string> headers)
     {
         var apiKey = configuration["Resend:ApiKey"];
         var fromAddress = configuration["Resend:FromAddress"];
@@ -26,7 +29,9 @@ public class ResendEmailService(
             return false;
         }
 
-        var payload = new { from = fromAddress, to = new[] { toEmail }, subject, html };
+        object payload = headers.Count == 0
+            ? new { from = fromAddress, to = new[] { toEmail }, subject, html }
+            : new { from = fromAddress, to = new[] { toEmail }, subject, html, headers };
 
         using var httpClient = httpClientFactory.CreateClient();
         httpClient.Timeout = TimeSpan.FromSeconds(10);

@@ -986,6 +986,9 @@ namespace Novira.Backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("EmailOptOut")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("EnglishLevel")
                         .HasColumnType("integer");
 

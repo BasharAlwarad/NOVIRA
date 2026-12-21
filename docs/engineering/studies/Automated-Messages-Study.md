@@ -191,7 +191,7 @@ Legend — **Status:** ✅ exists · ✏️ exists, improve the text · 🆕 new
 ## 7. Open decisions for the founder
 
 1. ~~Match count in the Bronze/Silver welcome~~ **Decided 2026-12-03: the real number.**
-2. ~~Expiry reminders by email too, or in-app only?~~ **Decided 2026-12-03: in-app only.** Email is kept for very important things only.
+2. ~~Expiry reminders by email too, or in-app only?~~ **Decided 2026-12-03: in-app only.** Email is kept for very important things only. **Changed 2026-12-21 (G6, App-Review A3):** E1, E3, D5, PaymentUnrecorded, CV delivered and the weekly digest (I1) also send a short email; E2 (last day) stays in-app only. Every email can be turned off per type (`docs/engineering/architecture/messaging.md` "G6").
 3. **Win-back (E4) at all?** Recommended only when there's genuinely new to show, never a discount.
 4. ~~Tier 3 "Consultation Scheduled" (H1)~~ **Decided 2026-12-03: no message — scheduling stays in chat.**
 

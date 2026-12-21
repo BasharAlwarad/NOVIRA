@@ -148,7 +148,7 @@ public static class CvRequestsAdminEndpoints
         // marks the request Delivered as a side effect of something
         // genuinely having been delivered, not a separate manual step.
         group.MapPost("/{id:guid}/deliver", async (
-            Guid id, AppDbContext db, IDocumentStorage storage, IHubContext<MessagesHub> hub) =>
+            Guid id, AppDbContext db, IDocumentStorage storage, IHubContext<MessagesHub> hub, EmailNotifier emailNotifier) =>
         {
             var cvRequest = await db.CvRequests.FindAsync(id);
             if (cvRequest is null || string.IsNullOrWhiteSpace(cvRequest.CvContentJson)
@@ -189,6 +189,8 @@ public static class CvRequestsAdminEndpoints
             cvRequest.Status = CvRequestStatus.Delivered;
             cvRequest.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
+            // G6: one email for both documents.
+            await emailNotifier.SendAsync(cvRequest.UserId, EmailCategory.CvDelivered, MessageTemplates.EmailCvDelivered());
 
             var user = await db.Users.FindAsync(cvRequest.UserId);
             return Results.Ok(ToResponse(cvRequest, user?.Email ?? "(deleted user)", user?.ProfileUpdatedAt));

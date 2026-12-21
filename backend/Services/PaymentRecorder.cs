@@ -39,6 +39,7 @@ public class PaymentRecorder(
     AppDbContext db,
     IStripeClient stripe,
     IHubContext<MessagesHub> hub,
+    EmailNotifier emailNotifier,
     ILogger<PaymentRecorder> logger)
 {
     public const string RejectedUserMessage =
@@ -278,6 +279,7 @@ public class PaymentRecorder(
         if (await AddUnrecordedAsync(user.Id, user.Email, tier, session, reason))
         {
             await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.PaymentUnrecorded());
+            await emailNotifier.SendAsync(user.Id, EmailCategory.PaymentProblem, MessageTemplates.EmailPaymentProblem());
         }
         return new(PaymentOutcome.Rejected, Message: RejectedUserMessage);
     }

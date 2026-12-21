@@ -18,7 +18,8 @@ cd "$(dirname "$0")/../backend"
 export NOVIRA_TEST_DB=1
 
 case "${1:-run}" in
-  migrate) dotnet ef database update ;;
+  # Release: the Debug build is locked while the founder's :5080 server runs.
+  migrate) dotnet ef database update --configuration Release ;;
   run) Testing__FakeExternalServices=true dotnet run -c Release --urls http://localhost:5081 ;;
   --real) dotnet run -c Release --urls http://localhost:5081 ;;
   seed)

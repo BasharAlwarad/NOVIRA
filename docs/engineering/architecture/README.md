@@ -78,6 +78,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 
 ## [Messaging](messaging.md)
 
+- [G6 notification emails with unsubscribe (built 2026-12-21)](messaging.md#g6-notification-emails-with-unsubscribe-built-2026-12-21)
 - [Two-way live messaging (Tier2+, built 2026-09-30)](messaging.md#two-way-live-messaging-tier2-built-2026-09-30)
 - [Admin reply notifications (built 2026-09-30)](messaging.md#admin-reply-notifications-built-2026-09-30)
 - [In-app messaging (built 2026-08-27)](messaging.md#in-app-messaging-built-2026-08-27)

@@ -206,4 +206,9 @@ public class User
     // as a payment for carry-up credits, upgrade options or revenue — see
     // EffectiveTierCalculator.ComputeWithTrial.
     public DateTime? TrialEndsAt { get; set; }
+
+    // G6 (2026-12-21): notification email types this user turned off (on
+    // /account or through an email's unsubscribe link). None = all on.
+    // Sign-in and account-deletion emails are not in here: they always go.
+    public EmailCategory EmailOptOut { get; set; }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { EmailPreferencesSection } from '@/components/account/email-preferences-section';
 import Link from 'next/link';
 import { TrialStatus } from '@/components/trial-status';
 import type { Account } from '@/lib/contracts/account';
@@ -60,6 +61,7 @@ export default function AccountPlanPage() {
           <Tier3RequestCard effectiveTier={account.effectiveTier} compact placement="standalone" />
           <TierUpgradeOptions effectiveTier={account.effectiveTier} />
           <PaymentsList />
+          <EmailPreferencesSection />
         </>
       )}
     </AccountShell>

@@ -12,6 +12,11 @@ namespace Novira.Backend.Services;
 public interface IEmailSender
 {
     Task<bool> SendAsync(string toEmail, string subject, string html);
+
+    // G6 (2026-12-21): with extra headers (List-Unsubscribe). Senders that
+    // can't set headers fall back to the plain send.
+    Task<bool> SendAsync(string toEmail, string subject, string html, IReadOnlyDictionary<string, string> headers) =>
+        SendAsync(toEmail, subject, html);
 }
 
 public static class EmailSenderExtensions

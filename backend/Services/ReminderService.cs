@@ -25,7 +25,7 @@ public record ReminderRunResult(int Sent, List<string> Details);
 // POST /admin/reminders/run?asOf=... can simulate a future date for
 // verification — which is also why this doesn't reuse
 // EffectiveTierCalculator, whose clock is fixed to the real now.
-public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILogger<ReminderService> logger)
+public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, EmailNotifier emailNotifier, ILogger<ReminderService> logger)
 {
     public const string AccessEndingSoon = "AccessEndingSoon";   // E1
     public const string AccessLastDay = "AccessLastDay";         // E2
@@ -142,7 +142,8 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
     }
 
     private async Task<ReminderRunResult> TrySendAsync(
-        Guid userId, (string Kind, DateTime DueAt, MessageText Text) due, bool dryRun, ReminderRunResult result)
+        Guid userId, (string Kind, DateTime DueAt, MessageText Text) due, bool dryRun, ReminderRunResult result,
+        int digestCount = 0)
     {
         var (kind, dueAt, text) = due;
         var alreadySent = await db.SentReminders.AnyAsync(r => r.UserId == userId && r.Kind == kind && r.DueAt == dueAt);
@@ -169,9 +170,26 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
             return result;
         }
 
+        // G6: an email for the few kinds that need action (EmailNotifier.cs).
+        if (EmailFor(kind, digestCount) is { } email)
+        {
+            await emailNotifier.SendAsync(userId, email.Category, email.Text);
+        }
+
         result.Details.Add($"{kind} -> {userId} (due {dueAt:O}): {text.Subject}");
         return result with { Sent = result.Sent + 1 };
     }
+
+    // Which reminders also go out by email (G6). The last-day reminder stays
+    // in-app only, so a plan ending means at most two emails.
+    private static (EmailCategory Category, EmailText Text)? EmailFor(string kind, int digestCount) => kind switch
+    {
+        AccessEndingSoon => (EmailCategory.AccessExpiry, MessageTemplates.EmailAccessEndingSoon()),
+        AccessEnded => (EmailCategory.AccessExpiry, MessageTemplates.EmailAccessEnded()),
+        Tier3FeeOverdue => (EmailCategory.PaymentProblem, MessageTemplates.EmailPaymentProblem()),
+        WeeklyNewMatches => (EmailCategory.WeeklyDigest, MessageTemplates.EmailWeeklyDigest(digestCount)),
+        _ => null,
+    };
 
     // A message covering several matches: one SentReminder per match, all
     // saved with the message in one SaveChanges.
@@ -286,7 +304,7 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
             }
 
             var digest = PickWeeklyDigest(user, purchases, now, NewMatches);
-            if (digest is not null) result = await TrySendAsync(user.Id, digest.Value, dryRun, result);
+            if (digest is { } d) result = await TrySendAsync(user.Id, (d.Kind, d.DueAt, d.Text), dryRun, result, d.Count);
         }
         return result;
     }
@@ -400,7 +418,7 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
 
     // I1 — Mondays (UTC) only, so a week's approvals arrive as one message
     // rather than one per approval batch; keyed by the Monday's date.
-    private static (string, DateTime, MessageText)? PickWeeklyDigest(
+    private static (string Kind, DateTime DueAt, MessageText Text, int Count)? PickWeeklyDigest(
         User user, List<Purchase> purchases, DateTime now, Func<User, DateTime, List<MatchResult>> newMatches)
     {
         if (now.DayOfWeek != DayOfWeek.Monday || user.ProfileUpdatedAt is null) return null;
@@ -419,7 +437,8 @@ public class ReminderService(AppDbContext db, IHubContext<MessagesHub> hub, ILog
             || EffectiveTierCalculator.IsTrialActive(user.TrialEndsAt, now);
         var monday = DateTime.SpecifyKind(now.Date, DateTimeKind.Utc);
         return (WeeklyNewMatches, monday,
-            MessageTemplates.WeeklyNewMatches(matches.Select(m => (m.Title, m.Provider)).ToList(), detailsUnlocked));
+            MessageTemplates.WeeklyNewMatches(matches.Select(m => (m.Title, m.Provider)).ToList(), detailsUnlocked),
+            matches.Count);
     }
 
     private static bool Active(Purchase p, PurchaseTier tier, DateTime now) =>

@@ -21,6 +21,7 @@ Each item says what is wrong today, what others do, and what to change. Ranked b
 ### A3. Nothing NOVIRA sends ever leaves the app
 **Today:** every automatic message (payment welcome, expiry reminders, "any news?", the weekly new-matches digest, document approved…) is in-app only, by an earlier decision to keep email for important things. A user who doesn't open NOVIRA never sees any of it, so the reminders that are meant to bring people back can't.
 **What others do:** in-app inbox *plus* a notification channel. In Egypt the default business channel is WhatsApp; vendor data (not independent, treat as directional) puts WhatsApp opens far above email. Email is the minimum.
+**Built 2026-12-21 (part 1, G6):** the emails, per-type switches and unsubscribe; they reach real users once the Resend domain is verified. WhatsApp is still open.
 **Change:** (1) once the Resend domain is verified, send a short email for the few messages that need action (expiry, payment problem, CV delivered, weekly digest — with an unsubscribe); (2) later, offer WhatsApp notifications as an opt-in. Both need the consent wording (legal is paused — track it).
 
 ### A4. Magic links break in in-app browsers — add a typed code

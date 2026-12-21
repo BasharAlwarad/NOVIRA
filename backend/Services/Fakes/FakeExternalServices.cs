@@ -14,14 +14,17 @@ namespace Novira.Backend.Services.Fakes;
 // through DevMagicLinkStore, exactly as on a normal dev backend.
 public class FakeEmailSender(FakeEmailOutbox outbox) : IEmailSender
 {
-    public Task<bool> SendAsync(string toEmail, string subject, string html)
+    public Task<bool> SendAsync(string toEmail, string subject, string html) =>
+        SendAsync(toEmail, subject, html, new Dictionary<string, string>());
+
+    public Task<bool> SendAsync(string toEmail, string subject, string html, IReadOnlyDictionary<string, string> headers)
     {
-        outbox.Add(new FakeEmail(toEmail, subject, html, DateTime.UtcNow));
+        outbox.Add(new FakeEmail(toEmail, subject, html, DateTime.UtcNow, new Dictionary<string, string>(headers)));
         return Task.FromResult(true);
     }
 }
 
-public record FakeEmail(string To, string Subject, string Html, DateTime SentAt);
+public record FakeEmail(string To, string Subject, string Html, DateTime SentAt, Dictionary<string, string>? Headers = null);
 
 public class FakeEmailOutbox
 {

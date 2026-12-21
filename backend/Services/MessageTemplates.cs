@@ -5,6 +5,12 @@ namespace Novira.Backend.Services;
 
 public record MessageText(string Subject, string Body);
 
+// G6 (2026-12-21): the short email sent alongside an important in-app
+// message. Deliberately without details (no match titles, amounts or CV
+// names): the full message stays in the app, less personal data goes to the
+// email provider, and a plain email is harder for scammers to imitate.
+public record EmailText(string Subject, string Line, string ButtonLabel, string Path);
+
 // Every automated in-app message's wording, in one place (2026-12-03 —
 // docs/engineering/studies/Automated-Messages-Study.md §4, Phase 1). Before this, each message's
 // text was written inline at its own call site across 7 files; keeping
@@ -33,6 +39,37 @@ public static class MessageTemplates
         1 => "Your 1 match is now fully unlocked.",
         _ => $"All {matchCount} of your matches are now unlocked.",
     };
+
+    // ---- G6. Notification emails (EmailNotifier.cs) ------------------------
+    // Facts only, no upgrade pitch: the weekly digest is the one recurring
+    // email, and German law (UWG §7) treats promotion by email strictly.
+
+    public static EmailText EmailAccessEndingSoon() => new(
+        "Your NOVIRA plan ends soon",
+        "Your plan ends in a few days. Sign in to see the date and what stays on your account.",
+        "Open my plan", "/account");
+
+    public static EmailText EmailAccessEnded() => new(
+        "Your NOVIRA plan has ended",
+        "Your plan has ended. Nothing on your account was deleted. Sign in to see the details.",
+        "Open my plan", "/account");
+
+    public static EmailText EmailPaymentProblem() => new(
+        "About your NOVIRA payment",
+        "There's a message about your payment in your NOVIRA account. Please sign in to read it.",
+        "Read the message", "/account/messages");
+
+    public static EmailText EmailCvDelivered() => new(
+        "Your document from NOVIRA is ready",
+        "A document you asked for is ready. Sign in to download it from your messages.",
+        "Open my messages", "/account/messages");
+
+    public static EmailText EmailWeeklyDigest(int newMatchCount) => new(
+        newMatchCount == 1 ? "1 new match on NOVIRA this week" : $"{newMatchCount} new matches on NOVIRA this week",
+        newMatchCount == 1
+            ? "1 new opportunity that fits your profile was added this week."
+            : $"{newMatchCount} new opportunities that fit your profile were added this week.",
+        "See my matches", "/matches");
 
     // ---- A. Account -------------------------------------------------------
 
