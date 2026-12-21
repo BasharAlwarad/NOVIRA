@@ -35,6 +35,9 @@ public record OpportunityResponse(
 public record UpdateOpportunityStatusRequest(OpportunityStatus Status);
 public record SetOccupationFieldRequest(string? OccupationField);
 public record ArchiveOpportunityRequest(string? Reason);
+public record BulkOpportunityStatusRequest(List<Guid>? Ids, OpportunityStatus Status);
+public record BulkSkipped(Guid Id, string Reason);
+public record BulkOpportunityStatusResponse(List<OpportunityResponse> Updated, List<BulkSkipped> Skipped);
 
 // The manual-curation counterpart to OpportunitySyncService — for sources
 // with no API to sync from (currently: all University data). Deliberately
@@ -62,6 +65,8 @@ public record CreateOpportunityRequest(
 
 public static class OpportunitiesAdminEndpoints
 {
+    public const int MaxBulkIds = 500;
+
     private static OpportunityResponse ToResponse(Opportunity o) => new(
         o.Id, o.Title, o.Provider, o.Path, o.Location, o.Description, o.SourceUrl,
         o.Source, o.SourceRef, o.OccupationField, o.RequiredGermanLevel, o.RequiredEnglishLevel,
@@ -153,6 +158,60 @@ public static class OpportunitiesAdminEndpoints
             approvedCache.Invalidate();
 
             return Results.Ok(ToResponse(opportunity));
+        });
+
+        // Bulk review (2026-12-21, MVP plan §1.4 G1): approve or deny many
+        // Pending listings at once, with the same rules as one at a time.
+        // Only Pending rows change (a bulk action never reopens a decided or
+        // archived listing); approving skips a listing without an occupation
+        // field and says so. One query and one save: each round trip to the
+        // database costs ~170 ms.
+        group.MapPost("/bulk-status", async (BulkOpportunityStatusRequest request, AppDbContext db, ApprovedOpportunityCache approvedCache) =>
+        {
+            if (request.Status is not (OpportunityStatus.Approved or OpportunityStatus.Denied))
+            {
+                return Results.BadRequest(new { message = "Status must be Approved or Denied." });
+            }
+            var ids = (request.Ids ?? []).Distinct().ToList();
+            if (ids.Count == 0 || ids.Count > MaxBulkIds)
+            {
+                return Results.BadRequest(new { message = $"Pick between 1 and {MaxBulkIds} listings." });
+            }
+
+            var found = await db.Opportunities.Where(o => ids.Contains(o.Id)).ToListAsync();
+            var skipped = ids.Where(id => found.All(o => o.Id != id))
+                .Select(id => new BulkSkipped(id, "Not found."))
+                .ToList();
+            var updated = new List<Opportunity>();
+            var now = DateTime.UtcNow;
+            foreach (var opportunity in found)
+            {
+                if (opportunity.Status != OpportunityStatus.Pending)
+                {
+                    skipped.Add(new BulkSkipped(opportunity.Id, $"Already {opportunity.Status}."));
+                }
+                else if (request.Status == OpportunityStatus.Approved && string.IsNullOrWhiteSpace(opportunity.OccupationField))
+                {
+                    skipped.Add(new BulkSkipped(opportunity.Id, "No occupation field."));
+                }
+                else
+                {
+                    opportunity.Status = request.Status;
+                    opportunity.ReviewedAt = now;
+                    updated.Add(opportunity);
+                }
+            }
+
+            if (updated.Count > 0)
+            {
+                await db.SaveChangesAsync();
+                if (request.Status == OpportunityStatus.Approved)
+                {
+                    approvedCache.Invalidate();
+                }
+            }
+
+            return Results.Ok(new BulkOpportunityStatusResponse(updated.Select(ToResponse).ToList(), skipped));
         });
 
         // Sets or changes a listing's occupation field (added 2026-12-06) —

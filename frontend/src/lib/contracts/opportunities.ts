@@ -79,3 +79,10 @@ export interface Opportunity {
   // University (docs/engineering/studies/Matching-Algorithm-Study.md §11).
   isDualStudy: boolean;
 }
+
+// POST /admin/opportunities/bulk-status (bulk review, 2026-12-21): only
+// Pending listings change; the others come back in `skipped` with a reason.
+export interface BulkOpportunityStatusResult {
+  updated: Opportunity[];
+  skipped: { id: string; reason: string }[];
+}

@@ -336,13 +336,13 @@ function SidebarContents({
   return (
     <div className="flex w-full flex-col overflow-y-auto px-3 py-5">
       <p className="px-3 text-sm font-bold tracking-tight text-slate-950">
-        NOVIRA <span className="font-medium text-slate-400">admin</span>
+        NOVIRA <span className="font-medium text-slate-500">admin</span>
       </p>
 
       <nav className="mt-6 flex-1 space-y-6" aria-label="Admin">
         {NAV_GROUPS.map((group) => (
           <div key={group.title}>
-            <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{group.title}</p>
+            <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{group.title}</p>
             <ul className="mt-2 space-y-0.5">
               {group.items.map((item) => {
                 const active = isActive(pathname, item.href);

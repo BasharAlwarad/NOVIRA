@@ -1,13 +1,24 @@
-import { cardWithButton, expect, expectAccessible, signIn, test } from './support/fixtures';
-import { asUser, endTrial, registerPaidSession, sendCheckoutWebhook } from './support/api';
+import { cardWithButton, expect, expectAccessible, signIn, test, type TestData } from './support/fixtures';
+import { asUser, DEFAULT_PROFILE, endTrial, registerPaidSession, sendCheckoutWebhook } from './support/api';
 import { E2E_ADMIN_KEY } from './support/env';
 
 // Journeys 2, 3 and 6: what a Free user sees, paying for Bronze, and a
 // listing the admin approves reaching a matching user.
 
+// These tests count the matches a user sees. Each viewport gets a field no
+// other test uses (and with no related fields), so the phone and desktop
+// copies of this file, which may run at the same time, and the other files'
+// welding listings never show up in each other's counts.
+const field = () => (test.info().project.name === 'desktop' ? 'scaffolding' : 'glazing');
+const listingOptions = (options: Parameters<TestData['listing']>[0] = {}) => ({
+  occupationField: field(),
+  ...options,
+});
+const profile = () => ({ ...DEFAULT_PROFILE, occupationField: field() });
+
 test('Free user after the trial: one open match per path, the rest locked', async ({ page, data }) => {
-  for (let i = 0; i < 3; i++) await data.listing();
-  const user = await data.user();
+  for (let i = 0; i < 3; i++) await data.listing(listingOptions());
+  const user = await data.user(profile());
   await endTrial(user);
   await signIn(page, user);
 
@@ -20,8 +31,8 @@ test('Free user after the trial: one open match per path, the rest locked', asyn
 });
 
 test('During the trial every match is open, with the days left', async ({ page, data }) => {
-  for (let i = 0; i < 2; i++) await data.listing();
-  const user = await data.user();
+  for (let i = 0; i < 2; i++) await data.listing(listingOptions());
+  const user = await data.user(profile());
   await signIn(page, user);
 
   await page.goto('/matches');
@@ -31,8 +42,8 @@ test('During the trial every match is open, with the days left', async ({ page, 
 });
 
 test('Paying for Bronze opens every match (checkout link, redirect and webhook)', async ({ page, data }) => {
-  for (let i = 0; i < 3; i++) await data.listing();
-  const user = await data.user();
+  for (let i = 0; i < 3; i++) await data.listing(listingOptions());
+  const user = await data.user(profile());
   await endTrial(user);
   await signIn(page, user);
 
@@ -64,8 +75,8 @@ test('Paying for Bronze opens every match (checkout link, redirect and webhook)'
 });
 
 test('A listing the admin approves in the admin page appears for a matching user', async ({ page, data }) => {
-  const listing = await data.listing({ approve: false });
-  const user = await data.user();
+  const listing = await data.listing(listingOptions({ approve: false }));
+  const user = await data.user(profile());
 
   // User: a Pending listing isn't shown.
   await signIn(page, user);
@@ -83,4 +94,42 @@ test('A listing the admin approves in the admin page appears for a matching user
   // User: it's there now.
   await page.goto('/matches');
   await expect(page.getByRole('heading', { name: listing.title })).toBeVisible();
+});
+
+test('Bulk review: filter, select, approve some and deny the rest; approved ones reach a matching user', async ({ page, data }) => {
+  const tag = Math.random().toString(36).slice(2, 8);
+  const [a, b, c] = await Promise.all(
+    ['A', 'B', 'C'].map((n) => data.listing(listingOptions({ approve: false, title: `[test] Bulk ${tag} ${n}` }))),
+  );
+  const user = await data.user(profile());
+
+  await page.goto('/');
+  await page.evaluate((key) => sessionStorage.setItem('novira.admin.key', key), E2E_ADMIN_KEY);
+  await page.goto('/admin/opportunities');
+  await page.getByRole('searchbox', { name: 'Search title, provider or place' }).fill(`Bulk ${tag}`);
+  await expect(page.getByTestId('admin-listing-row')).toHaveCount(3);
+
+  const bar = page.getByTestId('bulk-action-bar');
+  await bar.getByRole('checkbox').check();
+  await expect(bar.getByText('3 selected')).toBeVisible();
+  await page.getByRole('checkbox', { name: `Select ${c.title}` }).uncheck();
+  await expect(bar.getByText('2 selected')).toBeVisible();
+  await expectAccessible(page);
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await bar.getByRole('button', { name: 'Approve selected' }).click();
+  await expect(page.getByRole('status')).toHaveText('Approved 2.');
+  await expect(page.getByTestId('admin-listing-row')).toHaveCount(1); // A and B left the Pending tab
+
+  await page.getByRole('checkbox', { name: `Select ${c.title}` }).check();
+  page.once('dialog', (dialog) => dialog.accept());
+  await bar.getByRole('button', { name: 'Deny selected' }).click();
+  await expect(page.getByRole('status')).toHaveText('Denied 1.');
+  await expect(page.getByTestId('admin-listing-row')).toHaveCount(0);
+
+  await signIn(page, user);
+  await page.goto('/matches');
+  await expect(page.getByRole('heading', { name: a.title })).toBeVisible();
+  await expect(page.getByRole('heading', { name: b.title })).toBeVisible();
+  await expect(page.getByRole('heading', { name: c.title })).toHaveCount(0);
 });

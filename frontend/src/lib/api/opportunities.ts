@@ -1,4 +1,5 @@
 import type {
+  BulkOpportunityStatusResult,
   CreateOpportunityRequest,
   Opportunity,
   OpportunityStatus,
@@ -105,6 +106,27 @@ export async function updateOpportunityStatus(
   }
 
   return (await response.json()) as Opportunity;
+}
+
+// Bulk review (2026-12-21): approves or denies many Pending listings in one
+// call. Rows the backend must not change come back in `skipped`.
+export async function bulkUpdateOpportunityStatus(
+  adminKey: string,
+  ids: string[],
+  status: Extract<OpportunityStatus, 'Approved' | 'Denied'>
+): Promise<BulkOpportunityStatusResult> {
+  const response = await adminFetch('/api/admin/opportunities/bulk-status', adminKey, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, status }),
+  });
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(body?.message ?? 'Failed to update the selected listings.');
+  }
+
+  return (await response.json()) as BulkOpportunityStatusResult;
 }
 
 // Sets a listing's occupation field (added 2026-12-06) — a listing

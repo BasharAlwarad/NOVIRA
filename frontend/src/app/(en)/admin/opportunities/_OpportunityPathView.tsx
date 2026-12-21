@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import {
   AdminUnauthorizedError,
   archiveOpportunity,
+  bulkUpdateOpportunityStatus,
   checkStaleAusbildung,
   createOpportunity,
   generateUniversity,
@@ -16,6 +17,15 @@ import {
 } from '@/lib/api/opportunities';
 import type { CreateOpportunityRequest, Opportunity, OpportunityPath } from '@/lib/contracts/opportunities';
 import { useAdminKey } from '@/hooks/useAdminKey';
+import {
+  bulkResultMessage,
+  fieldCounts,
+  filterListings,
+  NO_FILTERS,
+  selectableIds,
+  type ListingFilters,
+} from '@/lib/admin-listing-filters';
+import { BulkActionBar, ListingFilterBar } from './_bulk-review';
 import {
   AddOpportunityForm,
   computeStatusCounts,
@@ -43,6 +53,10 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
   const [staleCandidates, setStaleCandidates] = useState<StaleCandidate[] | null>(null);
   const [staleMessage, setStaleMessage] = useState<string | null>(null);
   const [onlyMissingField, setOnlyMissingField] = useState(false);
+  const [filters, setFilters] = useState<ListingFilters>(NO_FILTERS);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const searchParams = useSearchParams();
   const statusFilter = (searchParams.get('status') as StatusFilter | null) ?? 'Pending';
 
@@ -77,6 +91,43 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
       } else {
         setError('Failed to update that opportunity.');
       }
+    }
+  };
+
+  const toggleSelected = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  // Acts only on selected rows that are shown now, so a filter change never
+  // decides listings the admin can't see.
+  const handleBulkDecide = async (ids: string[], status: 'Approved' | 'Denied') => {
+    if (ids.length === 0 || bulkBusy) return;
+    const question =
+      status === 'Approved'
+        ? `Approve ${ids.length} listing${ids.length === 1 ? '' : 's'}? They become visible to matching users.`
+        : `Deny ${ids.length} listing${ids.length === 1 ? '' : 's'}? Users will never see them.`;
+    if (!window.confirm(question)) return;
+
+    setBulkBusy(true);
+    setBulkMessage(null);
+    try {
+      const result = await bulkUpdateOpportunityStatus(adminKey, ids, status);
+      const byId = new Map(result.updated.map((o) => [o.id, o]));
+      setOpportunities((current) => current?.map((item) => byId.get(item.id) ?? item) ?? null);
+      setSelected((current) => new Set([...current].filter((id) => !byId.has(id))));
+      setBulkMessage(bulkResultMessage(status, result.updated.length, result.skipped));
+    } catch (err) {
+      if (err instanceof AdminUnauthorizedError) {
+        clearAdminKey();
+      } else {
+        setBulkMessage(err instanceof Error ? err.message : 'Failed to update the selected listings.');
+      }
+    } finally {
+      setBulkBusy(false);
     }
   };
 
@@ -203,12 +254,15 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
   // listings stopped matching everyone.
   const missingField = pathOpportunities.filter((o) => !o.occupationField && o.status !== 'Denied');
   const liveMissingField = missingField.filter((o) => o.status === 'Approved').length;
-  const visible =
+  const statusVisible =
     opportunities === null
       ? []
       : onlyMissingField
         ? missingField
         : filterByStatus(pathOpportunities, statusFilter);
+  const visible = filterListings(statusVisible, filters);
+  const visibleSelectable = selectableIds(visible);
+  const selectedVisible = visibleSelectable.filter((id) => selected.has(id));
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6">
@@ -299,6 +353,31 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
 
         <AddOpportunityForm path={path} onSubmit={handleAddOpportunity} />
 
+        {opportunities !== null && (
+          <>
+            <ListingFilterBar
+              filters={filters}
+              onChange={setFilters}
+              fields={fieldCounts(statusVisible)}
+              shown={visible.length}
+              total={statusVisible.length}
+            />
+            <BulkActionBar
+              selectableCount={visibleSelectable.length}
+              selectedCount={selectedVisible.length}
+              busy={bulkBusy}
+              onSelectAll={() => setSelected((current) => new Set([...current, ...visibleSelectable]))}
+              onClear={() => setSelected((current) => new Set([...current].filter((id) => !visibleSelectable.includes(id))))}
+              onDecide={(status) => handleBulkDecide(selectedVisible, status)}
+            />
+            {bulkMessage && (
+              <p className="mt-2 text-sm text-slate-700" role="status">
+                {bulkMessage}
+              </p>
+            )}
+          </>
+        )}
+
         {opportunities === null ? (
           <p className="mt-8 text-sm text-slate-500">Loading…</p>
         ) : (
@@ -310,6 +389,8 @@ function OpportunityPathViewContent({ path }: { path: OpportunityPath }) {
                 onDecide={handleDecide}
                 onArchive={handleArchive}
                 onSetOccupationField={handleSetOccupationField}
+                selected={selected.has(opportunity.id)}
+                onToggleSelected={toggleSelected}
               />
             ))}
             {visible.length === 0 && (

@@ -11,7 +11,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const projectDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+// Uppercase drive letter: Vitest started from `c:\...` (as CLAUDE_PROJECT_DIR
+// can be) loads itself twice and every test file fails with "Vitest failed to
+// find the current suite" (found 2026-12-21).
+const projectDir = (process.env.CLAUDE_PROJECT_DIR || process.cwd()).replace(/^[a-z]:/, (drive) => drive.toUpperCase());
 const stateDir = path.join(projectDir, '.verify');
 const editedFile = path.join(stateDir, 'edited.txt');
 const lastFailureFile = path.join(stateDir, 'last-stop-failure.txt');

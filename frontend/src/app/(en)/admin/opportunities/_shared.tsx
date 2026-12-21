@@ -86,11 +86,16 @@ export function OpportunityRow({
   onDecide,
   onArchive,
   onSetOccupationField,
+  selected,
+  onToggleSelected,
 }: {
   opportunity: Opportunity;
   onDecide: (id: string, status: 'Approved' | 'Denied') => void;
   onArchive?: (id: string, reason: string | undefined) => void;
   onSetOccupationField: (id: string, occupationField: string) => Promise<void>;
+  /** Bulk review (2026-12-21): a checkbox on Pending rows when given. */
+  selected?: boolean;
+  onToggleSelected?: (id: string) => void;
 }) {
   const [archiving, setArchiving] = useState(false);
   const [editingField, setEditingField] = useState(false);
@@ -116,10 +121,23 @@ export function OpportunityRow({
   const factsLine = [compensationOrTuition, ...timelineParts].filter(Boolean);
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5">
+    <div
+      className={`rounded-3xl border bg-white p-5 ${selected ? 'border-emerald-400 ring-1 ring-emerald-400' : 'border-slate-200'}`}
+      data-testid="admin-listing-row"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+        <div className="flex items-start gap-3">
+          {onToggleSelected && opportunity.status === 'Pending' && (
+            <input
+              type="checkbox"
+              checked={!!selected}
+              onChange={() => onToggleSelected(opportunity.id)}
+              aria-label={`Select ${opportunity.title}`}
+              className="checkbox checkbox-sm mt-1"
+            />
+          )}
+          <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
             {opportunity.path}
           </p>
           <h2 className="mt-1 text-base font-semibold text-slate-950">
@@ -129,6 +147,7 @@ export function OpportunityRow({
             {opportunity.provider}
             {opportunity.location ? ` — ${opportunity.location}` : ''}
           </p>
+          </div>
         </div>
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLES[opportunity.status]}`}
@@ -238,7 +257,7 @@ export function OpportunityRow({
           href={opportunity.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="mt-2 inline-block text-xs text-slate-400 underline underline-offset-2 hover:text-slate-600"
+          className="mt-2 inline-block text-xs text-slate-500 underline underline-offset-2 hover:text-slate-700"
         >
           {opportunity.sourceUrl}
         </a>

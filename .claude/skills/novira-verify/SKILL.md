@@ -43,4 +43,4 @@ Stand-ins answer every AI call on the test servers. A real paid call (`scripts/t
 - Tailwind `uppercase` changes `innerText()`: match case-insensitively or on structure.
 - Visiting `/ar` makes the site remember Arabic; clear cookies for English pages.
 - A first visit on `next dev` compiles the page; `verify.sh up` warms the main pages. A single flaky failure: rerun with `--last-failed` before chasing it.
-- Vitest sometimes reports "failed to find the current suite" once; a rerun passes.
+- Vitest "failed to find the current suite" (or `reading 'config'` in `describe`) = the run started from a lowercase drive (`c:\...`); Vite then loads `vitest` twice. Start from `C:` (Git Bash `cd /c/...` does). Not flaky, not a test bug.
