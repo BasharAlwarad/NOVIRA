@@ -7,6 +7,10 @@
 // (step 1…14) → "Assessment completed" → /assessment/result →
 // "Sign-in link requested" → "Signed in" → /plans/* page views →
 // "Checkout started" → "Payment confirmed".
+//
+// The B3 trial (2026-12-21): "Trial started" (a sign-in started the 14-day
+// trial) → "Trial ended seen" (the after-trial banner on /matches, once
+// per browser) → "Checkout started" → "Payment confirmed".
 
 export type AnalyticsEvent =
   | 'Assessment step'
@@ -14,7 +18,9 @@ export type AnalyticsEvent =
   | 'Sign-in link requested'
   | 'Signed in'
   | 'Checkout started'
-  | 'Payment confirmed';
+  | 'Payment confirmed'
+  | 'Trial started'
+  | 'Trial ended seen';
 
 type Props = Record<string, string | number | boolean>;
 

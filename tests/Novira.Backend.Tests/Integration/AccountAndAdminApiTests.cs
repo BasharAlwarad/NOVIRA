@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Novira.Backend.Models;
 
 namespace Novira.Backend.Tests.Integration;
 
@@ -37,9 +38,45 @@ public class AccountAndAdminApiTests(NoviraApiFactory factory) : ApiTestBase(fac
                 new { title = "x", provider = "y", path = "Ausbildung" }, key: key)).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await AdminAsync(HttpMethod.Delete, $"/admin/users/{someId}", key: key)).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await AdminAsync(HttpMethod.Get, "/dev/fake-email?to=a@example.com", key: key)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await AdminAsync(HttpMethod.Get, "/admin/interview-practice-cost", key: key)).StatusCode);
         }
 
         Assert.Equal(HttpStatusCode.OK, (await AdminAsync(HttpMethod.Get, "/admin/opportunities")).StatusCode);
+    }
+
+    // G15 cost overview (2026-12-21): answers, people and cost per period.
+    // Read as a difference, since other tests may leave rows behind briefly.
+    [TestDbFact]
+    public async Task Interview_practice_cost_counts_answers_people_and_cost_per_period()
+    {
+        async Task<System.Text.Json.Nodes.JsonNode> CostAsync() =>
+            await ReadJsonAsync(await AdminAsync(HttpMethod.Get, "/admin/interview-practice-cost"));
+        var before = await CostAsync();
+
+        var user = await SignUpAsync();
+        await WithDbAsync(async db =>
+        {
+            foreach (var daysAgo in new[] { 3, 20, 60 })
+            {
+                db.InterviewPracticeUsages.Add(new InterviewPracticeUsage
+                {
+                    UserId = user.Id, QuestionId = "test", CreatedAt = DateTime.UtcNow.AddDays(-daysAgo),
+                    InputTokens = 1000, OutputTokens = 500, EstimatedCostUsd = 0.01m,
+                });
+            }
+            await db.SaveChangesAsync();
+        });
+        var after = await CostAsync();
+
+        int Answers(System.Text.Json.Nodes.JsonNode n, string period) => n[period]!["answers"]!.GetValue<int>();
+        int People(System.Text.Json.Nodes.JsonNode n, string period) => n[period]!["people"]!.GetValue<int>();
+        decimal Cost(System.Text.Json.Nodes.JsonNode n, string period) => n[period]!["estimatedCostUsd"]!.GetValue<decimal>();
+        foreach (var (period, count) in new[] { ("last7Days", 1), ("last30Days", 2), ("allTime", 3) })
+        {
+            Assert.Equal(count, Answers(after, period) - Answers(before, period));
+            Assert.Equal(1, People(after, period) - People(before, period));
+            Assert.Equal(0.01m * count, Cost(after, period) - Cost(before, period));
+        }
     }
 
     [TestDbFact]

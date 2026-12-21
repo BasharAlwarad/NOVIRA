@@ -1,6 +1,7 @@
 import type {
   AdminNavCounts,
   AdminRevenue,
+  AdminInterviewPracticeCost,
   AdminUnrecordedPayment,
   AdminUserDetail,
   AdminUserListItem,
@@ -63,6 +64,16 @@ export async function getRevenue(adminKey: string): Promise<AdminRevenue> {
   }
 
   return (await response.json()) as AdminRevenue;
+}
+
+export async function getInterviewPracticeCost(adminKey: string): Promise<AdminInterviewPracticeCost> {
+  const response = await adminFetch('/api/admin/interview-practice-cost', adminKey);
+
+  if (!response.ok) {
+    throw new Error('Failed to load interview practice cost.');
+  }
+
+  return (await response.json()) as AdminInterviewPracticeCost;
 }
 
 export async function listUnrecordedPayments(adminKey: string): Promise<AdminUnrecordedPayment[]> {

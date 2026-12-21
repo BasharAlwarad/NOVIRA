@@ -36,6 +36,15 @@ public record AdminUnrecordedPaymentResponse(
     DateTime CreatedAt,
     DateTime? ResolvedAt);
 
+// G15 cost overview (added 2026-12-21): what the AI interview-practice
+// feedback costs, from InterviewPracticeUsages (one row per successful AI
+// call; answers are never stored). Estimated from the real token counts.
+public record InterviewPracticePeriod(int Answers, int People, decimal EstimatedCostUsd);
+public record AdminInterviewPracticeCostResponse(
+    InterviewPracticePeriod Last7Days,
+    InterviewPracticePeriod Last30Days,
+    InterviewPracticePeriod AllTime);
+
 public static class RevenueAdminEndpoints
 {
     public static void MapRevenueAdminEndpoints(this IEndpointRouteBuilder app)
@@ -67,6 +76,27 @@ public static class RevenueAdminEndpoints
                 DeletedAccountPurchaseCount: archivedCount);
 
             return Results.Ok(response);
+        }).AddEndpointFilter<AdminAuthFilter>();
+
+        app.MapGet("/admin/interview-practice-cost", async (AppDbContext db) =>
+        {
+            // Small table (at most 10 rows per Silver user per day): one
+            // round trip, summed here.
+            var rows = await db.InterviewPracticeUsages
+                .Select(u => new { u.UserId, u.CreatedAt, u.EstimatedCostUsd })
+                .ToListAsync();
+            var now = DateTime.UtcNow;
+            InterviewPracticePeriod Since(DateTime? from)
+            {
+                var period = rows.Where(r => from is null || r.CreatedAt > from).ToList();
+                return new InterviewPracticePeriod(
+                    period.Count,
+                    period.Select(r => r.UserId).Distinct().Count(),
+                    period.Sum(r => r.EstimatedCostUsd));
+            }
+
+            return Results.Ok(new AdminInterviewPracticeCostResponse(
+                Since(now.AddDays(-7)), Since(now.AddDays(-30)), Since(null)));
         }).AddEndpointFilter<AdminAuthFilter>();
 
         app.MapGet("/admin/unrecorded-payments", async (AppDbContext db) =>

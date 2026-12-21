@@ -115,6 +115,19 @@ public class AuthApiTests(NoviraApiFactory factory) : ApiTestBase(factory)
         Assert.Equal("electrician", await StoredFieldAsync(user.Email));
     }
 
+    // B3 analytics (2026-12-21): only the sign-in that starts the trial says so.
+    [TestDbFact]
+    public async Task Only_the_first_sign_in_reports_that_the_trial_started()
+    {
+        var email = NewEmail();
+        var first = await VerifyCodeAsync(email, (await RequestLinkAsync(email)).Code);
+        await TrackAsync(email);
+        Assert.True((await ReadJsonAsync(first))["trialStarted"]!.GetValue<bool>());
+
+        var second = await VerifyCodeAsync(email, (await RequestLinkAsync(email)).Code);
+        Assert.False((await ReadJsonAsync(second))["trialStarted"]!.GetValue<bool>());
+    }
+
     [TestDbFact]
     public async Task Requests_without_a_session_are_refused()
     {

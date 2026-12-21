@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AdminUnauthorizedError,
+  getInterviewPracticeCost,
   getRevenue,
   listUnrecordedPayments,
   resolveUnrecordedPayment,
 } from '@/lib/api/admin-users';
-import type { AdminRevenue, AdminUnrecordedPayment } from '@/lib/contracts/admin-users';
+import type { AdminInterviewPracticeCost, AdminRevenue, AdminUnrecordedPayment } from '@/lib/contracts/admin-users';
 import { useAdminKey } from '@/hooks/useAdminKey';
 import { useAdminNavCounts } from '@/hooks/useAdminNavCounts';
 
@@ -149,6 +150,62 @@ function TierRow({ label, amountEur, totalEur }: { label: string; amountEur: num
   );
 }
 
+// G15 (2026-12-21): what the AI interview-practice feedback costs. Its own
+// fetch, so a failure here never hides the revenue figures.
+function InterviewPracticeCostPanel() {
+  const { adminKey } = useAdminKey();
+  const [cost, setCost] = useState<AdminInterviewPracticeCost | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    getInterviewPracticeCost(adminKey)
+      .then(setCost)
+      .catch((err) => {
+        if (err instanceof AdminUnauthorizedError) return;
+        setFailed(true);
+      });
+  }, [adminKey]);
+
+  const rows: [string, keyof AdminInterviewPracticeCost][] = [
+    ['Last 7 days', 'last7Days'],
+    ['Last 30 days', 'last30Days'],
+    ['All time', 'allTime'],
+  ];
+
+  return (
+    <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-5">
+      <h2 className="text-sm font-semibold text-slate-900">AI cost: interview practice</h2>
+      <p className="mt-1 text-xs text-slate-500">
+        Estimated from the real token counts of each AI feedback (Silver and Gold). Answers aren&apos;t stored.
+      </p>
+      {failed && <p className="mt-3 text-sm text-red-600">Failed to load interview practice cost.</p>}
+      {cost === null && !failed && <p className="mt-3 text-sm text-slate-500">Loading…</p>}
+      {cost && (
+        <table className="mt-4 w-full text-sm">
+          <thead>
+            <tr className="text-start text-xs text-slate-500">
+              <th className="pb-2 text-start font-medium">Period</th>
+              <th className="pb-2 text-end font-medium">Answers</th>
+              <th className="pb-2 text-end font-medium">People</th>
+              <th className="pb-2 text-end font-medium">Estimated cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([label, key]) => (
+              <tr key={key} className="border-t border-slate-100">
+                <td className="py-2 text-slate-700">{label}</td>
+                <td className="py-2 text-end tabular-nums text-slate-900">{cost[key].answers}</td>
+                <td className="py-2 text-end tabular-nums text-slate-900">{cost[key].people}</td>
+                <td className="py-2 text-end tabular-nums text-slate-900">${cost[key].estimatedCostUsd.toFixed(3)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 // A separate, app-wide aggregate panel (not the per-user "Plan & payments"
 // figure already shown on /admin/users/profiles/{id}) — built 2026-12-02,
 // the founder's own ask for a total-payments view distinct from the
@@ -215,6 +272,8 @@ export default function AdminRevenuePage() {
             </div>
           </>
         )}
+
+        <InterviewPracticeCostPanel />
       </section>
     </main>
   );

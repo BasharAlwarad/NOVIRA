@@ -967,13 +967,16 @@ export function EditableProfileSection({ account }: { account: Account }) {
   const cvGroupVisible = cvGroupOpen || saveStatus === 'blocked';
   const showSaveButton = isDirty || saveStatus !== 'idle';
 
+  // White text needs a dark enough background (WCAG AA 4.5:1): emerald-500
+  // and amber-500 were about 2.5:1 and 2.1:1; the -700 shades are about
+  // 5.5:1 and 5:1 (2026-12-21).
   const saveButtonClass =
     saveStatus === 'success'
-      ? 'bg-emerald-500 shadow-emerald-900/30 hover:bg-emerald-600'
+      ? 'bg-emerald-700 shadow-emerald-900/30 hover:bg-emerald-800'
       : saveStatus === 'error'
         ? 'bg-red-600 shadow-red-900/30 hover:bg-red-700'
         : saveStatus === 'blocked'
-          ? 'bg-amber-500 shadow-amber-900/30 hover:bg-amber-600'
+          ? 'bg-amber-700 shadow-amber-900/30 hover:bg-amber-800'
           : 'bg-blue-600 shadow-blue-900/30 hover:bg-blue-700';
 
   const saveButtonLabel =
@@ -1045,6 +1048,12 @@ export function EditableProfileSection({ account }: { account: Account }) {
             <p className="mt-1 text-xs text-slate-500">
               {t.matchingProfileIntro}
             </p>
+            <Link
+              href={localizedHref('/assessment/edit', lang)}
+              className="mt-1 inline-block text-xs font-semibold text-emerald-700 underline underline-offset-2"
+            >
+              {t.stepByStep}
+            </Link>
           </div>
           <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
             {t.cvStatus(t.intakeStatus[intakeStatus])}

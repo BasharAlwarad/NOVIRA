@@ -40,6 +40,8 @@ export type VerifyRequest = { token: string } | { email: string; code: string };
 export interface VerifyResponse {
   email: string;
   hasProfile: boolean;
+  // This sign-in started the 14-day trial (B3 analytics, 2026-12-21).
+  trialStarted: boolean;
 }
 
 export interface MeResponse {

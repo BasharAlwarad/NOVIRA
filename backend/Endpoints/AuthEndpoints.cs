@@ -51,7 +51,10 @@ public record VerifyRequest(string? Token, string? Email = null, string? Code = 
 // profile snapshot has ever been written. Lets the frontend land a
 // profile-less fresh signup somewhere useful (/account) instead of /matches,
 // which would otherwise just show an unexplained empty result.
-public record VerifyResponse(string SessionToken, string Email, bool HasProfile);
+// TrialStarted (added 2026-12-21, B3 analytics): this sign-in started the
+// 14-day trial, so the frontend sends one "Trial started" event. No data
+// beyond that true/false.
+public record VerifyResponse(string SessionToken, string Email, bool HasProfile, bool TrialStarted = false);
 // Id: the NOVIRA user id — /api/checkout (frontend) puts it on Stripe
 // Payment Link URLs as client_reference_id, so the Stripe webhook knows
 // whose payment it is (added 2026-12-05).
@@ -245,6 +248,7 @@ public static class AuthEndpoints
             });
 
             var isFirstSignIn = user.WelcomedAt is null;
+            var trialStarted = false;
             if (isFirstSignIn)
             {
                 user.WelcomedAt = DateTime.UtcNow;
@@ -255,6 +259,7 @@ public static class AuthEndpoints
                 if (user.TrialEndsAt is null && !await db.Purchases.AnyAsync(p => p.UserId == user.Id))
                 {
                     user.TrialEndsAt = DateTime.UtcNow.AddDays(EffectiveTierCalculator.TrialDays);
+                    trialStarted = true;
                 }
             }
 
@@ -272,7 +277,7 @@ public static class AuthEndpoints
                 await MessagesEndpoints.CreateAdminMessageAsync(db, hub, user.Id, MessageTemplates.Welcome(canReply));
             }
 
-            return Results.Ok(new VerifyResponse(rawSessionToken, user.Email, user.ProfileUpdatedAt is not null));
+            return Results.Ok(new VerifyResponse(rawSessionToken, user.Email, user.ProfileUpdatedAt is not null, trialStarted));
         })
         .RequireRateLimiting("auth-verify");
 

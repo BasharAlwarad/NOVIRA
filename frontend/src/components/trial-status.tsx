@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TrackOnce } from '@/components/track-once';
 import { isTier1PurchaseEnabled, TIER1_PRICE_EUR } from '@/lib/tier-pricing';
 import type { EffectiveTier } from '@/lib/contracts/account';
 import { localizedHref, type Lang } from '@/lib/i18n';
@@ -49,6 +50,7 @@ export function TrialStatus({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-slate-700">
+      <TrackOnce event="Trial ended seen" />
       <span>
         {newSinceTrialCount === 1 ? m.trialNewOne : m.trialNewMany(newSinceTrialCount)} {m.trialKept}
       </span>

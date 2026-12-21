@@ -301,7 +301,7 @@ Two Arabic-only lines (empty in English):
 
 **Open / tracked:**
 - D3: `/auth/verify`, editing the assessment, interview practice, family share, account deletion.
-- **Found, not fixed (both languages):** the save bar's green "Saved" state is white text on emerald-500, about 2.5:1 contrast (WCAG AA needs 4.5:1). It shows for 2.5 seconds after a save. A one-class fix (emerald-600 or darker), left for its own small change.
+- **Found, not fixed (both languages):** the save bar's green "Saved" state is white text on emerald-500, about 2.5:1 contrast (WCAG AA needs 4.5:1). It shows for 2.5 seconds after a save. A one-class fix (emerald-600 or darker), left for its own small change. **Fixed 2026-12-21:** emerald-700 (5.36:1, measured in the browser); the amber "blocked" state had the same problem (2.13:1) and is now amber-700 (5.03:1).
 - The founder checks the Arabic of the account area together with stages A–D1.
 
 ## Stage D3a — sign-in link, editing answers, account deletion and interview practice (2026-12-16)
@@ -350,7 +350,7 @@ The English server page of interview practice became a shared `InterviewPractice
 
 **Open / tracked:**
 - D3b: `/ar/my-plan` (steps, costs and embassy fees translated from the checked English, a test that numbers and links match, the calendar file follows the page language) and the family share (`/ar/family/<token>` with a language switch, same token, no DB change).
-- `/assessment/edit` has no link pointing to it (both languages); reached only by address.
+- `/assessment/edit` has no link pointing to it (both languages); reached only by address. **Fixed 2026-12-21:** linked from the "Matching profile" section on `/account` and `/ar/account` ("Or go through the questions again, step by step").
 - The founder checks the Arabic of D3a together with stages A–D2.
 
 ## Stage D3b — my plan and the family share in Arabic (2026-12-16)
@@ -391,4 +391,6 @@ The English server page of interview practice became a shared `InterviewPractice
 **Open / tracked:**
 - F checks the Arabic of stages A–D3b, including the range convention above; then `ARABIC_INDEXABLE = true`.
 - The family-link privacy wording (H7) and the consent review (D-B) should cover the Arabic.
-- `/assessment/edit` still has no link pointing to it (both languages).
+- `/assessment/edit` still has no link pointing to it (both languages). **Fixed 2026-12-21:** linked from the "Matching profile" section on `/account` and `/ar/account` ("Or go through the questions again, step by step").
+
+**Found 2026-12-21, not fixed:** on `/ar/account` the phone number field shows a typed number reversed ("4567 123 100 20+"): the input has no `dir="ltr"`, unlike the email fields. A one-attribute fix for its own small change.

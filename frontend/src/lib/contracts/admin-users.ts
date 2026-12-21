@@ -225,3 +225,17 @@ export interface ReviewDocumentRequest {
 export interface SendMessageRequest {
   body: string;
 }
+
+// Mirrors backend/Endpoints/RevenueAdminEndpoints.cs's
+// AdminInterviewPracticeCostResponse — G15 AI feedback cost (2026-12-21).
+export interface InterviewPracticePeriod {
+  answers: number;
+  people: number;
+  estimatedCostUsd: number;
+}
+
+export interface AdminInterviewPracticeCost {
+  last7Days: InterviewPracticePeriod;
+  last30Days: InterviewPracticePeriod;
+  allTime: InterviewPracticePeriod;
+}

@@ -46,8 +46,7 @@ export async function verifyMagicLink(payload: VerifyRequest): Promise<VerifyRes
     throw new Error('This link is invalid or has expired.');
   }
 
-  track('Signed in');
-  return (await response.json()) as VerifyResponse;
+  return trackSignedIn((await response.json()) as VerifyResponse);
 }
 
 // Signs in with the 6-digit code from the sign-in email (added 2026-12-06,
@@ -70,8 +69,16 @@ export async function verifySignInCode(email: string, code: string): Promise<Ver
     throw new Error(body?.message ?? "That code didn't work. Ask for a new email and try again.");
   }
 
+  return trackSignedIn((await response.json()) as VerifyResponse);
+}
+
+// "Trial started" (B3, 2026-12-21) only when this sign-in started the
+// 14-day trial, so the trial funnel can be read next to Checkout started
+// and Payment confirmed.
+function trackSignedIn(result: VerifyResponse): VerifyResponse {
   track('Signed in');
-  return (await response.json()) as VerifyResponse;
+  if (result.trialStarted) track('Trial started');
+  return result;
 }
 
 export async function getCurrentUser(): Promise<MeResponse | null> {

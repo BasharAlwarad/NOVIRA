@@ -358,6 +358,8 @@ export const PROFILE_MESSAGES = defineMessages(
     saveChanges: 'Save changes',
     matchingProfile: 'Matching profile',
     matchingProfileIntro: 'Used to find your matches. Editable here regardless of anything a document has already confirmed.',
+    // The step-by-step editor (/assessment/edit); linked from here since 2026-12-21.
+    stepByStep: 'Or go through the questions again, step by step',
     cvStatus: (status: string) => `CV status: ${status}`,
     age: 'Age',
     verified: '✓ Verified',
@@ -473,6 +475,7 @@ export const PROFILE_MESSAGES = defineMessages(
     saveChanges: 'حفظ التغييرات',
     matchingProfile: 'ملف المطابقة',
     matchingProfileIntro: 'يُستخدم لإيجاد الفرص المناسبة لك. يمكنك تعديله هنا بغض النظر عما أكدته المستندات.',
+    stepByStep: 'أو أجب عن الأسئلة مرة أخرى خطوة بخطوة',
     cvStatus: (status: string) => `حالة السيرة الذاتية: ${status}`,
     age: 'العمر',
     verified: '✓ موثّق',
