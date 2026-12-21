@@ -41,7 +41,7 @@ Helps people from the Middle East/North Africa (Egypt first) find a pathway to G
 9. **A new session per task** (`/clear`): this file, the plan and git carry the state.
 8. **Opinion first:** give a recommendation, not a survey of options.
 
-**Tooling:** stack-specific rules load from `.claude/rules/backend.md` / `frontend.md` when those files are touched. Research goes through the `novira-research` skill (parallel `researcher` agents, which may only write to `docs/research/notes/`). Hooks (`.claude/hooks/`): ESLint on every edited frontend file. Deny rules (`.claude/settings.json`) block pushing to `main` and force pushes.
+**Tooling:** stack-specific rules load from `.claude/rules/backend.md` / `frontend.md` when those files are touched. Research goes through the `novira-research` skill (parallel `researcher` agents, which may only write to `docs/research/notes/`). Hooks (`.claude/hooks/`): ESLint on every edited frontend file; a Stop hook runs `tsc` + `vitest related` / the backend build on files edited in the turn and sends failures back; a guard blocks `dotnet ef database update` without `NOVIRA_TEST_DB=1` (after the founder's yes for Azure: `NOVIRA_AZURE_OK=1`) and stopping the founder's :3000/:5080. Deny rules (`.claude/settings.json`) block pushing to `main` and force pushes.
 
 ## Hard rules
 

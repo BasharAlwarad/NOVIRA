@@ -26,7 +26,7 @@ A new test should fail without the fix: break the rule once, see it fail, restor
 
 `scripts/verify.sh up` starts backend :5081 (local test database, stand-ins for email/Blob/Stripe/AI, e2e keys) and frontend :3001 (`next dev`, hot reload, `.next-verify`). It reuses what is running. After backend code changes: `scripts/verify.sh backend`. Stop: `scripts/verify.sh down`. Logs in `.verify/`. Playwright reuses these servers.
 
-- Never start, stop or build over the founder's :3000/:5080.
+- Never start, stop or build over the founder's :3000/:5080 (`.claude/hooks/guard-commands.mjs` blocks stopping them). When finishing a turn, a Stop hook runs `tsc`/`vitest related`/the backend build on the files edited with Edit/Write; edits made through the shell aren't seen, so check those yourself.
 - Sign-in codes: `GET /dev/fake-email?to=` or `/admin/dev-links`. Admin key: `e2e-admin-key-not-a-secret`.
 - Seeded personas (`scripts/test-backend.sh seed`): use, never delete.
 
