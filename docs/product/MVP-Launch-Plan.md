@@ -243,7 +243,7 @@ Arabic for the pages a new visitor sees:
 | L2/L4/L3 build the privacy notice, terms, Impressum and upload-consent step from the lawyer's text | 1 |
 | G6 email for action-needed messages (expiry, payment problem, CV delivered, weekly digest) with unsubscribe (App-Review A3) | 1.2 |
 | T6 Sentry source maps; switch on Sentry and Plausible | 0.3 |
-| Uptime monitoring with an alert to F (frontend, backend, database health) | 0.2 |
+| Uptime monitoring with an alert to F (frontend, backend, database health). **Health checks built 2026-12-21** (`launch-hardening.md`): frontend `/api/health` (covers backend and database) and backend `/health`, 200/503. **Open:** set up the monitor account, both URLs, alerts to F | 0.2 → 0.1 |
 | T4 F sets a real admin key (replacing "123"); the backend now refuses to start in Production with a key under 32 characters | F |
 | Production smoke test: sign-in email to a non-founder address (H12), a real payment (H10), a document upload, the webhook received | 0.5 |
 

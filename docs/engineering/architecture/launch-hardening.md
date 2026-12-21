@@ -27,3 +27,13 @@ The parts of §2.4 that don't need the domain or the host, built ahead so deploy
 **Deploy day:** `ASPNETCORE_ENVIRONMENT=Production`, `Cors:AllowedOrigins` = the frontend's https address, a long random `Admin:Key`, `NEXT_PUBLIC_BACKEND_URL` = the backend's https address (it feeds the CSP), and "HTTPS only" switched on for both apps on the host.
 
 **Checked:** unit tests (`ProductionSettingsTests`, `security-headers.test.ts`); API tests for the headers, CORS (localhost:3000 allowed, another origin not) and the startup refusal in Production (both fail with the rule switched off). The e2e suite now fails a test when the browser reports anything blocked by the CSP, and passed in full with the headers on; headers read with curl from both running apps.
+
+## Health checks for uptime monitoring (2026-12-21)
+
+**Backend `GET /health`:** 200 `{"status":"ok"}` when the database answers (`CanConnectAsync`) within 5 seconds, else 503 `{"status":"unavailable"}`. No details either way (public), `Cache-Control: no-store`, not rate-limited.
+
+**Frontend `GET /api/health`** (`lib/health.ts`): 200 when the backend's `/health` answers 200 within 5 seconds, else 503, same body shape. So one monitored URL, the frontend's, covers the frontend, the backend and the database; watching the backend's `/health` too tells which one is down.
+
+**Still open (§2.4):** the monitor itself: an account with an uptime service, both URLs every minute or so, alerts to F's email/phone. Needs the real domain.
+
+**Checked:** API tests (200; 503 with the database pointed at a closed local port; fails when the endpoint ignores the database), unit tests for the frontend check (ok, 503, unreachable, timeout), and on real servers: both 200, then the frontend 503 with the backend stopped.

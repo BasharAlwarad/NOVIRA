@@ -220,6 +220,28 @@ app.MapGet("/", () => Results.Ok(new
     message = "NOVIRA API is running"
 }));
 
+// §2.4 uptime: GET /health for the uptime monitor. 200 when the database
+// answers within 5 seconds, 503 otherwise; no details either way (the
+// endpoint is public). Not rate-limited: a monitor calls it every minute.
+app.MapGet("/health", async (AppDbContext db, HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+    timeout.CancelAfter(TimeSpan.FromSeconds(5));
+    bool databaseUp;
+    try
+    {
+        databaseUp = await db.Database.CanConnectAsync(timeout.Token);
+    }
+    catch (Exception)
+    {
+        databaseUp = false;
+    }
+    return databaseUp
+        ? Results.Json(new { status = "ok" })
+        : Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+});
+
 app.MapOpportunitiesAdminEndpoints();
 app.MapMatchingEndpoints();
 app.MapMatchActivityEndpoints();
