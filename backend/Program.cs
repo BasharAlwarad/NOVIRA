@@ -25,12 +25,26 @@ var builder = WebApplication.CreateBuilder(args);
 // Error monitoring — off unless Sentry:Dsn is set (docs/product/App-Review.md E3).
 builder.AddNoviraSentry();
 
+// §2.4 T3: outside Development the backend refuses to start without its
+// production settings (CORS origin, a real admin key, the proxy secret)
+// rather than run with dev values (Services/ProductionSettings.cs).
+if (!builder.Environment.IsDevelopment())
+{
+    var problems = ProductionSettings.Problems(builder.Configuration);
+    if (problems.Count > 0)
+    {
+        throw new InvalidOperationException(
+            "Production settings missing, refusing to start:\n- " + string.Join("\n- ", problems));
+    }
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("frontend", policy =>
     {
+        // Cors:AllowedOrigins; localhost:3000 in Development when unset.
         policy
-            .WithOrigins("http://localhost:3000")
+            .WithOrigins(ProductionSettings.AllowedOrigins(builder.Configuration, builder.Environment.IsDevelopment()))
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
@@ -169,6 +183,26 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+// §2.4 T3: security headers on every response. The API only returns JSON
+// and files, so its CSP allows nothing to load or frame it. HSTS outside
+// Development: TLS ends at the host's front end, so it is sent as a plain
+// header (UseHsts only sends it on requests it sees as https). Redirecting
+// http to https is the host's "HTTPS only" setting (deploy checklist).
+var sendHsts = !app.Environment.IsDevelopment();
+app.Use((context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Referrer-Policy"] = "no-referrer";
+    headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+    if (sendHsts)
+    {
+        headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+    }
+    return next(context);
+});
 
 app.UseCors("frontend");
 app.UseRateLimiter();

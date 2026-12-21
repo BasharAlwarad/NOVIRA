@@ -58,6 +58,21 @@ export const test = base.extend<{ data: TestData }>({
     const octet = () => Math.floor(Math.random() * 254) + 1;
     await provide({ 'X-Forwarded-For': `10.${octet()}.${octet()}.${octet()}` });
   },
+  // §2.4 T3: anything the Content-Security-Policy blocks fails the test, so a
+  // new script, image host or connection the policy doesn't allow is caught
+  // here rather than by a visitor (Chromium reports each block as a console
+  // error: "Refused to … because it violates the following Content Security
+  // Policy directive").
+  page: async ({ page }, provide) => {
+    const violations: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' && message.text().includes('Content Security Policy')) {
+        violations.push(`${page.url()}: ${message.text()}`);
+      }
+    });
+    await provide(page);
+    expect(violations, 'Content-Security-Policy blocked something').toEqual([]);
+  },
   // `provide` is Playwright's fixture callback (usually called `use`, which
   // ESLint's React-hooks rule mistakes for React's use()).
   data: async ({}, provide) => {

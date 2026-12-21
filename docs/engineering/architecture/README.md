@@ -111,3 +111,4 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 ## [Launch hardening (MVP plan §2.4)](launch-hardening.md)
 
 - [Per-visitor rate limits — T1 and T2 (2026-12-21)](launch-hardening.md#per-visitor-rate-limits--t1-and-t2-2026-12-21)
+- [Production settings, CORS and security headers — T3 (2026-12-21)](launch-hardening.md#production-settings-cors-and-security-headers--t3-2026-12-21)

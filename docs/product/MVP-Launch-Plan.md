@@ -237,14 +237,14 @@ Arabic for the pages a new visitor sees:
 |---|---|
 | **Staging copy** of the app (Stripe test mode, test database) that mirrors production; the end-to-end suite runs against it before every release | 0.5 |
 | T1/T2 rate limits keyed to the real visitor address (X-Forwarded-For bypass; shared backend sign-in bucket). **Built 2026-12-21** (`docs/engineering/architecture/launch-hardening.md`); deploy day: set `TRUSTED_PROXY_HOPS`/`Proxy:TrustedHops` from one real request and the shared secret on both apps | 0.5 → 0.1 |
-| T3 production mode, CORS for the real domain, security headers (CSP, HSTS, frame options) | 0.5 |
+| T3 production mode, CORS for the real domain, security headers (CSP, HSTS, frame options). **Built 2026-12-21** (`launch-hardening.md`): the backend refuses to start outside Development without `Cors:AllowedOrigins`, a 32+ character `Admin:Key` and `Proxy:SharedSecret`; deploy day: set those, `ASPNETCORE_ENVIRONMENT=Production`, `NEXT_PUBLIC_BACKEND_URL`, and "HTTPS only" on the host | 0.5 → 0.1 |
 | T5 move the database from West US to the EU (with F) | 0.5 |
 | Database backups: confirm Azure's automatic backup retention and do one real restore test | 0.3 |
 | L2/L4/L3 build the privacy notice, terms, Impressum and upload-consent step from the lawyer's text | 1 |
 | G6 email for action-needed messages (expiry, payment problem, CV delivered, weekly digest) with unsubscribe (App-Review A3) | 1.2 |
 | T6 Sentry source maps; switch on Sentry and Plausible | 0.3 |
 | Uptime monitoring with an alert to F (frontend, backend, database health) | 0.2 |
-| T4 F sets a real admin key (replacing "123") | F |
+| T4 F sets a real admin key (replacing "123"); the backend now refuses to start in Production with a key under 32 characters | F |
 | Production smoke test: sign-in email to a non-founder address (H12), a real payment (H10), a document upload, the webhook received | 0.5 |
 
 ## 2.5 SEO go-live

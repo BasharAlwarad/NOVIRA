@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { securityHeaders } from './src/lib/security-headers';
 
 // Isolated verification runs (a second `next dev`/`next build` against this
 // same checkout, used to test changes without touching the founder's own
@@ -17,6 +18,21 @@ const nextConfig: NextConfig = {
   // for an address that matches no route comes from app/global-not-found.tsx.
   experimental: {
     globalNotFound: true,
+  },
+  // MVP plan §2.4 T3: CSP and the other security headers on every response
+  // (src/lib/security-headers.ts).
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: securityHeaders({
+          isDev: process.env.NODE_ENV === 'development',
+          backendUrl: process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:5080',
+          sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+          plausibleDomain: process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN,
+        }),
+      },
+    ];
   },
 };
 

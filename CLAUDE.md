@@ -82,9 +82,9 @@ Full context per item in the build log, "Pre-deployment blockers", and `docs/pro
 
 - Resend sending domain verified (most urgent: without it nobody but the founder can sign in).
 - Rate limits: built (`docs/engineering/architecture/launch-hardening.md`); set `TRUSTED_PROXY_HOPS`/`Proxy:TrustedHops` from one real request on the host, and `PROXY_SHARED_SECRET`/`Proxy:SharedSecret` on both apps.
-- `ASPNETCORE_ENVIRONMENT=Production`; CORS set to the real origin; security headers (CSP, HSTS, X-Frame-Options).
+- `ASPNETCORE_ENVIRONMENT=Production`, `Cors:AllowedOrigins` = the real https origin, `NEXT_PUBLIC_BACKEND_URL` = the backend's https address, "HTTPS only" on the host. Security headers and the startup check are built (`launch-hardening.md` T3): outside Development the backend refuses to start without these settings.
 - Database moved to an EU region.
-- `Admin:Key` changed from the dev value to a long random secret.
+- `Admin:Key` changed from the dev value to a long random secret (32+ characters, enforced at startup).
 - Stripe Live Mode: all Payment Links with `novira_tier`/`novira_kind` metadata and invoice settings, webhook endpoint + `Stripe:WebhookSecret`, seller details.
 - `Tier3Agreement:FounderFullName` / `BusinessStatus` secrets set (only if Gold is paid).
 
