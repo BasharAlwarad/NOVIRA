@@ -16,3 +16,4 @@ backend/obj/
 .env
 tests/**/bin/
 tests/**/obj/
+.verify/
