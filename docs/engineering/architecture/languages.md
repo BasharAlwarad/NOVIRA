@@ -393,4 +393,4 @@ The English server page of interview practice became a shared `InterviewPractice
 - The family-link privacy wording (H7) and the consent review (D-B) should cover the Arabic.
 - `/assessment/edit` still has no link pointing to it (both languages). **Fixed 2026-12-21:** linked from the "Matching profile" section on `/account` and `/ar/account` ("Or go through the questions again, step by step").
 
-**Found 2026-12-21, not fixed:** on `/ar/account` the phone number field shows a typed number reversed ("4567 123 100 20+"): the input has no `dir="ltr"`, unlike the email fields. A one-attribute fix for its own small change.
+**Found 2026-12-21, not fixed:** on `/ar/account` the phone number field shows a typed number reversed ("4567 123 100 20+"): the input has no `dir="ltr"`, unlike the email fields. **Fixed the same day:** the field is now `type="tel" dir="ltr"` (like the email fields) with `autoComplete="tel"` and an accessible name; checked at 375 and 1280 px in both languages.

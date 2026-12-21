@@ -1151,6 +1151,12 @@ export function EditableProfileSection({ account }: { account: Account }) {
                   value={form.phoneNumber ?? ''}
                   onChange={(e) => setForm({ ...form, phoneNumber: e.target.value || null })}
                   placeholder={t.phonePlaceholder}
+                  aria-label={t.phonePlaceholder}
+                  // Left to right like the email fields: on /ar/account an
+                  // RTL field showed "+20 100 123 4567" as "4567 123 100 20+".
+                  type="tel"
+                  dir="ltr"
+                  autoComplete="tel"
                   className={inputClass}
                 />
                 <input
