@@ -17,6 +17,11 @@ import type { EffectiveTier } from '@/lib/contracts/account';
 export interface RequestLinkRequest {
   email: string;
   profile?: ProfileSnapshot | null;
+  // Set by the standalone /signin page (2026-12-21): the profile is used
+  // only if the account has none yet, so answers left in this browser by
+  // someone else never replace the account's own. SignupPrompt leaves it
+  // unset: there the person has just answered and chooses to save them.
+  keepExistingProfile?: boolean;
 }
 
 export interface RequestLinkResponse {

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Novira.Backend.Services;
 using Novira.Backend.Services.Fakes;
@@ -69,6 +70,49 @@ public class AuthApiTests(NoviraApiFactory factory) : ApiTestBase(factory)
 
         Assert.Equal(HttpStatusCode.BadRequest, (await VerifyCodeAsync(email, wrong)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await VerifyCodeAsync(email, entry.Code)).StatusCode);
+    }
+
+    // KeepExistingProfile (2026-12-21): the /signin page sends whatever
+    // answers this browser holds; they must never replace an account's own.
+    private async Task<string?> StoredFieldAsync(string email) =>
+        await WithDbAsync(db => db.Users.Where(u => u.Email == email).Select(u => u.OccupationField).SingleAsync());
+
+    private async Task SignInAsync(string email, object profile, bool keepExistingProfile)
+    {
+        var response = await Client.PostAsJsonAsync("/auth/request-link", new { email, profile, keepExistingProfile });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var entry = Factory.Services.GetRequiredService<DevMagicLinkStore>().GetRecent().First(e => e.Email == email);
+        Assert.Equal(HttpStatusCode.OK, (await VerifyCodeAsync(email, entry.Code)).StatusCode);
+    }
+
+    [TestDbFact]
+    public async Task A_signin_page_sign_in_keeps_the_answers_the_account_already_has()
+    {
+        var user = await SignUpAsync(DefaultProfile("nursing"));
+
+        await SignInAsync(user.Email, DefaultProfile("software-development"), keepExistingProfile: true);
+
+        Assert.Equal("nursing", await StoredFieldAsync(user.Email));
+    }
+
+    [TestDbFact]
+    public async Task A_signin_page_sign_in_fills_in_answers_for_an_account_without_any()
+    {
+        var email = NewEmail();
+        await SignInAsync(email, DefaultProfile("electrician"), keepExistingProfile: true);
+        await TrackAsync(email);
+
+        Assert.Equal("electrician", await StoredFieldAsync(email));
+    }
+
+    [TestDbFact]
+    public async Task Saving_new_assessment_answers_at_sign_in_replaces_the_old_ones()
+    {
+        var user = await SignUpAsync(DefaultProfile("nursing"));
+
+        await SignInAsync(user.Email, DefaultProfile("electrician"), keepExistingProfile: false);
+
+        Assert.Equal("electrician", await StoredFieldAsync(user.Email));
     }
 
     [TestDbFact]

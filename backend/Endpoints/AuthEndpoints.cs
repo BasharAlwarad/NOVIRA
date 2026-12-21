@@ -32,7 +32,15 @@ namespace Novira.Backend.Endpoints;
 // applied it immediately at request time, which meant anyone who merely
 // knew a victim's email could silently overwrite their stored profile
 // (feeding real /matches results) without ever proving ownership.
-public record RequestLinkRequest(string Email, ProfileSnapshot? Profile);
+//
+// KeepExistingProfile (added 2026-12-21, found live): the standalone
+// /signin page sends whatever assessment this browser holds, which may be
+// someone else's (a shared family computer, or the founder signing in as
+// several test personas from one browser: six personas lost their own
+// answers this way). With it set, /auth/verify uses the profile only for an
+// account that has none yet. The assessment's own save box leaves it unset:
+// there the person has just answered and chooses to save those answers.
+public record RequestLinkRequest(string Email, ProfileSnapshot? Profile, bool KeepExistingProfile = false);
 public record RequestLinkResponse(bool EmailSent);
 // Either Token (the link) or Email + Code (the 6-digit code typed on the
 // page where sign-in started — added 2026-12-06, docs/product/App-Review.md A4).
@@ -133,6 +141,7 @@ public static class AuthEndpoints
                     CodeHash = SignInCode.Hash(tokenId, code),
                     ExpiresAt = DateTime.UtcNow.AddMinutes(15),
                     PendingProfileJson = request.Profile is { } profile ? JsonSerializer.Serialize(profile) : null,
+                    PendingProfileOnlyIfMissing = request.KeepExistingProfile,
                 });
                 await db.SaveChangesAsync();
 
@@ -217,7 +226,11 @@ public static class AuthEndpoints
             // safely be applied — same overwrite-on-every-capture semantics
             // as /leads, just deferred to this point instead of request time
             // (see the doc comment on RequestLinkRequest for why).
-            if (!string.IsNullOrWhiteSpace(magicLinkToken.PendingProfileJson))
+            // A /signin request (PendingProfileOnlyIfMissing) never replaces
+            // answers the account already has: see KeepExistingProfile on
+            // RequestLinkRequest.
+            if (!string.IsNullOrWhiteSpace(magicLinkToken.PendingProfileJson)
+                && !(magicLinkToken.PendingProfileOnlyIfMissing && user.ProfileUpdatedAt is not null))
             {
                 var profile = JsonSerializer.Deserialize<ProfileSnapshot>(magicLinkToken.PendingProfileJson);
                 profile?.ApplyTo(user);

@@ -451,6 +451,9 @@ namespace Novira.Backend.Migrations
                     b.Property<string>("PendingProfileJson")
                         .HasColumnType("text");
 
+                    b.Property<bool>("PendingProfileOnlyIfMissing")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasColumnType("text");

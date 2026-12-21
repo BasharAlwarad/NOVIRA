@@ -47,6 +47,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 - [Email capture & result email](auth-and-signup.md#email-capture--result-email)
 - [Account signup (magic-link auth, built 2026-08-12)](auth-and-signup.md#account-signup-magic-link-auth-built-2026-08-12)
 - [Sign-up UX — decided, and the reframe built (2026-08-28)](auth-and-signup.md#sign-up-ux--decided-and-the-reframe-built-2026-08-28)
+- [`/signin` no longer replaces an account's answers (fixed 2026-12-21)](auth-and-signup.md#signin-no-longer-replaces-an-accounts-answers-fixed-2026-12-21)
 
 ## [Payments and paid tiers (Bronze, Silver)](payments-and-tiers.md)
 

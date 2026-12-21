@@ -51,6 +51,13 @@ type PageState =
 // AuthEndpoints.cs: /auth/verify only overwrites the stored profile when
 // one is actually provided, so an existing account's real data is never
 // touched by a profile-less sign-in).
+//
+// keepExistingProfile (2026-12-21, found live): the answers in this
+// browser may not belong to the person signing in (a shared family
+// computer; the founder signing in as test personas from one browser
+// replaced six personas' answers with one leftover assessment). With it
+// set, /auth/verify uses them only for an account that has no answers yet;
+// an existing account keeps its own.
 export default function SignInPage() {
   const lang = useLang();
   const m = SIGNIN_MESSAGES[lang];
@@ -95,7 +102,7 @@ export default function SignInPage() {
 
     try {
       const response = await requestMagicLink(
-        localProfile ? { email, profile: localProfile } : { email }
+        localProfile ? { email, profile: localProfile, keepExistingProfile: true } : { email }
       );
       setEmailSent(response.emailSent);
       setState('sent');

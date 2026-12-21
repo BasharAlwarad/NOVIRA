@@ -23,6 +23,12 @@ public class MagicLinkToken
     // without ever proving they own that inbox. JSON-serialized ProfileSnapshot.
     public string? PendingProfileJson { get; set; }
 
+    // True when the request came from the standalone /signin page (added
+    // 2026-12-21): /auth/verify then applies PendingProfileJson only if the
+    // account has no profile yet. See KeepExistingProfile on
+    // RequestLinkRequest (AuthEndpoints.cs).
+    public bool PendingProfileOnlyIfMissing { get; set; }
+
     // The 6-digit code sent in the same email (added 2026-12-06,
     // docs/product/App-Review.md A4): typed on the page where sign-in started, so it
     // works when the link opens in a different browser (in-app browsers of
