@@ -63,6 +63,7 @@ public sealed class NoviraApiFactory : WebApplicationFactory<Program>
 {
     public const string AdminKey = "integration-test-admin-key";
     public const string WebhookSecret = "whsec_integration_test";
+    public const string ProxySecret = "integration-test-proxy-secret";
 
     static NoviraApiFactory()
     {
@@ -74,6 +75,7 @@ public sealed class NoviraApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("Testing__FakeExternalServices", "true");
         Environment.SetEnvironmentVariable("Admin__Key", AdminKey);
         Environment.SetEnvironmentVariable("Stripe__WebhookSecret", WebhookSecret);
+        Environment.SetEnvironmentVariable("Proxy__SharedSecret", ProxySecret);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

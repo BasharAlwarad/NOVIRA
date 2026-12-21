@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { isRateLimited } from '@/lib/rate-limit';
+import { backendClientHeaders, clientAddress } from '@/lib/client-address';
 import { SESSION_COOKIE_MAX_AGE_SECONDS, SESSION_COOKIE_NAME } from '@/lib/session-cookie';
 import type { VerifyRequest } from '@/lib/contracts/auth';
 
@@ -7,16 +8,12 @@ const API_BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:5080';
 
 // Code attempts per visitor (added 2026-12-06). The real guard is the
 // backend's 5 wrong guesses per emailed code; this only stops one visitor
-// from hammering codes for many addresses. Same X-Forwarded-For caveat as
-// every other limiter here (CLAUDE.md pre-deployment blockers).
+// from hammering codes for many addresses. The visitor's address comes from
+// lib/client-address.ts (trusted proxy hops, §2.4 T1).
 const CODE_RATE_LIMIT = { windowMs: 10 * 60 * 1000, maxRequests: 15 };
 
-function getClientIp(request: Request): string {
-  const forwardedFor = request.headers.get('x-forwarded-for');
-  return forwardedFor?.split(',')[0]?.trim() || 'unknown';
-}
-
 export async function POST(request: Request) {
+  const clientIp = clientAddress(request.headers);
   let body: VerifyRequest;
   try {
     body = (await request.json()) as VerifyRequest;
@@ -24,7 +21,7 @@ export async function POST(request: Request) {
     return Response.json({ message: 'Invalid request body.' }, { status: 400 });
   }
 
-  if ('code' in body && isRateLimited(`auth-verify-code:${getClientIp(request)}`, CODE_RATE_LIMIT)) {
+  if ('code' in body && isRateLimited(`auth-verify-code:${clientIp}`, CODE_RATE_LIMIT)) {
     return Response.json(
       { message: 'Too many attempts. Please wait a few minutes and try again.' },
       { status: 429 }
@@ -33,7 +30,7 @@ export async function POST(request: Request) {
 
   const backendResponse = await fetch(`${API_BASE_URL}/auth/verify`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...backendClientHeaders(clientIp) },
     body: JSON.stringify(body),
   });
 

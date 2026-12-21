@@ -81,7 +81,7 @@ Helps people from the Middle East/North Africa (Egypt first) find a pathway to G
 Full context per item in the build log, "Pre-deployment blockers", and `docs/product/MVP-Launch-Plan.md` §2.4.
 
 - Resend sending domain verified (most urgent: without it nobody but the founder can sign in).
-- Rate limits: trust `X-Forwarded-For` only from the real proxy; backend auth limits keyed per client, not one shared bucket.
+- Rate limits: built (`docs/engineering/architecture/launch-hardening.md`); set `TRUSTED_PROXY_HOPS`/`Proxy:TrustedHops` from one real request on the host, and `PROXY_SHARED_SECRET`/`Proxy:SharedSecret` on both apps.
 - `ASPNETCORE_ENVIRONMENT=Production`; CORS set to the real origin; security headers (CSP, HSTS, X-Frame-Options).
 - Database moved to an EU region.
 - `Admin:Key` changed from the dev value to a long random secret.

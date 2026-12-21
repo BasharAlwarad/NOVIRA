@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { BACKEND_URL, E2E_ADMIN_KEY, E2E_WEBHOOK_SECRET, FRONTEND_URL } from './e2e/support/env';
+import { BACKEND_URL, E2E_ADMIN_KEY, E2E_PROXY_SECRET, E2E_WEBHOOK_SECRET, FRONTEND_URL } from './e2e/support/env';
 
 // Browser tests (testing track Stage 3, MVP plan §1.5 items 5 + 6).
 // Playwright starts both apps itself, never the founder's :3000/:5080:
@@ -45,6 +45,7 @@ export default defineConfig({
         Admin__Key: E2E_ADMIN_KEY,
         Stripe__WebhookSecret: E2E_WEBHOOK_SECRET,
         Frontend__BaseUrl: FRONTEND_URL,
+        Proxy__SharedSecret: E2E_PROXY_SECRET,
         // All test traffic comes from this one machine (Program.cs).
         RateLimits__AuthPerMinute: '1000',
       },
@@ -60,6 +61,7 @@ export default defineConfig({
         API_BASE_URL: BACKEND_URL,
         NEXT_PUBLIC_BACKEND_URL: BACKEND_URL,
         NEXT_PUBLIC_SITE_URL: FRONTEND_URL,
+        PROXY_SHARED_SECRET: E2E_PROXY_SECRET,
         // Fixed stand-in links: the checkout button's target is checked,
         // Stripe's own hosted page is never opened.
         NEXT_PUBLIC_TIER1_PAYMENT_LINK: stripeLink('tier1'),

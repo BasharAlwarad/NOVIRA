@@ -236,7 +236,7 @@ Arabic for the pages a new visitor sees:
 | Item | Days |
 |---|---|
 | **Staging copy** of the app (Stripe test mode, test database) that mirrors production; the end-to-end suite runs against it before every release | 0.5 |
-| T1/T2 rate limits keyed to the real visitor address (X-Forwarded-For bypass; shared backend sign-in bucket) | 0.5 |
+| T1/T2 rate limits keyed to the real visitor address (X-Forwarded-For bypass; shared backend sign-in bucket). **Built 2026-12-21** (`docs/engineering/architecture/launch-hardening.md`); deploy day: set `TRUSTED_PROXY_HOPS`/`Proxy:TrustedHops` from one real request and the shared secret on both apps | 0.5 → 0.1 |
 | T3 production mode, CORS for the real domain, security headers (CSP, HSTS, frame options) | 0.5 |
 | T5 move the database from West US to the EU (with F) | 0.5 |
 | Database backups: confirm Azure's automatic backup retention and do one real restore test | 0.3 |

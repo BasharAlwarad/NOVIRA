@@ -4,6 +4,7 @@ import { FamilyPlanView } from '@/components/family-plan-view';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 import { isRateLimited } from '@/lib/rate-limit';
+import { backendClientHeaders, clientAddress } from '@/lib/client-address';
 import { localizedHref, type Lang } from '@/lib/i18n';
 import { FAMILY_VIEW_MESSAGES } from '@/lib/i18n/messages/my-plan';
 import type { FamilySharePublic } from '@/lib/contracts/family-share';
@@ -18,11 +19,14 @@ const RATE_LIMIT = { windowMs: 10 * 60 * 1000, maxRequests: 30 };
 type Loaded = { kind: 'ok'; data: FamilySharePublic } | { kind: 'gone' } | { kind: 'busy' } | { kind: 'error' };
 
 async function loadShare(token: string): Promise<Loaded> {
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const ip = clientAddress(await headers());
   if (isRateLimited(`family:${ip}`, RATE_LIMIT)) return { kind: 'busy' };
   if (token.length < 20 || token.length > 100) return { kind: 'gone' };
   try {
-    const response = await fetch(`${API_BASE_URL}/family-share/view/${encodeURIComponent(token)}`, { cache: 'no-store' });
+    const response = await fetch(`${API_BASE_URL}/family-share/view/${encodeURIComponent(token)}`, {
+      cache: 'no-store',
+      headers: backendClientHeaders(ip),
+    });
     if (response.status === 404) return { kind: 'gone' };
     if (response.status === 429) return { kind: 'busy' };
     if (!response.ok) return { kind: 'error' };

@@ -107,3 +107,7 @@ Since 2026-12-07, new build records go into the matching file here (dated sectio
 
 - [Frontend conventions](conventions.md#frontend-conventions)
 - [Backend conventions](conventions.md#backend-conventions)
+
+## [Launch hardening (MVP plan §2.4)](launch-hardening.md)
+
+- [Per-visitor rate limits — T1 and T2 (2026-12-21)](launch-hardening.md#per-visitor-rate-limits--t1-and-t2-2026-12-21)

@@ -103,13 +103,18 @@ builder.Services.AddHostedService<ReminderBackgroundService>();
 // scripts/test-backend.sh).
 var authPermitLimit = builder.Configuration.GetValue("RateLimits:AuthPerMinute", 20);
 
+// §2.4 T2: which visitor a request is for (Services/ClientAddress.cs).
+var proxySharedSecret = builder.Configuration["Proxy:SharedSecret"];
+var proxyTrustedHops = builder.Configuration.GetValue("Proxy:TrustedHops", 0);
+string RateLimitKey(HttpContext httpContext) => ClientAddress.For(httpContext, proxySharedSecret, proxyTrustedHops);
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
     options.AddPolicy("leads", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: RateLimitKey(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 20,
@@ -124,7 +129,7 @@ builder.Services.AddRateLimiter(options =>
     // IP is visible; this is the backend-side ceiling underneath that.
     options.AddPolicy("opportunity-counts", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: RateLimitKey(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 20,
@@ -137,7 +142,7 @@ builder.Services.AddRateLimiter(options =>
     // per-visitor throttle; this is defense-in-depth underneath it).
     options.AddPolicy("auth-request-link", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: RateLimitKey(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = authPermitLimit,
@@ -150,7 +155,7 @@ builder.Services.AddRateLimiter(options =>
     // limit as a defense-in-depth backstop, not the primary defense.
     options.AddPolicy("auth-verify", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: RateLimitKey(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = authPermitLimit,
@@ -159,8 +164,8 @@ builder.Services.AddRateLimiter(options =>
             }));
 
     // Uploads are limited per signed-in user by UploadRateLimitFilter, not
-    // here — this middleware runs before sign-in is checked and only sees
-    // the Next.js proxy's address, shared by every user.
+    // here — this middleware runs before sign-in is checked. The four
+    // policies above are per visitor since 2026-12-21 (RateLimitKey).
 });
 
 var app = builder.Build();

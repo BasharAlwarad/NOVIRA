@@ -1,19 +1,13 @@
 import { isRateLimited } from '@/lib/rate-limit';
+import { backendClientHeaders, clientAddress } from '@/lib/client-address';
 import type { SaveResultRequest } from '@/lib/contracts/leads';
 
 const API_BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:5080';
 
 const RATE_LIMIT = { windowMs: 10 * 60 * 1000, maxRequests: 5 };
 
-function getClientIp(request: Request): string {
-  // Populated by whatever sits in front of this app (Vercel, nginx, etc.);
-  // absent in plain local dev, where every request falls into one bucket.
-  const forwardedFor = request.headers.get('x-forwarded-for');
-  return forwardedFor?.split(',')[0]?.trim() || 'unknown';
-}
-
 export async function POST(request: Request) {
-  const clientIp = getClientIp(request);
+  const clientIp = clientAddress(request.headers);
 
   if (isRateLimited(clientIp, RATE_LIMIT)) {
     return Response.json(
@@ -31,7 +25,7 @@ export async function POST(request: Request) {
 
   const backendResponse = await fetch(`${API_BASE_URL}/leads`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...backendClientHeaders(clientIp) },
     body: JSON.stringify(body),
   });
 
