@@ -115,6 +115,7 @@ export type ListingOptions = {
   location?: string;
   deadline?: string | null;
   approve?: boolean;
+  minEducationLevel?: string;
 };
 
 /** A "[test]" Ausbildung listing, created like an admin would (lands Pending). */
@@ -131,6 +132,7 @@ export async function createListing(options: ListingOptions = {}): Promise<{ id:
         description: '[test] A listing made by the browser tests.',
         occupationField: options.occupationField ?? 'welding',
         requiresCertifiedLanguageProof: false,
+        minEducationLevel: options.minEducationLevel ?? null,
         applicationDeadline: options.deadline ?? null,
       }),
     }),

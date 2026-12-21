@@ -30,6 +30,31 @@ test('Free user after the trial: one open match per path, the rest locked', asyn
   await expectAccessible(page);
 });
 
+// MVP §1.9: a profile with no matches says why, with a way to change it.
+test('No matches: the page says why (no listings in the field, or none fits the answers)', async ({ page, data }) => {
+  const user = await data.user(profile());
+  await signIn(page, user);
+  await page.goto('/matches');
+  const reason = page.getByTestId('no-matches-reason');
+  await expect(reason).toContainText(/We don't have any approved opportunities in .+ yet/);
+  await expect(reason.getByRole('link', { name: 'Edit your answers' })).toHaveAttribute('href', '/assessment/edit');
+  await expectAccessible(page);
+
+  // A listing in the field that asks for a degree (the profile: high school).
+  await data.listing(listingOptions({ minEducationLevel: 'Bachelors' }));
+  const other = await data.user(profile());
+  await endTrial(other);
+  await signIn(page, other);
+  await page.goto('/matches');
+  await expect(page.getByTestId('no-matches-reason')).toContainText(/We have 1 opportunity in .+, but none is open to you right now: it asks for a higher level of education/);
+
+  // The same in Arabic (last: visiting /ar remembers the language).
+  await page.goto('/ar/matches');
+  await expect(reason).toContainText('لدينا فرص في مجال');
+  await expect(reason.getByRole('link', { name: 'تعديل إجاباتك' })).toHaveAttribute('href', '/ar/assessment/edit');
+  await expectAccessible(page);
+});
+
 test('During the trial every match is open, with the days left', async ({ page, data }) => {
   for (let i = 0; i < 2; i++) await data.listing(listingOptions());
   const user = await data.user(profile());

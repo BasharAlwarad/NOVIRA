@@ -2,6 +2,11 @@
 
 Part of the architecture docs — index: [README.md](README.md). Section text moved unchanged from `Architecture.md` on 2026-12-07.
 
+
+## No-matches reason (built 2026-12-21)
+
+A profile with no matches at all now says why on `/matches` (Free and paid, English and Arabic), instead of "check back soon". There are three cases, from `MatchesResponse.occupationField` / `fieldListingCount`: no field in the answers; no approved listings in the field; or listings in the field that are all excluded. Within the user's own field, only `PassesHardFilters` excludes a listing: an education minimum above theirs, or a passed deadline. The message names those two and links to `/assessment/edit`. Wording: `noMatchesReason` in `messages/matches.ts`. Tests: `matches.test.ts` and `matches.spec.ts` "No matches".
+
 ## Assessment wizard (the core frontend feature)
 The wizard's data model, state, validation, and rendering are split across four layers — when changing a question, all of them may need updates:
 

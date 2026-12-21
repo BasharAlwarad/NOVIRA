@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  noMatchesReason,
   countAr,
   formatFullDate,
   formatMonthYear,
@@ -52,5 +53,21 @@ describe('matches page wording', () => {
   it('Arabic dates have Arabic months and Western digits', () => {
     expect(formatMonthYear('2027-10-01', 'ar')).toBe('أكتوبر 2027');
     expect(formatFullDate('2027-10-05', 'ar')).toBe('5 أكتوبر 2027');
+  });
+});
+
+describe('noMatchesReason', () => {
+  it('names the real reason: no field, no listings in the field, or none fits the other answers', () => {
+    expect(noMatchesReason(null, null, 'en')).toMatch(/don't include an occupation field/);
+    expect(noMatchesReason('Civil Engineering', 0, 'en')).toMatch(/any approved opportunities in Civil Engineering yet/);
+    expect(noMatchesReason('Civil Engineering', 12, 'en')).toMatch(/12 opportunities in Civil Engineering, but none is open to you right now: they ask/);
+    expect(noMatchesReason('Welding', 1, 'en')).toMatch(/1 opportunity in Welding, but none is open to you right now: it asks/);
+    expect(noMatchesReason('هندسة مدنية', 3, 'ar')).toMatch(/هندسة مدنية.*3/);
+  });
+
+  it('never predicts an outcome', () => {
+    for (const text of [noMatchesReason('X', 0, 'en'), noMatchesReason('X', 5, 'en'), noMatchesReason(null, null, 'en')]) {
+      expect(text).not.toMatch(/qualif|chance|guarantee/i);
+    }
   });
 });

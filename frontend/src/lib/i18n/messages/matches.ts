@@ -79,7 +79,18 @@ export const MATCHES_MESSAGES = defineMessages(
     interviewGuide: 'interview guide',
     or: 'or',
     practise: 'practise in German',
-    noMatchesYet: 'No matching opportunities yet — check back soon as more real opportunities are added.',
+    // Why a profile has no matches at all (2026-12-21, MVP §1.9): facts
+    // about our listings and the user's answers, never a judgement of them.
+    // Within the user's own field only two things exclude a listing
+    // (MatchingService.PassesHardFilters): an education minimum above
+    // theirs, or a passed deadline. Language and region only rank.
+    noMatchesNoField:
+      "Your answers don't include an occupation field yet, so there's nothing to match them against. Add your field to see opportunities.",
+    noMatchesNoListings: (field: string) =>
+      `We don't have any approved opportunities in ${field} yet. We add new ones every week; when one fits your answers, it appears here and we tell you in your messages.`,
+    noMatchesNoneFit: (field: string, n: number) =>
+      `We have ${n === 1 ? '1 opportunity' : `${n} opportunities`} in ${field}, but none is open to you right now: ${n === 1 ? 'it asks' : 'they ask'} for a higher level of education, or the application deadline has passed. If your education changes, update your answers and your matches update too.`,
+    editAnswers: 'Edit your answers',
     zeroFound: '0 matching opportunities found.',
     noOpenMatches: (path: OpportunityPath) =>
       `No open ${path === 'University' ? 'university' : 'Ausbildung'} matches right now — check back soon as more real opportunities are added.`,
@@ -187,7 +198,13 @@ export const MATCHES_MESSAGES = defineMessages(
     interviewGuide: 'دليل المقابلة',
     or: 'أو',
     practise: 'تدرّب بالألمانية',
-    noMatchesYet: 'لا توجد فرص مناسبة بعد. عد قريبًا، فنحن نضيف فرصًا حقيقية جديدة.',
+    noMatchesNoField:
+      'لا تتضمن إجاباتك مجالًا مهنيًا بعد، لذلك لا يوجد ما نطابقها معه. أضف مجالك لترى الفرص.',
+    noMatchesNoListings: (field: string) =>
+      `لا توجد لدينا بعد فرص معتمدة في مجال ${field}. نضيف فرصًا جديدة كل أسبوع، وعندما تناسب إحداها إجاباتك تظهر هنا ونخبرك بها في رسائلك.`,
+    noMatchesNoneFit: (field: string, n: number) =>
+      `لدينا فرص في مجال ${field} (عددها ${n})، لكن لا تتاح لك أيٌّ منها حاليًا: فهي تتطلب مستوى تعليميًا أعلى، أو انتهى موعد التقديم عليها. إذا تغيّر مستواك التعليمي، فحدّث إجاباتك وستتحدّث فرصك أيضًا.`,
+    editAnswers: 'تعديل إجاباتك',
     zeroFound: 'لم نجد أي فرصة مناسبة.',
     noOpenMatches: (path: OpportunityPath) =>
       `لا توجد الآن فرص ${path === 'University' ? 'جامعية' : 'أوسبيلدونغ'} مفتوحة. عد قريبًا، فنحن نضيف فرصًا حقيقية جديدة.`,
@@ -503,3 +520,16 @@ export const TIER3_STATUS_MESSAGES = defineMessages(
     Refunded: 'تم رد المبلغ لهذا الملف. راسلنا إن أردت الحديث عن البدء من جديد.',
   },
 );
+
+// The reason a profile has no matches at all (MVP §1.9): no field in the
+// answers, no approved listings in the field, or listings that don't fit
+// the other answers. `fieldName` is already in the page's language.
+export function noMatchesReason(
+  fieldName: string | null,
+  fieldListingCount: number | null,
+  lang: Lang,
+): string {
+  const m = MATCHES_MESSAGES[lang];
+  if (!fieldName || fieldListingCount === null) return m.noMatchesNoField;
+  return fieldListingCount === 0 ? m.noMatchesNoListings(fieldName) : m.noMatchesNoneFit(fieldName, fieldListingCount);
+}

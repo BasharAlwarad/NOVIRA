@@ -43,7 +43,7 @@ import { occupationFieldLabel } from '@/lib/occupation-field-label';
 import { hasStartDatePassed } from '@/lib/start-date';
 import { localizedHref, type Lang } from '@/lib/i18n';
 import { useLang } from '@/lib/i18n/lang-context';
-import { formatFullDate, formatMonthYear, MATCHES_MESSAGES } from '@/lib/i18n/messages/matches';
+import { formatFullDate, formatMonthYear, MATCHES_MESSAGES, noMatchesReason } from '@/lib/i18n/messages/matches';
 import { matchFactorText, rankingNoteText } from '@/lib/i18n/messages/match-reasons';
 import { ENGINE_TEXT_AR } from '@/lib/i18n/messages/result';
 import { occupationFieldName } from '@/lib/i18n/messages/assessment';
@@ -72,6 +72,21 @@ type PageState =
       cvRequests: CvRequest[];
       matchActivity: MatchActivity[];
     };
+
+// Why a profile has no matches at all, with the way to change the answers
+// (MVP §1.9, 2026-12-21; wording in messages/matches.ts noMatchesReason).
+function NoMatchesReason({ occupationField, fieldListingCount }: { occupationField: string | null; fieldListingCount: number | null }) {
+  const lang = useLang();
+  const fieldName = occupationField ? occupationFieldName(occupationField, occupationFieldLabel(occupationField), lang) : null;
+  return (
+    <>
+      {noMatchesReason(fieldName, fieldListingCount, lang)}{' '}
+      <Link href={localizedHref('/assessment/edit', lang)} className="font-semibold text-emerald-700 underline underline-offset-2">
+        {MATCHES_MESSAGES[lang].editAnswers}
+      </Link>
+    </>
+  );
+}
 
 // Five differently-shaped placeholder cards, mixed rather than repeated
 // identically — see docs/product/Monetization-Strategy.md §4.1's blur-then-unlock design:
@@ -1318,8 +1333,8 @@ function MatchesPageContent() {
           {state.status === 'loaded' && state.hasProfile && state.effectiveTier === 'Free' && (
             <>
               {state.matches.length === 0 && state.blurredCount === 0 ? (
-                <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-                  {m.noMatchesYet}
+                <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600" data-testid="no-matches-reason">
+                  <NoMatchesReason occupationField={state.occupationField} fieldListingCount={state.fieldListingCount} />
                 </p>
               ) : (
                 <>
@@ -1532,7 +1547,11 @@ function MatchesPageContent() {
                     pinned
                   )}
                   emptyMessage={
-                    statusFilter === 'CvRequested' && !canRequestCv(state.effectiveTier)
+                    state.matches.length === 0 && statusFilter === 'Open' ? (
+                      <span data-testid="no-matches-reason">
+                        <NoMatchesReason occupationField={state.occupationField} fieldListingCount={state.fieldListingCount} />
+                      </span>
+                    ) : statusFilter === 'CvRequested' && !canRequestCv(state.effectiveTier)
                       ? cvRequestedEmptyMessage(lang)
                       : statusFilter === 'Open'
                         ? m.noOpenMatches(activeTab)

@@ -188,7 +188,7 @@ Arabic for the pages a new visitor sees:
 | Criterion | State |
 |---|---|
 | §1.4 items built, CI green | Built except D-B (waits for the legal check). CI's frontend job had failed on every push since 2026-12-15: `tsc` ran before Next generated the route types. Fixed, green again from `e635dfd` |
-| Personas get matches | 9 of 10 have matches on the real data (1–8 each, via `/admin/match-preview`). Karim (civil engineering, University) has 0 because all 12 civil-engineering programmes are still Pending; F's listing review fixes it. The empty state says "No matching opportunities yet — check back soon" (no reason) |
+| Personas get matches | 9 of 10 have matches on the real data (1–8 each, via `/admin/match-preview`). Karim (civil engineering, University) has 0 because all 12 civil-engineering programmes are still Pending; F's listing review fixes it. A profile with no matches now says why (no field, no approved listings in the field, or listings that ask for more education / have passed their deadline) with an "Edit your answers" link (2026-12-21) |
 | Guides and field pages, English and Arabic | 5 guides and the nursing field page in both languages. More field pages wait for F's Google Trends check |
 | Full journey | New `e2e/mvp-journey.spec.ts` runs it in one browser session, phone and desktop |
 
