@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+/* Test files hold no UI classes. Scanning them let `import { join }` in a
+   test switch on DaisyUI's `join` utility, whose nested `@scope` CSS
+   Next's CSS parser rejects ("Invalid empty selector", 2026-12-18). */
+@source not "../**/*.test.{ts,tsx}";
 /* Page speed (§1.6 item 7, 2026-12-15): only the DaisyUI parts the app
    uses. Tailwind emits a DaisyUI component whenever its name appears
    anywhere in the source, comments included ("modal", "tab", "status"...),
