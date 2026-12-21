@@ -6,6 +6,8 @@ Older docs and code comments say "`docs/engineering/architecture/README.md`'s '<
 
 Since 2026-12-07, new build records go into the matching file here (dated section), not into `CLAUDE.md`.
 
+**Keep records short (since 2026-12-21, `docs/process/Workflow-Upgrade-Plan.md` §3.5):** a bug fix gets one dated line under its feature's section, or nothing when the commit message says it all. A new feature gets a short section: what it does, key files, decisions, known limits, and one line on how it was checked. No step-by-step "Checked:" stories: the tests and commits hold those.
+
 ## [Assessment, matching and the matches page](assessment-and-matching.md)
 
 - [Assessment wizard (the core frontend feature)](assessment-and-matching.md#assessment-wizard-the-core-frontend-feature)

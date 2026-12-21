@@ -1,7 +1,7 @@
 # Workflow upgrade: faster fixes and features with Claude Code
 
 **Date:** 2026-12-21
-**Status:** Approved 2026-12-21 (all steps); rollout in progress
+**Status:** Approved 2026-12-21 (all steps). Steps 1, 2, 3 and 5 built 2026-12-21; step 4 (GitHub CLI) is the founder's; step 6 (re-measure) due 2027-01-04
 **Question:** The way we work (approval before every step, heavy verification, doc syncing) makes every fix and feature slow. What does it really cost, what does Anthropic recommend now, and what should change?
 **Scope:** This repo's `.claude/` setup, `CLAUDE.md`, the skills, CI, and timings from the session transcript of 2026-12-03 to 2026-12-21. Official Claude Code docs (code.claude.com, seen 2026-12-21). Notes with sources are in `docs/research/notes/claude-workflow/`.
 
@@ -130,6 +130,19 @@ After pushing, I check CI's result. That needs the GitHub CLI (`gh`), which isn'
 | 6 | After two weeks, rerun the timing analysis and compare with §1 | 15 min | — |
 
 Steps 1–5 are one commit each, under the new rule: one "yes" for the whole rollout.
+
+## Rollout results (2026-12-21)
+
+- **Step 2:**
+  - `scripts/verify.sh up` starts both test servers in 17 s from cold, and in under 1 s when they're already running.
+  - `next dev` on :3001 is stable again on Next 16.5.1: no worker leak over a minute of page loads.
+  - A cached `next build` takes 10 s.
+  - `vitest related` takes 2 s.
+  - `dotnet test` (303 tests) takes 11 s with the warm backend up and no lock.
+  - The full Playwright suite on the warm dev servers: 103/104 in 4.1 min. The one failure was a first-visit timing flake, which passed on every rerun; `verify.sh` now warms the main pages.
+- **Step 3:** every hook was triggered once:
+  - the guard blocked an Azure migration, killing node/dotnet by name, and the founder's server ids;
+  - the Stop hook sent back a type error and a C# compile error, and let a repeated failure stop.
 
 ## Not yet researched / unconfirmed
 

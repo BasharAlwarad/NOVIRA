@@ -1,6 +1,6 @@
 ---
 name: doc-sync
-description: Bring NOVIRA's docs in line with the work done since the last commit (or a given commit range) — build records, decision log, plan status, studies, index — and keep CLAUDE.md short. Run by the founder as /doc-sync, usually before "add commit and push".
+description: Bring NOVIRA's docs in line with the work done since the last commit (or a given commit range) — build records, decision log, plan status, studies, index — and keep CLAUDE.md short. Run by the founder as /doc-sync, before a release or when docs drift.
 disable-model-invocation: true
 argument-hint: "[commit range, e.g. HEAD~3..HEAD — default: uncommitted changes]"
 ---
@@ -8,6 +8,8 @@ argument-hint: "[commit range, e.g. HEAD~3..HEAD — default: uncommitted change
 # /doc-sync
 
 Update the documentation to match what was actually built or decided. **Don't commit**; show the founder what changed.
+
+Since 2026-12-21 Claude keeps docs light per change (`CLAUDE.md` "How we work" 7), so this command is for before a release or when docs have drifted: it catches what the per-change lines missed, and prunes. Shorten over-long records you pass, don't add to them.
 
 ## 1. Collect what changed
 
@@ -19,7 +21,7 @@ Update the documentation to match what was actually built or decided. **Don't co
 
 | What | Where |
 |---|---|
-| A feature built or changed | A dated section (`## <Feature> (built YYYY-MM-DD)`) in the matching `docs/engineering/architecture/*.md` file: what it does, key files, decisions, how it was verified, known limits. Add it to the list in `docs/engineering/architecture/README.md`. New feature area → new file there |
+| A feature built or changed | A short dated section (`## <Feature> (built YYYY-MM-DD)`) in the matching `docs/engineering/architecture/*.md` file: what it does, key files, decisions, known limits, one line on how it was checked. A bug fix: one dated line under its feature, or nothing if the commit message covers it. Add new sections to the list in `docs/engineering/architecture/README.md`. New feature area → new file there |
 | A founder decision | One line in `docs/decisions.md`, right group, `YYYY-MM-DD — decision — doc §section`. Mark an older line it replaces *(superseded YYYY-MM-DD)* |
 | An MVP plan item done or changed | `docs/product/MVP-Launch-Plan.md`: mark the item done (date) or adjust it; add new known gaps there |
 | A study's status changed | That study's **Status** line |
