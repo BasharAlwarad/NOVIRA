@@ -183,6 +183,15 @@ Arabic for the pages a new visitor sees:
 - The guide pages and the Career outlook field pages exist in English and Arabic, every number with its source and year.
 - A full journey works end-to-end against the test setup: assessment → sign-in → trial → payment (Stripe test mode) → CV request.
 
+**Check 2026-12-21:**
+
+| Criterion | State |
+|---|---|
+| §1.4 items built, CI green | Built except D-B (waits for the legal check). CI's frontend job had failed on every push since 2026-12-15: `tsc` ran before Next generated the route types. Fixed, green again from `e635dfd` |
+| Personas get matches | 9 of 10 have matches on the real data (1–8 each, via `/admin/match-preview`). Karim (civil engineering, University) has 0 because all 12 civil-engineering programmes are still Pending; F's listing review fixes it. The empty state says "No matching opportunities yet — check back soon" (no reason) |
+| Guides and field pages, English and Arabic | 5 guides and the nursing field page in both languages. More field pages wait for F's Google Trends check |
+| Full journey | New `e2e/mvp-journey.spec.ts` runs it in one browser session, phone and desktop |
+
 ---
 
 # Part 2 — Production

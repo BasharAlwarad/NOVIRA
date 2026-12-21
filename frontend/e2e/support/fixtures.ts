@@ -98,6 +98,10 @@ export async function signIn(page: Page, user: api.TestUser) {
 export async function expectAccessible(page: Page) {
   // Let fade-ins finish first: half-transparent text mid-transition reads as
   // a contrast failure. Never-ending animations (spinners) don't block it.
+  // Two frames first: a fade-in that starts on the next frame
+  // (QuestionTransition) isn't "running" yet, so the wait below would pass
+  // while the text is still invisible (flaky contrast failures, 2026-12-21).
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page
     .waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 3_000 })
     .catch(() => {});
