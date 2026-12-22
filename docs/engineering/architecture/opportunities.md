@@ -58,3 +58,4 @@ The admin listings page (`admin/opportunities/_OpportunityPathView.tsx`, `_bulk-
 ## Vague ad titles (2026-12-22)
 
 A Bundesagentur ad titled only with generic words ("Azubi 2027", "Ausbildung 2027 - Praktikum möglich") now gets its title from the listing's own occupation (`hauptberuf`): "Ausbildung 2027: Koch/Köchin" (`Services/ListingTitle.cs`, `ListingTitleTests`). Other titles stay as the employer wrote them. Checked against the 317 synced listings: 11 matched, all vague.
+The 7 approved listings with vague titles were renamed the same way in the Azure database on 2026-12-22 (founder's yes; matched by id and old title, exactly 7 rows).
