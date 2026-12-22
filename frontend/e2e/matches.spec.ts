@@ -32,8 +32,9 @@ test('Free user after the trial: one open match per path, the rest locked', asyn
 
 // Matches page layout study (2026-12-22): one order for every plan —
 // matches, then (Free) upgrade options, the document nudge, and the map
-// last, closed, with the states as text.
-test('Free and paid pages share one order; the map comes last, closed, with a text summary', async ({ page, data }) => {
+// last. The map is open by default (founder, 2026-12-22); closed, it shows
+// the states as text.
+test('Free and paid pages share one order; the map comes last, open, with a text summary when closed', async ({ page, data }) => {
   for (const location of ['Munich', 'Munich', 'Berlin', 'Hamburg']) await data.listing(listingOptions({ location }));
   const y = async (locator: import('@playwright/test').Locator) => (await locator.boundingBox())!.y;
   const map = page.getByTestId('matches-map');
@@ -44,8 +45,7 @@ test('Free and paid pages share one order; the map comes last, closed, with a te
   await page.goto('/matches');
   const firstMatch = page.getByRole('heading', { name: /\[test\] Ausbildung/ }).first();
   await expect(firstMatch).toBeVisible();
-  await expect(map).toContainText('Bavaria 2 · Berlin 1 · Hamburg 1 — show the map');
-  await expect(page.locator('.leaflet-container')).toHaveCount(0); // closed: Leaflet not even loaded
+  await expect(page.locator('.leaflet-container')).toBeVisible(); // open by default
   const upgrade = page.getByText('Upgrade options', { exact: true });
   const nudge = page.getByText('Want more accurate matches?');
   expect(await y(firstMatch)).toBeLessThan(await y(upgrade));
@@ -53,8 +53,9 @@ test('Free and paid pages share one order; the map comes last, closed, with a te
   expect(await y(nudge)).toBeLessThan(await y(map));
   await expectAccessible(page);
 
-  await map.getByRole('button').click();
-  await expect(page.locator('.leaflet-container')).toBeVisible();
+  await map.getByRole('button', { name: /Where your matches are/ }).click();
+  await expect(page.locator('.leaflet-container')).toHaveCount(0);
+  await expect(map).toContainText('Bavaria 2 · Berlin 1 · Hamburg 1 — show the map');
 
   await page.context().clearCookies();
   const bronze = await data.paidUser('Tier1', profile());
@@ -64,7 +65,7 @@ test('Free and paid pages share one order; the map comes last, closed, with a te
   await expect(page.getByText('Upgrade options', { exact: true })).toHaveCount(0);
   expect(await y(firstMatch)).toBeLessThan(await y(nudge));
   expect(await y(nudge)).toBeLessThan(await y(map));
-  await expect(page.locator('.leaflet-container')).toHaveCount(0);
+  await expect(page.locator('.leaflet-container')).toBeVisible();
   await expectAccessible(page);
 });
 

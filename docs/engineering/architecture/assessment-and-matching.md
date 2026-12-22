@@ -19,6 +19,8 @@ Before this, the paid page opened with the map and Free ended with it. The map (
 
 2026-12-22, one look for every fold-out (founder: "consistency in the structure"): Career outlook, the recognition note and Language path use `FoldOutSummary` (`components/fold-out-summary.tsx`), the same title, subtitle and chevron as `CollapsibleSection` (upgrade options, map). The match card header no longer wraps, so "New" and the fit badge always sit top-right, even under a long title.
 
+2026-12-22, later: the map opens by default (founder's choice, replacing the study's "closed"). Closing it still shows the state summary as text.
+
 ## No-matches reason (built 2026-12-21)
 
 A profile with no matches at all now says why on `/matches` (Free and paid, English and Arabic), instead of "check back soon". There are three cases, from `MatchesResponse.occupationField` / `fieldListingCount`: no field in the answers; no approved listings in the field; or listings in the field that are all excluded. Within the user's own field, only `PassesHardFilters` excludes a listing: an education minimum above theirs, or a passed deadline. The message names those two and links to `/assessment/edit`. Wording: `noMatchesReason` in `messages/matches.ts`. Tests: `matches.test.ts` and `matches.spec.ts` "No matches".

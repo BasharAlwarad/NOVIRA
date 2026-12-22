@@ -22,10 +22,9 @@ const GermanyMatchesMap = dynamic(
 );
 
 // The map of matches per state (matches page layout study, 2026-12-22):
-// last on /matches for every plan and closed by default. A tall draggable
-// map on a phone catches the swipes meant for the page (NN/g), so the bar
-// shows the same numbers as one line of text, and Leaflet loads only when
-// someone opens it. Renders nothing when there is nothing to map.
+// last on /matches for every plan. Open by default (founder, 2026-12-22,
+// changing the study's "closed"); closed, the bar shows the same numbers as
+// one line of text. Renders nothing when there is nothing to map.
 export function MatchesMapSection({ stateBreakdown }: { stateBreakdown: StateCount[] }) {
   const lang = useLang();
   const m = MATCH_BANNER_MESSAGES[lang];
@@ -36,7 +35,6 @@ export function MatchesMapSection({ stateBreakdown }: { stateBreakdown: StateCou
         title={m.mapTitle}
         description={m.mapDescription}
         collapsedSummary={mapSummary(stateBreakdown, lang)}
-        defaultOpen={false}
       >
         <GermanyMatchesMap stateBreakdown={stateBreakdown} />
       </CollapsibleSection>

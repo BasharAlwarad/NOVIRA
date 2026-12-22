@@ -1,7 +1,7 @@
 # Matches page layout: one order for every plan
 
 **Date:** 2026-12-22
-**Status:** Approved 2026-12-22 (the recommended order); built 2026-12-22 (`docs/engineering/architecture/assessment-and-matching.md` "Matches page order")
+**Status:** Approved 2026-12-22 (the recommended order); built 2026-12-22 (`docs/engineering/architecture/assessment-and-matching.md` "Matches page order"); map changed to open by default the same day (founder)
 **Question:** On `/matches` the map sits at the bottom for Free users and at the top for paid users. Should the page have one consistent order, and is the founder's proposed order the best one? That order is: Career outlook → My plan to Germany → map → upgrade options → opportunities → "more accurate matches".
 **Scope:** NN/g and Baymard research, products' own help pages, and paywall/freemium write-ups (vendor blogs marked). The page was measured on a phone (375×667, 6 welding matches). Notes: `docs/research/notes/matches-page-layout/`. Left out: an A/B test of our own (no traffic yet).
 
