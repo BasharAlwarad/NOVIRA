@@ -6,6 +6,7 @@ import { localizedHref, type Lang } from '@/lib/i18n';
 import { EnglishNote } from '@/components/english-note';
 import { occupationFieldName } from '@/lib/i18n/messages/assessment';
 import { CHECKED_AR, GERMAN_NAME_AR, PROVIDERS_AR, RECOGNITION_MESSAGES } from '@/lib/i18n/messages/cards';
+import { FoldOutSummary } from '@/components/fold-out-summary';
 
 // G3 recognition step (2026-12-09, docs/research/Recognition-Study.md):
 // shown once per page for users whose own field is a regulated health
@@ -45,13 +46,8 @@ export function RecognitionNote({
   const checked = lang === 'ar' ? (CHECKED_AR[RECOGNITION_CHECKED] ?? RECOGNITION_CHECKED) : RECOGNITION_CHECKED;
 
   return (
-    <details open={defaultOpen} className={`group rounded-2xl ${className} border border-slate-200 bg-slate-50 px-4 py-3`}>
-      <summary className="cursor-pointer list-none text-sm font-semibold text-slate-900 marker:hidden">
-        <span className="me-1 inline-block transition group-open:rotate-90" aria-hidden>
-          ›
-        </span>
-        {m.title}
-      </summary>
+    <details open={defaultOpen} className={`group rounded-3xl ${className} border border-slate-200 bg-white px-4 py-3`}>
+      <FoldOutSummary title={m.title} />
 
       <div className="mt-3 space-y-4 text-sm leading-6 text-slate-700">
         <p>{m.intro(label, germanName)}</p>

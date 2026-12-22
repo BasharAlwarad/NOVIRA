@@ -13,6 +13,7 @@ import {
 } from '@/lib/language-path';
 import { localizedHref, type Lang } from '@/lib/i18n';
 import { EnglishNote } from '@/components/english-note';
+import { FoldOutSummary } from '@/components/fold-out-summary';
 import {
   CHECKED_AR,
   GERMAN_TIME_NOTE_AR,
@@ -101,12 +102,7 @@ export function LanguagePath({
 
   return (
     <details open={defaultOpen} className="group rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-      <summary className="cursor-pointer list-none text-sm font-semibold text-slate-900 marker:hidden">
-        <span className="me-1 inline-block transition group-open:rotate-90" aria-hidden>
-          ›
-        </span>
-        {m.title}
-      </summary>
+      <FoldOutSummary title={m.title} />
 
       <div className="mt-3 space-y-4">
         {context === 'university' ? (

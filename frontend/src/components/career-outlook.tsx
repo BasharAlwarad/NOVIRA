@@ -15,6 +15,7 @@ import { localizedHref, type Lang } from '@/lib/i18n';
 import { EnglishNote } from '@/components/english-note';
 import { occupationFieldName } from '@/lib/i18n/messages/assessment';
 import { CAREER_MESSAGES, CHECKED_AR, GERMAN_NAME_AR, cardText } from '@/lib/i18n/messages/cards';
+import { FoldOutSummary } from '@/components/fold-out-summary';
 
 // G11 career outlook (2026-12-09, docs/research/Career-Outlook-Study.md):
 // official facts about an occupation, never a prediction for the user.
@@ -58,15 +59,10 @@ export function CareerOutlookCard({
   return (
     <details
       open={defaultOpen}
-      className={`group rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 ${className}`}
+      className={`group rounded-3xl border border-slate-200 bg-white px-4 py-3 ${className}`}
       data-testid="career-outlook"
     >
-      <summary className="cursor-pointer list-none text-sm font-semibold text-slate-900 marker:hidden">
-        <span className="me-1 inline-block transition group-open:rotate-90" aria-hidden>
-          ›
-        </span>
-        {m.title(label)}
-      </summary>
+      <FoldOutSummary title={m.title(label)} />
 
       <div className="mt-3 space-y-4 text-sm leading-6 text-slate-700">
         <p>

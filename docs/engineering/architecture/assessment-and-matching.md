@@ -17,6 +17,8 @@ Part of the architecture docs — index: [README.md](README.md). Section text mo
 
 Before this, the paid page opened with the map and Free ended with it. The map (`MatchesMapSection` in `germany-matches-map-shell.tsx`) opens closed. Its bar names the top three states as text ("Bavaria 2 · Berlin 1 · …"; Arabic state names in `GERMAN_STATE_NAMES_AR`), and Leaflet loads only when the map is opened. Measured on a phone: Bronze's first match moved from 1,110 px to 458 px; Free stayed at 556 px. Test: `matches.spec.ts` "share one order".
 
+2026-12-22, one look for every fold-out (founder: "consistency in the structure"): Career outlook, the recognition note and Language path use `FoldOutSummary` (`components/fold-out-summary.tsx`), the same title, subtitle and chevron as `CollapsibleSection` (upgrade options, map). The match card header no longer wraps, so "New" and the fit badge always sit top-right, even under a long title.
+
 ## No-matches reason (built 2026-12-21)
 
 A profile with no matches at all now says why on `/matches` (Free and paid, English and Arabic), instead of "check back soon". There are three cases, from `MatchesResponse.occupationField` / `fieldListingCount`: no field in the answers; no approved listings in the field; or listings in the field that are all excluded. Within the user's own field, only `PassesHardFilters` excludes a listing: an education minimum above theirs, or a passed deadline. The message names those two and links to `/assessment/edit`. Wording: `noMatchesReason` in `messages/matches.ts`. Tests: `matches.test.ts` and `matches.spec.ts` "No matches".

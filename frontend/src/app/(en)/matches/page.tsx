@@ -713,8 +713,11 @@ function MatchCard({
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      {/* No wrap (2026-12-22): with a long title or provider the badges
+        dropped under the text on some cards and stayed top-right on
+        others; now always at the end of the first row. */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 break-words">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
             {pathText(match.path, lang)}
           </p>
