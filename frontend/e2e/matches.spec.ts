@@ -30,6 +30,44 @@ test('Free user after the trial: one open match per path, the rest locked', asyn
   await expectAccessible(page);
 });
 
+// Matches page layout study (2026-12-22): one order for every plan —
+// matches, then (Free) upgrade options, the document nudge, and the map
+// last, closed, with the states as text.
+test('Free and paid pages share one order; the map comes last, closed, with a text summary', async ({ page, data }) => {
+  for (const location of ['Munich', 'Munich', 'Berlin', 'Hamburg']) await data.listing(listingOptions({ location }));
+  const y = async (locator: import('@playwright/test').Locator) => (await locator.boundingBox())!.y;
+  const map = page.getByTestId('matches-map');
+
+  const free = await data.user(profile());
+  await endTrial(free);
+  await signIn(page, free);
+  await page.goto('/matches');
+  const firstMatch = page.getByRole('heading', { name: /\[test\] Ausbildung/ }).first();
+  await expect(firstMatch).toBeVisible();
+  await expect(map).toContainText('Bavaria 2 · Berlin 1 · Hamburg 1 — show the map');
+  await expect(page.locator('.leaflet-container')).toHaveCount(0); // closed: Leaflet not even loaded
+  const upgrade = page.getByText('Upgrade options', { exact: true });
+  const nudge = page.getByText('Want more accurate matches?');
+  expect(await y(firstMatch)).toBeLessThan(await y(upgrade));
+  expect(await y(upgrade)).toBeLessThan(await y(nudge));
+  expect(await y(nudge)).toBeLessThan(await y(map));
+  await expectAccessible(page);
+
+  await map.getByRole('button').click();
+  await expect(page.locator('.leaflet-container')).toBeVisible();
+
+  await page.context().clearCookies();
+  const bronze = await data.paidUser('Tier1', profile());
+  await signIn(page, bronze);
+  await page.goto('/matches');
+  await expect(firstMatch).toBeVisible();
+  await expect(page.getByText('Upgrade options', { exact: true })).toHaveCount(0);
+  expect(await y(firstMatch)).toBeLessThan(await y(nudge));
+  expect(await y(nudge)).toBeLessThan(await y(map));
+  await expect(page.locator('.leaflet-container')).toHaveCount(0);
+  await expectAccessible(page);
+});
+
 // MVP §1.9: a profile with no matches says why, with a way to change it.
 test('No matches: the page says why (no listings in the field, or none fits the answers)', async ({ page, data }) => {
   const user = await data.user(profile());

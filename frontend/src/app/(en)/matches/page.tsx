@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Info } from 'lucide-react';
@@ -38,7 +37,7 @@ import { TrialStatus } from '@/components/trial-status';
 import { Tier3RequestCard } from '@/components/tier3-request';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
-import { GermanyMatchesMapLoading } from '@/components/germany-matches-map-shell';
+import { MatchesMapSection } from '@/components/germany-matches-map-shell';
 import { occupationFieldLabel } from '@/lib/occupation-field-label';
 import { hasStartDatePassed } from '@/lib/start-date';
 import { localizedHref, type Lang } from '@/lib/i18n';
@@ -198,15 +197,6 @@ function LockedMatchesLine({ lockedInTab, totalMatchCount }: { lockedInTab: numb
     </div>
   );
 }
-
-// Client-only: Leaflet touches window/document, which breaks under Next's
-// server render even inside an already-'use client' page — the standard
-// fix is a dynamic import with ssr:false. Superseded the earlier flat
-// badge-list design (2026-09-29) after the founder asked for a real map.
-const GermanyMatchesMap = dynamic(
-  () => import('@/components/germany-matches-map').then((mod) => mod.GermanyMatchesMap),
-  { ssr: false, loading: () => <GermanyMatchesMapLoading /> }
-);
 
 const FIT_STYLES: Record<string, string> = {
   'Strong fit': 'bg-emerald-50 text-emerald-700',
@@ -1230,6 +1220,18 @@ function MatchesPageContent() {
   const activeTabMatches: MatchResult[] =
     state.status === 'loaded' ? state.matches.filter((match) => match.path === activeTab) : [];
 
+  // 5–7 of the shared order, the same for every plan: the document nudge,
+  // the user's progress and insights, then the map (closed, with a text
+  // summary) last.
+  const afterMatches = state.status === 'loaded' && (
+    <div className="mt-6 space-y-4" data-testid="after-matches">
+      <DocumentUploadNudge />
+      {funnel && <MatchFunnelCard funnel={funnel} />}
+      <MatchInsightsCard insights={insights} />
+      <MatchesMapSection stateBreakdown={state.stateBreakdown} />
+    </div>
+  );
+
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <SiteNav lang={lang} />
@@ -1298,6 +1300,31 @@ function MatchesPageContent() {
               listing, so once per page and for every tier — also when there
               are no matches yet. Renders nothing unless the field is a
               regulated health profession. */}
+          {/* One order for every plan (docs/engineering/studies/
+              Matches-Page-Layout-Study.md, 2026-12-22): status → context →
+              matches → (Free) upgrade options → document nudge → progress →
+              map. Free and paid differ only in locked vs unlocked pieces. */}
+          {/* 1. Status: only what needs acting on (trial days, plan ending,
+              a Gold case); each card renders nothing otherwise, and the
+              box hides when all three are empty. */}
+          {state.status === 'loaded' && state.hasProfile && (
+            <div className="mb-6 space-y-4 empty:hidden" data-testid="matches-status">
+              <TrialStatus
+                effectiveTier={state.effectiveTier}
+                trialEndsAt={state.trialEndsAt}
+                newSinceTrialCount={state.newSinceTrialCount}
+                lang={lang}
+              />
+              <AccessStatus
+                effectiveTier={state.effectiveTier}
+                tierExpiresAt={state.tierExpiresAt}
+                lapsedTier={state.lapsedTier}
+                lapsedTierExpiresAt={state.lapsedTierExpiresAt}
+              />
+              <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" lang={lang} />
+            </div>
+          )}
+          {/* 2. Context about the user's own path. */}
           {state.status === 'loaded' && state.hasProfile && (
             <RecognitionNote occupationField={state.occupationField} className="mb-6" lang={lang} />
           )}
@@ -1338,45 +1365,9 @@ function MatchesPageContent() {
                 </p>
               ) : (
                 <>
-                  {/* Order changed 2026-12-06 (docs/product/App-Review.md A5): the Free
-                    page on a phone was ~7,300px — map, three tall upgrade
-                    cards and a nudge before the one real match, then a
-                    locked card for every hidden match. Now: anything urgent,
-                    then the real match, a few locked cards plus a count,
-                    and only then the upgrade options, the document nudge
-                    and the map. */}
-                  <div className="space-y-4">
-                    {/* B3 free trial: days left, or new matches since it ended. */}
-                    <TrialStatus
-                      effectiveTier={state.effectiveTier}
-                      trialEndsAt={state.trialEndsAt}
-                      newSinceTrialCount={state.newSinceTrialCount}
-                      lang={lang}
-                    />
-                    {/* Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app
-                      expiry reminder) — the lapsed-tier branch only ever
-                      applies while effectiveTier is Free, so this is the
-                      one branch of /matches where it can actually render
-                      (see access-status.tsx's own comment). */}
-                    <AccessStatus
-                      effectiveTier={state.effectiveTier}
-                      tierExpiresAt={state.tierExpiresAt}
-                      lapsedTier={state.lapsedTier}
-                      lapsedTierExpiresAt={state.lapsedTierExpiresAt}
-                    />
-                    {/* A user's own Tier 3 case status (fixed 2026-11-09) —
-                      never hidden behind a collapsible. */}
-                    <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" lang={lang} />
-                  </div>
-
-                  {funnel && (
-                    <div className="mt-6">
-                      <MatchFunnelCard funnel={funnel} />
-                    </div>
-                  )}
-                  <MatchInsightsCard insights={insights} className="mt-6" />
-
-                  <div className="mt-6">
+                  {/* 3. Matches: the open match per path, a few locked cards
+                    and a count (App-Review A5). */}
+                  <div>
                     <SectionTabs
                     defaultTab={state.defaultSection}
                       counts={{
@@ -1429,7 +1420,8 @@ function MatchesPageContent() {
                   </div>
 
                   <div className="mt-6 space-y-4">
-                    {/* TierUpgradeOptions owns its own collapsible shell
+                    {/* 4. Upgrade options right where the free part ends.
+                      TierUpgradeOptions owns its own collapsible shell
                       (open in the first week or after a lapse, otherwise
                       one line — see its own comment). */}
                     <TierUpgradeOptions
@@ -1438,13 +1430,10 @@ function MatchesPageContent() {
                       placement="matches"
                       lapsedTierExpiresAt={state.lapsedTierExpiresAt}
                     />
-                    <DocumentUploadNudge />
-                    {/* No placeholder when there is nothing to map: the map
-                      renders nothing then, and the page would jump. */}
-                    {state.stateBreakdown.length > 0 && <GermanyMatchesMap stateBreakdown={state.stateBreakdown} />}
                   </div>
                 </>
               )}
+              {afterMatches}
               <ArchivedHistorySection
                 items={buildArchivedHistory(state.matchActivity, state.cvRequests)}
               />
@@ -1453,49 +1442,7 @@ function MatchesPageContent() {
 
           {state.status === 'loaded' && state.hasProfile && state.effectiveTier !== 'Free' && (
             <>
-              {state.stateBreakdown.length > 0 && (
-                <div className="mb-6">
-                  <GermanyMatchesMap stateBreakdown={state.stateBreakdown} />
-                </div>
-              )}
-
-              <div className="mb-6 space-y-4">
-                {/* Phase 5 (docs/product/Monetization-Strategy.md §4.2e's in-app expiry
-                  reminder) — a Tier1/2 user mostly lives here, not on
-                  /account, so the near/past-expiry banner needs to render
-                  here too; renders nothing for Free/Tier3 or when not near
-                  expiry (see access-status.tsx's own comment). */}
-                <AccessStatus
-                  effectiveTier={state.effectiveTier}
-                  tierExpiresAt={state.tierExpiresAt}
-                  lapsedTier={state.lapsedTier}
-                  lapsedTierExpiresAt={state.lapsedTierExpiresAt}
-                />
-                {/* Outside the collapsible (fixed 2026-11-09, found by the
-                  tier-journey study — docs/product/Monetization-Strategy.md §4.2b): a
-                  user's own active Tier 3 case status (e.g. "we'll reach
-                  out to schedule a conversation") was getting buried behind
-                  this same collapsed accordion, confirmed live with a real
-                  in-progress case. This 'standalone' instance only ever
-                  renders that status, nothing else (found live 2026-11-27 —
-                  see tier3-request.tsx's own comment for why the idle Gold
-                  pitch moved into the collapsible below instead of sitting
-                  here unconditionally). */}
-                <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" lang={lang} />
-                {/* No upgrade block for paying users here (2026-12-06,
-                  upsell study): it showed on every visit. They upgrade from
-                  the Plan tab, the "Upgrade →" link on /account, or the
-                  contextual "Part of Silver" line on each match card. */}
-                <DocumentUploadNudge />
-              </div>
-
-              {funnel && (
-                <div className="mb-6">
-                  <MatchFunnelCard funnel={funnel} />
-                </div>
-              )}
-              <MatchInsightsCard insights={insights} className="mb-6" />
-
+              {/* 3. Matches, with the status filter. */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <SectionTabs
                     defaultTab={state.defaultSection}
@@ -1574,6 +1521,8 @@ function MatchesPageContent() {
                   onShow={setStatusFilter}
                 />
               </div>
+
+              {afterMatches}
 
               {/* Not tab-filtered — this is history, not a ranked result
                   set, so it's shown once regardless of which path tab is

@@ -3,6 +3,20 @@
 Part of the architecture docs — index: [README.md](README.md). Section text moved unchanged from `Architecture.md` on 2026-12-07.
 
 
+
+## Matches page order (built 2026-12-22)
+
+`/matches` uses one section order for every plan (`docs/engineering/studies/Matches-Page-Layout-Study.md`):
+1. Status (trial, plan ending, Gold case; the box hides when empty).
+2. Recognition note, Career outlook and the "My plan" link.
+3. Matches.
+4. Free only: upgrade options.
+5. The document nudge.
+6. Progress and insights.
+7. The map.
+
+Before this, the paid page opened with the map and Free ended with it. The map (`MatchesMapSection` in `germany-matches-map-shell.tsx`) opens closed. Its bar names the top three states as text ("Bavaria 2 · Berlin 1 · …"; Arabic state names in `GERMAN_STATE_NAMES_AR`), and Leaflet loads only when the map is opened. Measured on a phone: Bronze's first match moved from 1,110 px to 458 px; Free stayed at 556 px. Test: `matches.spec.ts` "share one order".
+
 ## No-matches reason (built 2026-12-21)
 
 A profile with no matches at all now says why on `/matches` (Free and paid, English and Arabic), instead of "check back soon". There are three cases, from `MatchesResponse.occupationField` / `fieldListingCount`: no field in the answers; no approved listings in the field; or listings in the field that are all excluded. Within the user's own field, only `PassesHardFilters` excludes a listing: an education minimum above theirs, or a passed deadline. The message names those two and links to `/assessment/edit`. Wording: `noMatchesReason` in `messages/matches.ts`. Tests: `matches.test.ts` and `matches.spec.ts` "No matches".

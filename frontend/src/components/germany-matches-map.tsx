@@ -3,10 +3,9 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, Marker, TileLayer, Tooltip } from 'react-leaflet';
-import { CollapsibleSection } from '@/components/collapsible-section';
 import { MAP_HEIGHT_PX } from '@/components/germany-matches-map-shell';
 import { useLang } from '@/lib/i18n/lang-context';
-import { MATCH_BANNER_MESSAGES } from '@/lib/i18n/messages/matches';
+import { MATCH_BANNER_MESSAGES, stateName } from '@/lib/i18n/messages/matches';
 import { GERMAN_STATE_COORDINATES } from '@/lib/german-state-coordinates';
 import type { StateCount } from '@/lib/contracts/matches';
 
@@ -51,7 +50,8 @@ function countMarkerIcon(count: number, diameter: number): L.DivIcon {
 // resize without an explicit map.invalidateSize() call), just sharing the
 // UI shell with the tier-cards dropdown below it on /matches now.
 export function GermanyMatchesMap({ stateBreakdown }: { stateBreakdown: StateCount[] }) {
-  const m = MATCH_BANNER_MESSAGES[useLang()];
+  const lang = useLang();
+  const m = MATCH_BANNER_MESSAGES[lang];
   if (stateBreakdown.length === 0) {
     return null;
   }
@@ -67,10 +67,6 @@ export function GermanyMatchesMap({ stateBreakdown }: { stateBreakdown: StateCou
     // Leaflet's internal stacking inside this div — nothing it does can
     // ever escape to overlap a sibling/ancestor like the nav.
     <div className="isolate">
-      <CollapsibleSection
-        title={m.mapTitle}
-        description={m.mapDescription}
-      >
         <div className="overflow-hidden rounded-2xl border border-slate-200">
           <MapContainer
             center={GERMANY_CENTER}
@@ -103,14 +99,13 @@ export function GermanyMatchesMap({ stateBreakdown }: { stateBreakdown: StateCou
                   icon={countMarkerIcon(entry.count, diameter)}
                 >
                   <Tooltip direction="top">
-                    {m.mapCount(entry.state, entry.count)}
+                    {m.mapCount(stateName(entry.state, lang), entry.count)}
                   </Tooltip>
                 </Marker>
               );
             })}
           </MapContainer>
         </div>
-      </CollapsibleSection>
     </div>
   );
 }

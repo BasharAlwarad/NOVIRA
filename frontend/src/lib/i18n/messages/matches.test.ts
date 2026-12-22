@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  mapSummary,
   noMatchesReason,
   countAr,
   formatFullDate,
@@ -69,5 +70,25 @@ describe('noMatchesReason', () => {
     for (const text of [noMatchesReason('X', 0, 'en'), noMatchesReason('X', 5, 'en'), noMatchesReason(null, null, 'en')]) {
       expect(text).not.toMatch(/qualif|chance|guarantee/i);
     }
+  });
+});
+
+describe('mapSummary', () => {
+  const breakdown = [
+    { state: 'Berlin', count: 2 },
+    { state: 'Bavaria', count: 5 },
+    { state: 'Hesse', count: 1 },
+    { state: 'Saxony', count: 2 },
+    { state: 'Bremen', count: 1 },
+  ];
+
+  it('lists the states with the most matches first, then a count of the rest', () => {
+    expect(mapSummary(breakdown, 'en')).toBe('Bavaria 5 · Berlin 2 · Saxony 2 · 2 more states — show the map');
+    expect(mapSummary(breakdown.slice(0, 2), 'en')).toBe('Bavaria 5 · Berlin 2 — show the map');
+    expect(mapSummary([...breakdown, { state: 'Hamburg', count: 1 }].slice(0, 4), 'en')).toMatch(/1 more state —/);
+  });
+
+  it('names the states in Arabic', () => {
+    expect(mapSummary(breakdown, 'ar')).toBe('بافاريا 5 · برلين 2 · ساكسونيا 2 · ولايات أخرى: 2، اعرض الخريطة');
   });
 });

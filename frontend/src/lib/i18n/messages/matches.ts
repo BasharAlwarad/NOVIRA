@@ -464,8 +464,12 @@ export const MATCH_BANNER_MESSAGES = defineMessages(
     goldOnRequestSummary: 'Gold on request',
     allMatchesBullet: (n: number) => `All ${n} matches for your profile`,
     goldFromPrice: (eur: number) => `from ${euroEn(eur)}/month`,
-    mapTitle: 'Germany matches map',
-    mapDescription: 'Where your matches are — the number in each marker is how many opportunities are in that state.',
+    mapTitle: 'Where your matches are',
+    mapDescription: 'The number in each marker is how many opportunities are in that state.',
+    // Matches page layout study (2026-12-22): the map opens closed; this
+    // line gives the same numbers as text (also for screen readers).
+    mapSummary: (states: string, more: number) =>
+      `${states}${more > 0 ? ` · ${more} more ${more === 1 ? 'state' : 'states'}` : ''} — show the map`,
     mapCount: (state: string, n: number) => `${state}: ${n} ${n === 1 ? 'match' : 'matches'}`,
   },
   {
@@ -489,8 +493,10 @@ export const MATCH_BANNER_MESSAGES = defineMessages(
     goldOnRequestSummary: 'الذهبية عند الطلب',
     allMatchesBullet: (n: number) => `كل الفرص المناسبة لملفك (${n})`,
     goldFromPrice: (eur: number) => `من ${euroAr(eur)} شهريًا`,
-    mapTitle: 'خريطة الفرص في ألمانيا',
-    mapDescription: 'أين توجد الفرص المناسبة لك. الرقم في كل علامة هو عدد الفرص في تلك الولاية.',
+    mapTitle: 'أين توجد فرصك',
+    mapDescription: 'الرقم في كل علامة هو عدد الفرص في تلك الولاية.',
+    mapSummary: (states: string, more: number) =>
+      `${states}${more > 0 ? ` · ولايات أخرى: ${more}` : ''}، اعرض الخريطة`,
     mapCount: (state: string, n: number) => `${state}: ${matchesAr(n)}`,
   },
 );
@@ -532,4 +538,37 @@ export function noMatchesReason(
   const m = MATCHES_MESSAGES[lang];
   if (!fieldName || fieldListingCount === null) return m.noMatchesNoField;
   return fieldListingCount === 0 ? m.noMatchesNoListings(fieldName) : m.noMatchesNoneFit(fieldName, fieldListingCount);
+}
+
+// German federal states in Arabic, for the map summary and markers (keys as
+// in german-state-coordinates.ts and the backend's stateBreakdown).
+export const GERMAN_STATE_NAMES_AR: Readonly<Record<string, string>> = {
+  'Baden-Württemberg': 'بادن-فورتمبيرغ',
+  Bavaria: 'بافاريا',
+  Berlin: 'برلين',
+  Brandenburg: 'براندنبورغ',
+  Bremen: 'بريمن',
+  Hamburg: 'هامبورغ',
+  Hesse: 'هيسن',
+  'Lower Saxony': 'ساكسونيا السفلى',
+  'Mecklenburg-Vorpommern': 'مكلنبورغ-فوربومرن',
+  'North Rhine-Westphalia': 'شمال الراين-وستفاليا',
+  'Rhineland-Palatinate': 'راينلاند-بفالز',
+  Saarland: 'زارلاند',
+  Saxony: 'ساكسونيا',
+  'Saxony-Anhalt': 'ساكسونيا-أنهالت',
+  'Schleswig-Holstein': 'شليسفيغ-هولشتاين',
+  Thuringia: 'تورينغن',
+};
+
+export function stateName(state: string, lang: Lang): string {
+  return lang === 'ar' ? (GERMAN_STATE_NAMES_AR[state] ?? state) : state;
+}
+
+// "Bavaria 3 · Berlin 2 · Hesse 1 · 2 more states — show the map": the
+// states with the most matches first, at most `shown` of them.
+export function mapSummary(breakdown: { state: string; count: number }[], lang: Lang, shown = 3): string {
+  const sorted = [...breakdown].sort((a, b) => b.count - a.count || a.state.localeCompare(b.state));
+  const top = sorted.slice(0, shown).map((entry) => `${stateName(entry.state, lang)} ${entry.count}`);
+  return MATCH_BANNER_MESSAGES[lang].mapSummary(top.join(' · '), Math.max(0, sorted.length - shown));
 }
