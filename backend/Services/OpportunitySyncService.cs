@@ -141,7 +141,8 @@ public class OpportunitySyncService(
 
             db.Opportunities.Add(new Opportunity
             {
-                Title = listing.StellenangebotsTitel ?? "Ausbildung position",
+                // "Azubi 2027" alone becomes "Ausbildung 2027: Koch/Köchin" (ListingTitle).
+                Title = ListingTitle.Build(listing.StellenangebotsTitel, listing.Hauptberuf),
                 Provider = listing.Firma ?? "Unknown employer",
                 Path = isDualStudy ? OpportunityPath.University : OpportunityPath.Ausbildung,
                 IsDualStudy = isDualStudy,

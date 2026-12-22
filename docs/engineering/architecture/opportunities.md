@@ -54,3 +54,7 @@ Triggered by real live usage: the founder noticed that listings synced from Bund
 ## Bulk listing review (built 2026-12-21, MVP G1)
 
 The admin listings page (`admin/opportunities/_OpportunityPathView.tsx`, `_bulk-review.tsx`, `lib/admin-listing-filters.ts`) filters by occupation field, source and text (title, provider, place). A sticky bar selects the Pending rows shown and approves or denies them with one call: `POST /admin/opportunities/bulk-status {ids, status}`, at most 500 ids. The same rules apply as one at a time: only Pending rows change, approving skips a listing without an occupation field, and the answer lists the skipped ones with a reason. Actions apply only to selected rows that are shown now, after a confirmation. Checked by API tests (`BulkListingReviewApiTests`) and an e2e journey in `matches.spec.ts`, which fails if the bar acts on unselected rows. Side fixes: low-contrast admin labels (found by the new axe scan), and `matches.spec.ts` now uses its own field per viewport, because its match counts clashed with parallel tests.
+
+## Vague ad titles (2026-12-22)
+
+A Bundesagentur ad titled only with generic words ("Azubi 2027", "Ausbildung 2027 - Praktikum möglich") now gets its title from the listing's own occupation (`hauptberuf`): "Ausbildung 2027: Koch/Köchin" (`Services/ListingTitle.cs`, `ListingTitleTests`). Other titles stay as the employer wrote them. Checked against the 317 synced listings: 11 matched, all vague.
