@@ -540,6 +540,15 @@ public class ReminderBackgroundService(
                 await scope.ServiceProvider.GetRequiredService<InactiveAccountService>().RunAsync(DateTime.UtcNow);
                 // And drop archived billing records past their 8-year period.
                 await BillingArchiveService.PurgeExpiredAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), DateTime.UtcNow);
+                // And archive training places whose start date has passed.
+                var expired = await ExpiredListingArchiver.ArchiveAsync(
+                    scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+                    scope.ServiceProvider.GetRequiredService<ApprovedOpportunityCache>(),
+                    DateTime.UtcNow);
+                if (expired > 0)
+                {
+                    logger.LogInformation("Archived {Count} listings whose start date has passed", expired);
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

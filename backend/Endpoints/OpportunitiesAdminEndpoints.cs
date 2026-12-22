@@ -280,7 +280,7 @@ public static class OpportunitiesAdminEndpoints
         group.MapPost("/sync-ausbildung", async (OpportunitySyncService syncService) =>
         {
             var result = await syncService.SyncAusbildungAsync();
-            return Results.Ok(new { added = result.Added, addedPerTerm = result.AddedPerTerm });
+            return Results.Ok(new { added = result.Added, addedPerTerm = result.AddedPerTerm, skippedStartPassed = result.SkippedStartPassed });
         });
 
         // Flags *candidates* for archiving, never archives automatically —

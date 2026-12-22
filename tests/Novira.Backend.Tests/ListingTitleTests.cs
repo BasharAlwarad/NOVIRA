@@ -35,3 +35,21 @@ public class ListingTitleTests
     public void With_neither_the_old_fallback_stays() =>
         Assert.Equal("Ausbildung position", ListingTitle.Build(null, null));
 }
+
+// The sync leaves out places whose start date has passed (2026-12-22).
+public class SyncStartDateTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 22);
+
+    private static JobsucheListing Listing(string? von) =>
+        new("ref", "Koch/Köchin", "Firma", "Koch/Köchin", von is null ? null : new JobsucheZeitraum(von), null, null);
+
+    [Theory]
+    [InlineData("2026-12-21", true)]
+    [InlineData("2026-12-22", false)]
+    [InlineData("2027-08-01", false)]
+    [InlineData(null, false)]
+    [InlineData("not a date", false)]
+    public void A_listing_is_skipped_only_when_its_start_is_before_today(string? von, bool skipped) =>
+        Assert.Equal(skipped, OpportunitySyncService.StartHasPassed(Listing(von), Today));
+}

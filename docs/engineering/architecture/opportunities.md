@@ -59,3 +59,11 @@ The admin listings page (`admin/opportunities/_OpportunityPathView.tsx`, `_bulk-
 
 A Bundesagentur ad titled only with generic words ("Azubi 2027", "Ausbildung 2027 - Praktikum möglich") now gets its title from the listing's own occupation (`hauptberuf`): "Ausbildung 2027: Koch/Köchin" (`Services/ListingTitle.cs`, `ListingTitleTests`). Other titles stay as the employer wrote them. Checked against the 317 synced listings: 11 matched, all vague.
 The 7 approved listings with vague titles were renamed the same way in the Azure database on 2026-12-22 (founder's yes; matched by id and old title, exactly 7 rows).
+
+## Passed start dates (2026-12-22)
+
+Founder's decision: training places whose start date has passed are no longer kept.
+
+- The Bundesagentur sync skips a listing whose start (`eintrittszeitraum.von`) is before today (`StartHasPassed`); `/admin/opportunities/sync-ausbildung` returns `skippedStartPassed`.
+- `ExpiredListingArchiver` runs on the hourly background tick and archives Pending and Approved Ausbildung and Bundesagentur listings whose start date is before today (reason "Start date has passed"). Hand-entered or researched university programmes are kept (their date is a yearly semester start). No start date = kept. Approving in the Archived tab reopens one.
+- Tests: `ExpiredListingArchiverTests`, `SyncStartDateTests`. Checked on the test backend: an expired test listing was archived on the first tick.

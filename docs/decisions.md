@@ -151,6 +151,7 @@ Compiled on 2026-12-07 from the existing docs (dated decisions only; spot-checke
 - 2026-12-07 — Every new MVP feature ships with its tests; AI calls stubbed in CI — `docs/product/MVP-Launch-Plan.md` §1.5
 - 2026-12-22 — `/matches` gets one section order for every plan: status → context (outlook, My plan) → matches → upgrade options (Free) → document nudge → progress → map (closed, with a text summary); not upgrade options or the map above the list — `docs/engineering/studies/Matches-Page-Layout-Study.md`
 - 2026-12-22 — The `/matches` map opens by default (replaces "closed" above); closed, it still shows the states as text — `docs/engineering/architecture/assessment-and-matching.md`
+- 2026-12-22 — Training places whose start date has passed are skipped by the sync and archived automatically (hourly); university programmes are not — `docs/engineering/architecture/opportunities.md` "Passed start dates"
 - 2026-12-21 — G6 as planned: email next to E1/E3/D5/payment-problem/CV-delivered/weekly-digest messages (not E2), every type unsubscribable incl. payment problems, emails stay English with no match names or amounts — `docs/engineering/architecture/messaging.md` "G6"
 - 2026-12-21 — One approval per task (bug fixes run to commit+push on `dev`; features need one plan approval; a fixed list always asks), checks sized to the change with CI as the full run, "never" rules in deny rules and hooks (incl. a `Stop` hook), lighter docs, a new session per task — `docs/process/Workflow-Upgrade-Plan.md` §3
 

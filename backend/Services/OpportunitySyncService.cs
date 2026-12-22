@@ -80,7 +80,8 @@ public class OpportunitySyncService(
     // for the founder to review; already-known listings are skipped.
     private const int ListingsPerTerm = 10;
 
-    public record AusbildungSyncResult(int Added, Dictionary<string, int> AddedPerTerm);
+    // SkippedStartPassed: listings left out because their start date had passed.
+    public record AusbildungSyncResult(int Added, Dictionary<string, int> AddedPerTerm, int SkippedStartPassed = 0);
 
     public async Task<AusbildungSyncResult> SyncAusbildungAsync(
         IReadOnlyList<string>? searchTerms = null, CancellationToken cancellationToken = default)
@@ -96,6 +97,8 @@ public class OpportunitySyncService(
             .ToHashSet(StringComparer.Ordinal);
 
         var addedPerTerm = new Dictionary<string, int>();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var skippedStartPassed = 0;
         foreach (var term in terms)
         {
             List<JobsucheListing> listings;
@@ -111,15 +114,15 @@ public class OpportunitySyncService(
                 continue;
             }
 
-            addedPerTerm[term] = AddNewListings(listings, knownRefs);
+            addedPerTerm[term] = AddNewListings(listings, knownRefs, today, ref skippedStartPassed);
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return new AusbildungSyncResult(addedPerTerm.Values.Sum(), addedPerTerm);
+        return new AusbildungSyncResult(addedPerTerm.Values.Sum(), addedPerTerm, skippedStartPassed);
     }
 
     // Adds listings not seen before as Pending rows; returns how many.
-    private int AddNewListings(List<JobsucheListing> listings, HashSet<string> knownRefs)
+    private int AddNewListings(List<JobsucheListing> listings, HashSet<string> knownRefs, DateOnly today, ref int skippedStartPassed)
     {
         var added = 0;
         foreach (var listing in listings)
@@ -132,6 +135,14 @@ public class OpportunitySyncService(
             // Also catches the same listing returned by two search terms.
             if (!knownRefs.Add(listing.Referenznummer))
             {
+                continue;
+            }
+
+            // A place whose start date has passed is not added (founder,
+            // 2026-12-22); ExpiredListingArchiver archives ones that pass later.
+            if (StartHasPassed(listing, today))
+            {
+                skippedStartPassed++;
                 continue;
             }
 
@@ -431,6 +442,9 @@ public class OpportunitySyncService(
             ? $"{kind} as {role} at {employer}. Sourced from the Bundesagentur für Arbeit Jobsuche API."
             : $"{kind} as {role} at {employer} in {location}. Sourced from the Bundesagentur für Arbeit Jobsuche API.";
     }
+
+    public static bool StartHasPassed(JobsucheListing listing, DateOnly today) =>
+        ParseDate(listing.Eintrittszeitraum?.Von) is { } start && start < today;
 
     private static DateOnly? ParseDate(string? value) =>
         DateOnly.TryParse(value, out var date) ? date : null;
