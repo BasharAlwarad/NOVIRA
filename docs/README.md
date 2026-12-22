@@ -60,6 +60,7 @@ Every project document, by area, with when to read it. Read on demand; nothing h
 | [Testing.md](engineering/Testing.md) | The 10 seeded test personas and test fixtures |
 | [studies/Matching-Algorithm-Study.md](engineering/studies/Matching-Algorithm-Study.md) | Changing the verdict, eligibility check, `MatchingService`, related or target fields |
 | [studies/Match-Activity-Study.md](engineering/studies/Match-Activity-Study.md) | Match statuses, the `/matches` filters, behaviour analysis and its GDPR limits |
+| [studies/Matches-Page-Layout-Study.md](engineering/studies/Matches-Page-Layout-Study.md) | The order of sections on `/matches` (Free and paid), the map, where upgrade options go |
 | [studies/Automated-Messages-Study.md](engineering/studies/Automated-Messages-Study.md) | Adding or changing any automatic message to users |
 
 ## Process — `process/`
