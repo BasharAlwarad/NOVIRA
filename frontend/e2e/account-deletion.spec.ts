@@ -7,7 +7,15 @@ test('Account deletion: confirm by email, then signing in after the cooling-off 
   const user = await data.user();
   await signIn(page, user);
 
-  await page.goto('/account/delete');
+  // Found under Account settings on the "Plan & settings" tab, not in the
+  // avatar menu (UI/UX peers study, 2026-12-23).
+  await page.goto('/account');
+  await page.getByRole('button', { name: /My account/ }).locator('visible=true').click();
+  await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Delete account/ })).toHaveCount(0);
+  await page.getByRole('link', { name: /Plan & settings/ }).click();
+  await page.getByRole('link', { name: 'Delete account', exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/delete$/);
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Privacy concerns' }).click();
   await page.getByRole('button', { name: 'Send confirmation email' }).click();

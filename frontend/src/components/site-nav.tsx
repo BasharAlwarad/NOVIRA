@@ -268,7 +268,9 @@ export function SiteNav({ lang: langProp }: { lang?: Lang } = {}) {
 // also closes a real complaint found live: the tier medallion showing both
 // here AND again on /account's own page header read as the same cue shown
 // twice. The medallion now lives only here; /account's page header lost
-// its own copy of it entirely.
+// its own copy of it entirely. "Delete account" left this menu on
+// 2026-12-23 (UI/UX peers study): it now sits under Account settings at the
+// bottom of /account/plan.
 function AccountNavMenu({
   effectiveTier,
   email,
@@ -361,14 +363,6 @@ function AccountNavMenu({
           >
             {m.signOut}
           </button>
-          <Link
-            href={localizedHref('/account/delete', lang)}
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="block w-full px-4 py-2 text-start text-sm text-red-600 hover:bg-red-50"
-          >
-            {m.deleteAccount}
-          </Link>
         </div>
       )}
     </div>

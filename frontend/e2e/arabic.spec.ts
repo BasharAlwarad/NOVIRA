@@ -561,7 +561,11 @@ test('account deletion in Arabic: reasons, the email step, and the Arabic confir
   const user = await data.user();
   await signIn(page, user);
 
-  await page.goto('/ar/account/delete');
+  // Reached from Account settings at the bottom of the Plan & settings tab.
+  await page.goto('/ar/account/plan');
+  await expect(page.getByRole('heading', { name: am.settingsTitle })).toBeVisible();
+  await page.getByRole('link', { name: am.deleteLink, exact: true }).click();
+  await expect(page).toHaveURL(/\/ar\/account\/delete$/);
   await expect(page.getByRole('heading', { name: del.title })).toBeVisible();
   await expectRtlAndFits(page);
   await expectAccessible(page);

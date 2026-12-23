@@ -16,7 +16,6 @@ export const NAV_MESSAGES = defineMessages(
     myAccount: 'My account',
     newMessage: 'New message',
     signOut: 'Sign out',
-    deleteAccount: 'Delete account',
     contactUs: 'Contact us',
     messages: 'Messages',
     // The switch is written in the language it leads to.
@@ -34,7 +33,6 @@ export const NAV_MESSAGES = defineMessages(
     myAccount: 'حسابي',
     newMessage: 'رسالة جديدة',
     signOut: 'تسجيل الخروج',
-    deleteAccount: 'حذف الحساب',
     contactUs: 'تواصل معنا',
     messages: 'الرسائل',
     otherLanguage: 'English',
