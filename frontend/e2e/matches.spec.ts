@@ -44,6 +44,15 @@ test('Free user after the trial: one open match per path, the rest locked', asyn
 test('List is the default; the Map view is tall, follows the path tab and lists the states', async ({ page, data }) => {
   for (const location of ['Munich', 'Munich', 'Berlin', 'Hamburg']) await data.listing(listingOptions({ location }));
   const y = async (locator: import('@playwright/test').Locator) => (await locator.boundingBox())!.y;
+  const x = async (locator: import('@playwright/test').Locator) => (await locator.boundingBox())!.x;
+  // Desktop sidebar (UI/UX peers study, 2026-12-23): from 1024px the upgrade
+  // options and the document prompt sit right of the matches; phones keep
+  // one column in the same order as before.
+  const desktop = test.info().project.name === 'desktop';
+  const expectBesideOrBelow = async (match: import('@playwright/test').Locator, aside: import('@playwright/test').Locator) => {
+    if (desktop) expect(await x(aside)).toBeGreaterThan(await x(match));
+    else expect(await y(match)).toBeLessThan(await y(aside));
+  };
   const map = page.getByTestId('matches-map');
   const viewSwitch = page.getByRole('navigation', { name: 'Show matches as' });
 
@@ -57,15 +66,20 @@ test('List is the default; the Map view is tall, follows the path tab and lists 
   await expect(map).toHaveCount(0);
   const upgrade = page.getByText('Upgrade options', { exact: true });
   const nudge = page.getByText('Want more accurate matches?');
-  expect(await y(firstMatch)).toBeLessThan(await y(upgrade));
+  await expectBesideOrBelow(firstMatch, upgrade);
+  await expectBesideOrBelow(firstMatch, nudge);
   expect(await y(upgrade)).toBeLessThan(await y(nudge));
+  if (desktop) {
+    // The sidebar holds My plan too; the page is wider than the old 672px.
+    expect(await x(page.getByTestId('my-plan-link'))).toBeGreaterThan(await x(firstMatch));
+    expect((await page.getByTestId('matches-layout').boundingBox())!.width).toBeGreaterThan(900);
+  }
   await expectAccessible(page);
 
   await viewSwitch.getByRole('link', { name: 'Map' }).click();
   await expect(page).toHaveURL(/view=map/);
   await expect(page.locator('.leaflet-container')).toBeVisible();
   await expect(firstMatch).toHaveCount(0);
-  await expect(upgrade).toHaveCount(0);
   const states = page.getByTestId('matches-map-states');
   await expect(states).toContainText('Bavaria: 2 matches');
   await expect(states).toContainText('Berlin: 1 match');
@@ -85,7 +99,7 @@ test('List is the default; the Map view is tall, follows the path tab and lists 
   await page.goto('/matches');
   await expect(firstMatch).toBeVisible();
   await expect(page.getByText('Upgrade options', { exact: true })).toHaveCount(0);
-  expect(await y(firstMatch)).toBeLessThan(await y(nudge));
+  await expectBesideOrBelow(firstMatch, nudge);
   await expect(page.getByRole('combobox')).toBeVisible(); // status filter, List view only
   await viewSwitch.getByRole('link', { name: 'Map' }).click();
   await expect(page.locator('.leaflet-container')).toBeVisible();

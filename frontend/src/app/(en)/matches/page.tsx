@@ -1192,17 +1192,6 @@ function MatchesPageContent() {
   const activeTabMatches: MatchResult[] =
     state.status === 'loaded' ? state.matches.filter((match) => match.path === activeTab) : [];
 
-  // 5–6 of the shared order, the same for every plan: the document nudge,
-  // then the user's progress and insights. The map is its own view now
-  // (List | Map switch, 2026-12-23), not a card down here.
-  const afterMatches = state.status === 'loaded' && (
-    <div className="mt-6 space-y-4" data-testid="after-matches">
-      <DocumentUploadNudge />
-      {funnel && <MatchFunnelCard funnel={funnel} />}
-      <MatchInsightsCard insights={insights} />
-    </div>
-  );
-
   // The Map view follows the path tab. A backend older than 2026-12-23
   // sends no per-path counts: then the map shows all paths.
   const mapView = state.status === 'loaded' && (
@@ -1226,7 +1215,7 @@ function MatchesPageContent() {
       {/* At least a full screen tall (page speed, §1.6 item 7): the footer
         starts below the fold instead of being pushed off the screen as the
         matches and their cards load in stages (measured: a 0.6 layout shift). */}
-      <section className="mx-auto min-h-screen w-full max-w-2xl px-4 py-16 sm:px-6">
+      <section className="mx-auto min-h-screen w-full max-w-2xl px-4 py-16 sm:px-6 lg:max-w-6xl">
         <div className="relative flex items-center gap-2">
           <h1 className="text-2xl font-semibold text-slate-950 sm:text-3xl">
             {state.status === 'loaded' ? m.titleCount(state.matches.length + state.blurredCount) : m.title}
@@ -1284,125 +1273,241 @@ function MatchesPageContent() {
               one makes an edit roughly twice as likely to visibly change
               something, on top of the ranking fix in MatchingService.cs
               that addresses the frozen-result problem more directly. */}
-          {/* G3 recognition note: about the user's own qualification, not a
-              listing, so once per page and for every tier — also when there
-              are no matches yet. Renders nothing unless the field is a
-              regulated health profession. */}
           {/* One order for every plan (docs/engineering/studies/
               Matches-Page-Layout-Study.md, 2026-12-22): status → context →
-              matches → (Free) upgrade options → document nudge → progress →
-              map. Free and paid differ only in locked vs unlocked pieces. */}
-          {/* 1. Status: only what needs acting on (trial days, plan ending,
-              a Gold case); each card renders nothing otherwise, and the
-              box hides when all three are empty. */}
+              matches → (Free) upgrade options → document nudge → progress.
+              Desktop sidebar (UI/UX peers study, 2026-12-23): from lg up,
+              career outlook, My plan, upgrade options and the document
+              prompt sit in a right column, the matches get the left one.
+              One set of blocks, no copies: below lg both columns are
+              display:contents, so their children form one flex column
+              ordered by their order-N classes (the same order as before);
+              from lg the columns are ordinary blocks and order-N does
+              nothing. */}
           {state.status === 'loaded' && state.hasProfile && (
-            <div className="mb-6 space-y-4 empty:hidden" data-testid="matches-status">
-              <TrialStatus
-                effectiveTier={state.effectiveTier}
-                trialEndsAt={state.trialEndsAt}
-                newSinceTrialCount={state.newSinceTrialCount}
-                lang={lang}
-              />
-              <AccessStatus
-                effectiveTier={state.effectiveTier}
-                tierExpiresAt={state.tierExpiresAt}
-                lapsedTier={state.lapsedTier}
-                lapsedTierExpiresAt={state.lapsedTierExpiresAt}
-              />
-              <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" lang={lang} />
-            </div>
-          )}
-          {/* 2. Context about the user's own path. */}
-          {state.status === 'loaded' && state.hasProfile && (
-            <RecognitionNote occupationField={state.occupationField} className="mb-6" lang={lang} />
-          )}
-          {/* G11 career outlook: same rule, collapsed here; renders nothing
-              for a field without curated data. */}
-          {state.status === 'loaded' && state.hasProfile && (
-            <CareerOutlookCard
-              occupationField={state.occupationField}
-              listingCount={state.fieldListingCount}
-              className="mb-6"
-              lang={lang}
-            />
-          )}
+            <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8" data-testid="matches-layout">
+              <div className="contents lg:flex lg:flex-col lg:gap-6" data-testid="matches-main">
+              {/* 1. Status: only what needs acting on (trial days, plan ending,
+                  a Gold case); each card renders nothing otherwise, and the
+                  box hides when all three are empty. */}
+              {state.status === 'loaded' && state.hasProfile && (
+                <div className="order-1 space-y-4 empty:hidden" data-testid="matches-status">
+                  <TrialStatus
+                    effectiveTier={state.effectiveTier}
+                    trialEndsAt={state.trialEndsAt}
+                    newSinceTrialCount={state.newSinceTrialCount}
+                    lang={lang}
+                  />
+                  <AccessStatus
+                    effectiveTier={state.effectiveTier}
+                    tierExpiresAt={state.tierExpiresAt}
+                    lapsedTier={state.lapsedTier}
+                    lapsedTierExpiresAt={state.lapsedTierExpiresAt}
+                  />
+                  <Tier3RequestCard effectiveTier={state.effectiveTier} compact placement="standalone" lang={lang} />
+                </div>
+              )}
+              {/* 2. Context about the user's own path. */}
+              {state.status === 'loaded' && state.hasProfile && (
+                <RecognitionNote occupationField={state.occupationField} className="order-2" lang={lang} />
+              )}
+                {/* 3. Matches. */}
+                <div className="order-5">
+                  {state.effectiveTier === 'Free' ? (
+                    state.matches.length === 0 && state.blurredCount === 0 ? (
+                      <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600" data-testid="no-matches-reason">
+                        <NoMatchesReason occupationField={state.occupationField} fieldListingCount={state.fieldListingCount} />
+                      </p>
+                    ) : (
+                      <>
+                        {/* 3. Matches: the open match per path, a few locked cards
+                          and a count (App-Review A5). */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <SectionTabs
+                            defaultTab={state.defaultSection}
+                            counts={{
+                              Ausbildung: state.pathBreakdown.find((p) => p.path === 'Ausbildung')?.count ?? 0,
+                              University: state.pathBreakdown.find((p) => p.path === 'University')?.count ?? 0,
+                            }}
+                          />
+                          <ViewSwitch activeTab={activeTab} view={view} />
+                        </div>
 
-          {/* G12: link to the timeline and cost calculator. */}
-          {state.status === 'loaded' && state.hasProfile && (
-            <p className="mb-6 text-sm text-slate-700">
-              <Link href={localizedHref('/my-plan', lang)} className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="my-plan-link">
-                {m.myPlan}
-              </Link>
-              {m.myPlanText}{' '}
-              <Link href={localizedHref('/interview-guide', lang)} className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-guide-link">
-                {m.interviewGuide}
-              </Link>{' '}
-              {m.or}{' '}
-              <Link href={localizedHref('/interview-practice', lang)} className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-practice-link">
-                {m.practise}
-              </Link>
-              .
-            </p>
-          )}
+                        {view === 'map' ? mapView : (
+                        <>
+                        <div className="mt-6 space-y-4">
+                          {state.matches
+                            .filter((match) => match.path === activeTab)
+                            .map((match) => (
+                              <MatchCard
+                                key={match.opportunityId}
+                                match={match}
+                                effectiveTier={state.effectiveTier}
+                                cvRequest={cvRequestsByOpportunity[match.opportunityId]}
+                                onCvRequested={handleCvRequested}
+                                matchActivity={matchActivityByOpportunity[match.opportunityId]}
+                                onMatchActivityChanged={handleMatchActivityChanged}
+                              />
+                            ))}
+                          {state.matches.filter((match) => match.path === activeTab).length === 0 &&
+                            (state.pathBreakdown.find((p) => p.path === activeTab)?.count ?? 0) === 0 && (
+                              <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
+                                {m.zeroFound}
+                              </p>
+                            )}
+                          <LockedMatchesLine
+                            lockedInTab={Math.max(
+                              0,
+                              (state.pathBreakdown.find((p) => p.path === activeTab)?.count ?? 0) -
+                                state.matches.filter((match) => match.path === activeTab).length
+                            )}
+                            totalMatchCount={state.blurredCount + state.matches.length}
+                          />
+                        </div>
+                        </>
+                        )}
+                      </>
+                    )
+                  ) : (
+                    <>
+                    {/* 3. Matches, with the status filter. */}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <SectionTabs
+                        defaultTab={state.defaultSection}
+                        counts={{
+                          Ausbildung: state.matches.filter((match) => match.path === 'Ausbildung').length,
+                          University: state.matches.filter((match) => match.path === 'University').length,
+                        }}
+                      />
+                      <div className="flex flex-wrap items-center gap-3">
+                      {view === 'list' && (
+                      <label className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                        {m.show}
+                        <select
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                          className="max-w-[13rem] rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                        >
+                          {STATUS_FILTER_GROUPS.map((group) => {
+                            const options = group.options.map((option) => (
+                              <option key={option} value={option}>
+                                {m.filters[option]} (
+                                {countForFilter(
+                                  activeTabMatches,
+                                  option,
+                                  cvRequestsByOpportunity,
+                                  matchActivityByOpportunity
+                                )}
+                                )
+                              </option>
+                            ));
+                            return group.group ? (
+                              <optgroup key={group.group} label={m.filterGroups[group.group]}>
+                                {options}
+                              </optgroup>
+                            ) : (
+                              options
+                            );
+                          })}
+                        </select>
+                      </label>
+                      )}
+                      <ViewSwitch activeTab={activeTab} view={view} />
+                      </div>
+                    </div>
 
-          {state.status === 'loaded' && state.hasProfile && state.effectiveTier === 'Free' && (
-            <>
-              {state.matches.length === 0 && state.blurredCount === 0 ? (
-                <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600" data-testid="no-matches-reason">
-                  <NoMatchesReason occupationField={state.occupationField} fieldListingCount={state.fieldListingCount} />
+                    {view === 'map' ? mapView : (
+                    <div id="match-list" className="mt-6 scroll-mt-24">
+                      <MatchSection
+                        key={`${activeTab}-${statusFilter}`}
+                        matches={filterAndSortMatches(
+                          activeTabMatches,
+                          statusFilter,
+                          cvRequestsByOpportunity,
+                          matchActivityByOpportunity,
+                          pinned
+                        )}
+                        emptyMessage={
+                          state.matches.length === 0 && statusFilter === 'Open' ? (
+                            <span data-testid="no-matches-reason">
+                              <NoMatchesReason occupationField={state.occupationField} fieldListingCount={state.fieldListingCount} />
+                            </span>
+                          ) : statusFilter === 'CvRequested' && !canRequestCv(state.effectiveTier)
+                            ? cvRequestedEmptyMessage(lang)
+                            : statusFilter === 'Open'
+                              ? m.noOpenMatches(activeTab)
+                              : m.nothingHere
+                        }
+                        effectiveTier={state.effectiveTier}
+                        cvRequestsByOpportunity={cvRequestsByOpportunity}
+                        onCvRequested={handleCvRequested}
+                        matchActivityByOpportunity={matchActivityByOpportunity}
+                        onMatchActivityChanged={handleMatchActivityChanged}
+                      />
+                      <OutOfViewNote
+                        statusFilter={statusFilter}
+                        hiddenCount={countForFilter(activeTabMatches, 'Hidden', cvRequestsByOpportunity, matchActivityByOpportunity)}
+                        closedCount={
+                          countForFilter(activeTabMatches, 'Everything', cvRequestsByOpportunity, matchActivityByOpportunity) -
+                          countForFilter(activeTabMatches, 'Open', cvRequestsByOpportunity, matchActivityByOpportunity) -
+                          countForFilter(activeTabMatches, 'Hidden', cvRequestsByOpportunity, matchActivityByOpportunity)
+                        }
+                        onShow={setStatusFilter}
+                      />
+                    </div>
+                    )}
+
+                    </>
+                  )}
+                </div>
+                {/* 6. Progress and insights. */}
+                <div className="order-8 space-y-4 empty:hidden" data-testid="after-matches">
+                  {funnel && <MatchFunnelCard funnel={funnel} />}
+                  <MatchInsightsCard insights={insights} />
+                </div>
+                {/* Not tab-filtered: history, shown once whichever path tab
+                  is active. */}
+                <div className="order-9 empty:hidden">
+                  <ArchivedHistorySection
+                    items={buildArchivedHistory(state.matchActivity, state.cvRequests)}
+                  />
+                </div>
+              </div>
+              <div className="contents lg:flex lg:flex-col lg:gap-4" data-testid="matches-sidebar">
+              {/* G11 career outlook: same rule, collapsed here; renders nothing
+                  for a field without curated data. */}
+              {state.status === 'loaded' && state.hasProfile && (
+                <CareerOutlookCard
+                  occupationField={state.occupationField}
+                  listingCount={state.fieldListingCount}
+                  className="order-3"
+                  lang={lang}
+                />
+              )}
+
+              {/* G12: link to the timeline and cost calculator. */}
+              {state.status === 'loaded' && state.hasProfile && (
+                <p className="order-4 text-sm text-slate-700 lg:rounded-3xl lg:border lg:border-slate-200 lg:bg-white lg:p-4">
+                  <Link href={localizedHref('/my-plan', lang)} className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="my-plan-link">
+                    {m.myPlan}
+                  </Link>
+                  {m.myPlanText}{' '}
+                  <Link href={localizedHref('/interview-guide', lang)} className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-guide-link">
+                    {m.interviewGuide}
+                  </Link>{' '}
+                  {m.or}{' '}
+                  <Link href={localizedHref('/interview-practice', lang)} className="font-semibold text-emerald-700 underline underline-offset-2" data-testid="interview-practice-link">
+                    {m.practise}
+                  </Link>
+                  .
                 </p>
-              ) : (
-                <>
-                  {/* 3. Matches: the open match per path, a few locked cards
-                    and a count (App-Review A5). */}
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <SectionTabs
-                      defaultTab={state.defaultSection}
-                      counts={{
-                        Ausbildung: state.pathBreakdown.find((p) => p.path === 'Ausbildung')?.count ?? 0,
-                        University: state.pathBreakdown.find((p) => p.path === 'University')?.count ?? 0,
-                      }}
-                    />
-                    <ViewSwitch activeTab={activeTab} view={view} />
-                  </div>
+              )}
 
-                  {view === 'map' ? mapView : (
-                  <>
-                  <div className="mt-6 space-y-4">
-                    {state.matches
-                      .filter((match) => match.path === activeTab)
-                      .map((match) => (
-                        <MatchCard
-                          key={match.opportunityId}
-                          match={match}
-                          effectiveTier={state.effectiveTier}
-                          cvRequest={cvRequestsByOpportunity[match.opportunityId]}
-                          onCvRequested={handleCvRequested}
-                          matchActivity={matchActivityByOpportunity[match.opportunityId]}
-                          onMatchActivityChanged={handleMatchActivityChanged}
-                        />
-                      ))}
-                    {state.matches.filter((match) => match.path === activeTab).length === 0 &&
-                      (state.pathBreakdown.find((p) => p.path === activeTab)?.count ?? 0) === 0 && (
-                        <p className="rounded-3xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-                          {m.zeroFound}
-                        </p>
-                      )}
-                    <LockedMatchesLine
-                      lockedInTab={Math.max(
-                        0,
-                        (state.pathBreakdown.find((p) => p.path === activeTab)?.count ?? 0) -
-                          state.matches.filter((match) => match.path === activeTab).length
-                      )}
-                      totalMatchCount={state.blurredCount + state.matches.length}
-                    />
-                  </div>
-
-                  <div className="mt-6 space-y-4">
-                    {/* 4. Upgrade options right where the free part ends.
-                      TierUpgradeOptions owns its own collapsible shell
-                      (open in the first week or after a lapse, otherwise
-                      one line — see its own comment). */}
+                {/* 4. (Free, with matches) Upgrade options. TierUpgradeOptions
+                  owns its collapsible shell (open in the first week or after
+                  a lapse, otherwise one line). */}
+                {state.effectiveTier === 'Free' && (state.matches.length > 0 || state.blurredCount > 0) && (
+                  <div className="order-6">
                     <TierUpgradeOptions
                       effectiveTier={state.effectiveTier}
                       totalMatchCount={state.blurredCount + state.matches.length}
@@ -1410,116 +1515,13 @@ function MatchesPageContent() {
                       lapsedTierExpiresAt={state.lapsedTierExpiresAt}
                     />
                   </div>
-                  </>
-                  )}
-                </>
-              )}
-              {afterMatches}
-              <ArchivedHistorySection
-                items={buildArchivedHistory(state.matchActivity, state.cvRequests)}
-              />
-            </>
-          )}
-
-          {state.status === 'loaded' && state.hasProfile && state.effectiveTier !== 'Free' && (
-            <>
-              {/* 3. Matches, with the status filter. */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <SectionTabs
-                  defaultTab={state.defaultSection}
-                  counts={{
-                    Ausbildung: state.matches.filter((match) => match.path === 'Ausbildung').length,
-                    University: state.matches.filter((match) => match.path === 'University').length,
-                  }}
-                />
-                <div className="flex flex-wrap items-center gap-3">
-                {view === 'list' && (
-                <label className="flex items-center gap-2 text-xs font-medium text-slate-500">
-                  {m.show}
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                    className="max-w-[13rem] rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
-                  >
-                    {STATUS_FILTER_GROUPS.map((group) => {
-                      const options = group.options.map((option) => (
-                        <option key={option} value={option}>
-                          {m.filters[option]} (
-                          {countForFilter(
-                            activeTabMatches,
-                            option,
-                            cvRequestsByOpportunity,
-                            matchActivityByOpportunity
-                          )}
-                          )
-                        </option>
-                      ));
-                      return group.group ? (
-                        <optgroup key={group.group} label={m.filterGroups[group.group]}>
-                          {options}
-                        </optgroup>
-                      ) : (
-                        options
-                      );
-                    })}
-                  </select>
-                </label>
                 )}
-                <ViewSwitch activeTab={activeTab} view={view} />
+                {/* 5. The document prompt. */}
+                <div className="order-7 empty:hidden">
+                  <DocumentUploadNudge />
                 </div>
               </div>
-
-              {view === 'map' ? mapView : (
-              <div id="match-list" className="mt-6 scroll-mt-24">
-                <MatchSection
-                  key={`${activeTab}-${statusFilter}`}
-                  matches={filterAndSortMatches(
-                    activeTabMatches,
-                    statusFilter,
-                    cvRequestsByOpportunity,
-                    matchActivityByOpportunity,
-                    pinned
-                  )}
-                  emptyMessage={
-                    state.matches.length === 0 && statusFilter === 'Open' ? (
-                      <span data-testid="no-matches-reason">
-                        <NoMatchesReason occupationField={state.occupationField} fieldListingCount={state.fieldListingCount} />
-                      </span>
-                    ) : statusFilter === 'CvRequested' && !canRequestCv(state.effectiveTier)
-                      ? cvRequestedEmptyMessage(lang)
-                      : statusFilter === 'Open'
-                        ? m.noOpenMatches(activeTab)
-                        : m.nothingHere
-                  }
-                  effectiveTier={state.effectiveTier}
-                  cvRequestsByOpportunity={cvRequestsByOpportunity}
-                  onCvRequested={handleCvRequested}
-                  matchActivityByOpportunity={matchActivityByOpportunity}
-                  onMatchActivityChanged={handleMatchActivityChanged}
-                />
-                <OutOfViewNote
-                  statusFilter={statusFilter}
-                  hiddenCount={countForFilter(activeTabMatches, 'Hidden', cvRequestsByOpportunity, matchActivityByOpportunity)}
-                  closedCount={
-                    countForFilter(activeTabMatches, 'Everything', cvRequestsByOpportunity, matchActivityByOpportunity) -
-                    countForFilter(activeTabMatches, 'Open', cvRequestsByOpportunity, matchActivityByOpportunity) -
-                    countForFilter(activeTabMatches, 'Hidden', cvRequestsByOpportunity, matchActivityByOpportunity)
-                  }
-                  onShow={setStatusFilter}
-                />
-              </div>
-              )}
-
-              {afterMatches}
-
-              {/* Not tab-filtered — this is history, not a ranked result
-                  set, so it's shown once regardless of which path tab is
-                  active (a CV-requested-only entry has no path to filter
-                  by anyway, since CvRequestResponse doesn't carry one). */}
-              <ArchivedHistorySection
-                items={buildArchivedHistory(state.matchActivity, state.cvRequests)}
-              />
-            </>
+            </div>
           )}
         </div>
       </section>

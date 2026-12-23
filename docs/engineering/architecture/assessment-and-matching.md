@@ -404,3 +404,15 @@ Placement fixed during verification: the first version sat inside the Free "has 
 - Test listings in the browser tests now have an official link (`example.com`).
 
 **Verified 2026-12-23:** Vitest (menu: open, focus, Escape; the reason flow through the menu), Playwright 24/24 on the matches, Arabic, Silver and MVP-journey tests (locked line, primary button, menu, Arabic hide-with-reason through the menu), lint and type check clean.
+
+## Desktop sidebar on /matches (2026-12-23)
+
+**Why:** UI/UX peers study, item 5, approved 2026-12-23. On wide screens everything was one narrow stacked column.
+
+**What changed:**
+- From `lg` (1024px) the page is `max-w-6xl` with two columns (`minmax(0,1fr)` + `24rem`): left the status, recognition note, matches (List or Map), progress, insights and history; right My plan, career outlook, (Free, with matches) upgrade options and the document prompt. 24rem fits two plan cards per row; the matches column stays about as wide as the old page (~690px).
+- Phones keep the old order without copies of any block: below `lg` both columns are `display: contents`, so their children form one flex column ordered by `order-1`…`order-9` (status, recognition, career, My plan, matches, upgrade, documents, progress, history). From `lg` the order classes do nothing. The sidebar is a plain `div`, not `<aside>` (an aside inside `<main>` is an axe best-practice finding).
+- Upgrade options now also show in the Map view (they live in the sidebar).
+- Found while checking the screenshots: item 4's "English ▾" squeezed the logo at 375px. Below `sm` the language button shows the globe and arrow only; the name stays in its accessible name.
+
+**Verified 2026-12-23:** Playwright `matches.spec.ts` (desktop: upgrade, document prompt and My plan right of the first match, layout wider than 900px; phone: the old top-to-bottom order) and the Arabic tests, 60/60 with the documents, Silver and journey tests earlier (70/70); screenshots of `/matches` and `/ar/matches` at 375 and 1280px checked by eye (RTL puts the sidebar on the left).

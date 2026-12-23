@@ -529,7 +529,9 @@ function LanguageSwitch({ pathname, lang }: { pathname: string; lang: Lang }) {
       >
         <Globe aria-hidden="true" className="size-4" />
         <span className="sr-only">{m.language}: </span>
-        <span lang={current.lang}>{current.name}</span>
+        {/* On a phone the name would squeeze the logo: globe and arrow
+          only, the name still read out (it's in the accessible name). */}
+        <span lang={current.lang} className="sr-only sm:not-sr-only">{current.name}</span>
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </button>
       {open && (
