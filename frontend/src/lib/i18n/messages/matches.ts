@@ -96,6 +96,11 @@ export const MATCHES_MESSAGES = defineMessages(
       `No open ${path === 'University' ? 'university' : 'Ausbildung'} matches right now — check back soon as more real opportunities are added.`,
     nothingHere: 'Nothing here yet.',
     show: 'Show',
+    // List | Map switch (UI/UX peers study, 2026-12-23).
+    viewLabel: 'Show matches as',
+    viewList: 'List',
+    viewMap: 'Map',
+    mapNoPlaces: 'None of the matches on this tab has a place we can show on the map yet. Switch to the list to see them.',
     // Locked matches (Free)
     unlockThis: 'Unlock to see this match',
     lockedMore: (n: number) => `…and ${n} more locked here.`,
@@ -210,6 +215,10 @@ export const MATCHES_MESSAGES = defineMessages(
       `لا توجد الآن فرص ${path === 'University' ? 'جامعية' : 'أوسبيلدونغ'} مفتوحة. عد قريبًا، فنحن نضيف فرصًا حقيقية جديدة.`,
     nothingHere: 'لا شيء هنا بعد.',
     show: 'عرض',
+    viewLabel: 'طريقة عرض الفرص',
+    viewList: 'القائمة',
+    viewMap: 'الخريطة',
+    mapNoPlaces: 'لا توجد بعد فرصة في هذا القسم لها مكان يمكن إظهاره على الخريطة. انتقل إلى القائمة لتراها.',
     unlockThis: 'افتح الباقة لترى هذه الفرصة',
     lockedMore: (n: number) => `…و${matchesAr(n)} أخرى مقفلة هنا.`,
     lockedOne: 'فرصة أخرى هنا مقفلة.',
@@ -466,10 +475,6 @@ export const MATCH_BANNER_MESSAGES = defineMessages(
     goldFromPrice: (eur: number) => `from ${euroEn(eur)}/month`,
     mapTitle: 'Where your matches are',
     mapDescription: 'The number in each marker is how many opportunities are in that state.',
-    // Matches page layout study (2026-12-22): the map opens closed; this
-    // line gives the same numbers as text (also for screen readers).
-    mapSummary: (states: string, more: number) =>
-      `${states}${more > 0 ? ` · ${more} more ${more === 1 ? 'state' : 'states'}` : ''} — show the map`,
     mapCount: (state: string, n: number) => `${state}: ${n} ${n === 1 ? 'match' : 'matches'}`,
   },
   {
@@ -495,8 +500,6 @@ export const MATCH_BANNER_MESSAGES = defineMessages(
     goldFromPrice: (eur: number) => `من ${euroAr(eur)} شهريًا`,
     mapTitle: 'أين توجد فرصك',
     mapDescription: 'الرقم في كل علامة هو عدد الفرص في تلك الولاية.',
-    mapSummary: (states: string, more: number) =>
-      `${states}${more > 0 ? ` · ولايات أخرى: ${more}` : ''}، اعرض الخريطة`,
     mapCount: (state: string, n: number) => `${state}: ${matchesAr(n)}`,
   },
 );
@@ -563,12 +566,4 @@ export const GERMAN_STATE_NAMES_AR: Readonly<Record<string, string>> = {
 
 export function stateName(state: string, lang: Lang): string {
   return lang === 'ar' ? (GERMAN_STATE_NAMES_AR[state] ?? state) : state;
-}
-
-// "Bavaria 3 · Berlin 2 · Hesse 1 · 2 more states — show the map": the
-// states with the most matches first, at most `shown` of them.
-export function mapSummary(breakdown: { state: string; count: number }[], lang: Lang, shown = 3): string {
-  const sorted = [...breakdown].sort((a, b) => b.count - a.count || a.state.localeCompare(b.state));
-  const top = sorted.slice(0, shown).map((entry) => `${stateName(entry.state, lang)} ${entry.count}`);
-  return MATCH_BANNER_MESSAGES[lang].mapSummary(top.join(' · '), Math.max(0, sorted.length - shown));
 }

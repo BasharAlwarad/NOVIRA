@@ -3,7 +3,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, Marker, TileLayer, Tooltip } from 'react-leaflet';
-import { MAP_HEIGHT_PX } from '@/components/germany-matches-map-shell';
+import { MAP_HEIGHT } from '@/components/germany-matches-map-shell';
 import { useLang } from '@/lib/i18n/lang-context';
 import { MATCH_BANNER_MESSAGES, stateName } from '@/lib/i18n/messages/matches';
 import { GERMAN_STATE_COORDINATES } from '@/lib/german-state-coordinates';
@@ -74,7 +74,7 @@ export function GermanyMatchesMap({ stateBreakdown }: { stateBreakdown: StateCou
             minZoom={5}
             maxZoom={8}
             scrollWheelZoom={false}
-            style={{ height: `${MAP_HEIGHT_PX}px`, width: '100%' }}
+            style={{ height: MAP_HEIGHT, width: '100%' }}
           >
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

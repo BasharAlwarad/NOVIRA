@@ -380,3 +380,15 @@ Placement fixed during verification: the first version sat inside the Free "has 
 - `/matches` and `/account` (`account-shell.tsx`): content area `min-h-screen`, layout shift 0.604 / 0.554–0.726 → 0.004. Map placeholder (`germany-matches-map-shell.tsx`) the size of the loaded map, none when there is nothing to map.
 
 **Verified 2026-12-15:** Lighthouse before/after on 5 public pages (LCP −0.4 to −0.9 s, FCP 0.91 s), Playwright measurements on result/matches/account; 32 screenshots before/after identical except the random test email and live map tiles. Frontend tests 140, Playwright 56/56, lint and type check clean. Test users created for the measurements deleted (two left by crashed runs found and deleted; 0 left).
+
+## List | Map switch on /matches (2026-12-23)
+
+**Why:** UI/UX peers study (`docs/engineering/studies/UI-UX-Peers-Study.md`), item 2, approved by the founder 2026-12-23. The map sat as a card at the bottom of a long page; peers give it its own view.
+
+**What changed:**
+- A "List | Map" switch (`ViewSwitch`, a `nav` with two links, `aria-current` on the active one) next to the path tabs, on Free and paid pages. Driven by `?view=map` next to `?section=`, so a reload or a link keeps the view; the path tabs keep the view and the switch keeps the tab. List is the default.
+- Map view (`MatchesMapView` in `germany-matches-map-shell.tsx`): heading, the map at `max(320px, 60vh)`, then the states and counts as text. It replaces the list, locked cards and upgrade options; the paid status filter shows only in List view. The document nudge, progress and insights stay below in both views. The map card at the bottom (`MatchesMapSection`, `mapSummary`) is gone.
+- The map follows the path tab: the backend sends `StateBreakdownByPath` (`PathStateCount(Path, State, Count)`, appended to `MatchesResponse`, counts only like `StateBreakdown`). A backend without it (the founder's :5080 until restarted) makes the map show all paths. No matches with a mappable place on the tab: one line pointing back to the list.
+- Arabic: "القائمة" / "الخريطة", label "طريقة عرض الفرص".
+
+**Verified 2026-12-23:** backend test `MatchesMapBreakdownTests` (336/336); Playwright `matches.spec.ts` (List default, map ≥ 55% of the window, state list, University tab → empty-map line, paid filter hidden in Map view, axe) and the Arabic Free matches test (Map view on `/ar/matches`, RTL fit, axe), phone and desktop, 6/6; Vitest i18n 227, lint and type check clean.

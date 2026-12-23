@@ -48,7 +48,10 @@ public record MatchesResponse(
     // first, so /matches can show the recognition note for a regulated field.
     string? OccupationField = null,
     // G11 career outlook: approved listings in that field (all paths).
-    int? FieldListingCount = null);
+    int? FieldListingCount = null,
+    // List | Map switch (2026-12-23): the same per-state counts split by
+    // path, so the map follows the path tab. Aggregate counts only.
+    List<PathStateCount>? StateBreakdownByPath = null);
 
 // A per-state count of the user's FULL match list (before any blur
 // truncation) — safe to send in full even to a Free-tier user, since it's
@@ -58,6 +61,9 @@ public record MatchesResponse(
 // found no strong precedent for a shaded-map-as-unlock-teaser even among
 // same-market competitors.
 public record StateCount(string State, int Count);
+
+// StateCount for one path (University / Ausbildung) — same "counts only" rule.
+public record PathStateCount(string Path, string State, int Count);
 
 public static class MatchingEndpoints
 {
@@ -132,13 +138,8 @@ public static class MatchingEndpoints
             // Computed from the FULL match list, before any blur truncation
             // — an aggregate count per state is safe to send in full even to
             // a Free-tier user (see StateCount's own comment).
-            var stateBreakdown = matches
-                .Select(m => GermanStateMapper.ResolveState(m.Location))
-                .Where(state => state is not null)
-                .GroupBy(state => state!)
-                .Select(g => new StateCount(g.Key, g.Count()))
-                .OrderByDescending(s => s.Count)
-                .ToList();
+            var stateBreakdown = StateBreakdown(matches);
+            var stateBreakdownByPath = StateBreakdownByPath(matches);
 
             // Computed from the FULL match list, before any blur truncation
             // — safe to send in full (see PathCount's own comment).
@@ -189,7 +190,8 @@ public static class MatchingEndpoints
                     effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
                     visible, blurredCount, stateBreakdown, pathBreakdown, DefaultSection(user.DesiredPath, pathBreakdown),
                     user.TrialEndsAt, newSinceTrial, user.VerifiedOccupationField ?? user.OccupationField,
-                    OpportunityCountsEndpoints.FieldListingCount(user.VerifiedOccupationField ?? user.OccupationField, approvedOpportunities)));
+                    OpportunityCountsEndpoints.FieldListingCount(user.VerifiedOccupationField ?? user.OccupationField, approvedOpportunities),
+                    stateBreakdownByPath));
             }
 
             await RecordShownAsync(db, user.Id, matches, loggerFactory);
@@ -197,7 +199,8 @@ public static class MatchingEndpoints
                 effectiveTier.ToString(), tierExpiresAt, lapsedTier?.Tier.ToString(), lapsedTier?.ExpiresAt,
                 matches, 0, stateBreakdown, pathBreakdown, DefaultSection(user.DesiredPath, pathBreakdown),
                 user.TrialEndsAt, OccupationField: user.VerifiedOccupationField ?? user.OccupationField,
-                FieldListingCount: OpportunityCountsEndpoints.FieldListingCount(user.VerifiedOccupationField ?? user.OccupationField, approvedOpportunities)));
+                FieldListingCount: OpportunityCountsEndpoints.FieldListingCount(user.VerifiedOccupationField ?? user.OccupationField, approvedOpportunities),
+                StateBreakdownByPath: stateBreakdownByPath));
         });
     }
 
@@ -226,6 +229,19 @@ public static class MatchingEndpoints
     // on an empty tab: if the desired path has no matches, or the user picked
     // Employment/Unsure, it opens Ausbildung, or University when only that
     // has matches. Uses the full counts, so it's the same for Free users.
+    public static List<StateCount> StateBreakdown(IEnumerable<MatchResult> matches) => matches
+        .Select(m => GermanStateMapper.ResolveState(m.Location))
+        .Where(state => state is not null)
+        .GroupBy(state => state!)
+        .Select(g => new StateCount(g.Key, g.Count()))
+        .OrderByDescending(s => s.Count)
+        .ToList();
+
+    public static List<PathStateCount> StateBreakdownByPath(IEnumerable<MatchResult> matches) => matches
+        .GroupBy(m => m.Path)
+        .SelectMany(g => StateBreakdown(g).Select(s => new PathStateCount(g.Key.ToString(), s.State, s.Count)))
+        .ToList();
+
     internal static string DefaultSection(DesiredPath? desired, List<PathCount> paths)
     {
         int Count(string path) => paths.FirstOrDefault(p => p.Path == path)?.Count ?? 0;

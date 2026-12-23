@@ -68,6 +68,14 @@ export interface StateCount {
 // Mirrors backend/Endpoints/MatchingEndpoints.cs's PathCount — added
 // 2026-11-01 alongside the Free-tier one-per-path change below, same
 // "aggregate count only, safe pre-unlock" rule as StateCount.
+// Mirrors PathStateCount: StateCount split by path, so the Map view of
+// /matches follows the path tab (2026-12-23). Same "counts only" rule.
+export interface PathStateCount {
+  path: OpportunityPath;
+  state: string;
+  count: number;
+}
+
 export interface PathCount {
   path: OpportunityPath;
   count: number;
@@ -102,6 +110,9 @@ export interface MatchesResponse {
   occupationField?: string | null;
   // G11 (2026-12-09): approved listings in that field (all paths).
   fieldListingCount?: number | null;
+  // Missing from a backend older than 2026-12-23: the map then falls back
+  // to stateBreakdown (all paths).
+  stateBreakdownByPath?: PathStateCount[];
   trialEndsAt?: string | null;
   newSinceTrialCount?: number | null;
 }

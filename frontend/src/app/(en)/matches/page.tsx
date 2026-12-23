@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Info } from 'lucide-react';
+import { Info, List, Map as MapIcon } from 'lucide-react';
 import { getCurrentUser } from '@/lib/api/auth';
 import { fetchMyMatches, NotSignedInError } from '@/lib/api/matches';
 import { listMyCvRequests, requestCv } from '@/lib/api/cv-requests';
 import { fetchMyMatchFunnel, fetchMyMatchInsights, listMyMatchActivity, recordOpenedSource } from '@/lib/api/match-activity';
-import type { MatchResult, PathCount, StateCount } from '@/lib/contracts/matches';
+import type { MatchResult, PathCount, PathStateCount, StateCount } from '@/lib/contracts/matches';
 import type { CvRequest, CvRequestStatus } from '@/lib/contracts/cv-requests';
 import type { MatchActivity, MatchFunnel, MatchInsight } from '@/lib/contracts/match-activity';
 import { isAfterApplying, isClosed, matchStatusLabel, statusSortRank } from '@/lib/match-status';
@@ -37,7 +37,7 @@ import { TrialStatus } from '@/components/trial-status';
 import { Tier3RequestCard } from '@/components/tier3-request';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
-import { MatchesMapSection } from '@/components/germany-matches-map-shell';
+import { MatchesMapView } from '@/components/germany-matches-map-shell';
 import { occupationFieldLabel } from '@/lib/occupation-field-label';
 import { hasStartDatePassed } from '@/lib/start-date';
 import { localizedHref, type Lang } from '@/lib/i18n';
@@ -66,6 +66,7 @@ type PageState =
       fieldListingCount: number | null;
       hasProfile: boolean;
       stateBreakdown: StateCount[];
+      stateBreakdownByPath?: PathStateCount[];
       pathBreakdown: PathCount[];
       defaultSection: MatchTab;
       cvRequests: CvRequest[];
@@ -989,12 +990,13 @@ function SectionTabs({ counts, defaultTab }: { counts: Record<MatchTab, number>;
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const activeTab = (searchParams.get('section') as MatchTab | null) ?? defaultTab;
+  const viewSuffix = searchParams.get('view') === 'map' ? '&view=map' : '';
 
   return (
     <div className="flex gap-2">
       {MATCH_TABS.map((tab) => {
         const active = tab === activeTab;
-        const href = `${pathname}?section=${tab}`;
+        const href = `${pathname}?section=${tab}${viewSuffix}`;
         return (
           <Link
             key={tab}
@@ -1009,6 +1011,42 @@ function SectionTabs({ counts, defaultTab }: { counts: Record<MatchTab, number>;
         );
       })}
     </div>
+  );
+}
+
+// List | Map switch (UI/UX peers study, 2026-12-23): the map gets its own
+// view instead of a card at the bottom of the page. A `?view=map` search
+// param like `?section=`, so the view survives a reload and can be linked;
+// the path tab applies to both views. List is the default.
+type MatchesView = 'list' | 'map';
+
+function ViewSwitch({ activeTab, view }: { activeTab: MatchTab; view: MatchesView }) {
+  const m = MATCHES_MESSAGES[useLang()];
+  const pathname = usePathname();
+  const options: { value: MatchesView; label: string; Icon: typeof List }[] = [
+    { value: 'list', label: m.viewList, Icon: List },
+    { value: 'map', label: m.viewMap, Icon: MapIcon },
+  ];
+  return (
+    <nav aria-label={m.viewLabel} className="inline-flex rounded-full border border-slate-200 bg-white p-1" data-testid="view-switch">
+      {options.map(({ value, label, Icon }) => {
+        const active = value === view;
+        return (
+          <Link
+            key={value}
+            href={`${pathname}?section=${activeTab}${value === 'map' ? '&view=map' : ''}`}
+            scroll={false}
+            aria-current={active ? 'page' : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+              active ? 'bg-slate-950 text-white' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Icon aria-hidden="true" className="size-4" />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -1100,6 +1138,7 @@ function MatchesPageContent() {
   const activeTab =
     (searchParams.get('section') as MatchTab | null) ??
     (state.status === 'loaded' ? state.defaultSection : 'Ausbildung');
+  const view: MatchesView = searchParams.get('view') === 'map' ? 'map' : 'list';
 
   useEffect(() => {
     let cancelled = false;
@@ -1142,6 +1181,7 @@ function MatchesPageContent() {
             fieldListingCount: matchesResponse.fieldListingCount ?? null,
             hasProfile: user?.hasProfile ?? false,
             stateBreakdown: matchesResponse.stateBreakdown,
+            stateBreakdownByPath: matchesResponse.stateBreakdownByPath,
             pathBreakdown: matchesResponse.pathBreakdown,
             defaultSection: matchesResponse.defaultSection,
             cvRequests: [],
@@ -1223,15 +1263,31 @@ function MatchesPageContent() {
   const activeTabMatches: MatchResult[] =
     state.status === 'loaded' ? state.matches.filter((match) => match.path === activeTab) : [];
 
-  // 5–7 of the shared order, the same for every plan: the document nudge,
-  // the user's progress and insights, then the map (closed, with a text
-  // summary) last.
+  // 5–6 of the shared order, the same for every plan: the document nudge,
+  // then the user's progress and insights. The map is its own view now
+  // (List | Map switch, 2026-12-23), not a card down here.
   const afterMatches = state.status === 'loaded' && (
     <div className="mt-6 space-y-4" data-testid="after-matches">
       <DocumentUploadNudge />
       {funnel && <MatchFunnelCard funnel={funnel} />}
       <MatchInsightsCard insights={insights} />
-      <MatchesMapSection stateBreakdown={state.stateBreakdown} />
+    </div>
+  );
+
+  // The Map view follows the path tab. A backend older than 2026-12-23
+  // sends no per-path counts: then the map shows all paths.
+  const mapView = state.status === 'loaded' && (
+    <div className="mt-6">
+      <MatchesMapView
+        stateBreakdown={
+          state.stateBreakdownByPath
+            ? state.stateBreakdownByPath
+                .filter((entry) => entry.path === activeTab)
+                .map(({ state: placeName, count }) => ({ state: placeName, count }))
+            : state.stateBreakdown
+        }
+        emptyText={m.mapNoPlaces}
+      />
     </div>
   );
 
@@ -1370,16 +1426,19 @@ function MatchesPageContent() {
                 <>
                   {/* 3. Matches: the open match per path, a few locked cards
                     and a count (App-Review A5). */}
-                  <div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <SectionTabs
-                    defaultTab={state.defaultSection}
+                      defaultTab={state.defaultSection}
                       counts={{
                         Ausbildung: state.pathBreakdown.find((p) => p.path === 'Ausbildung')?.count ?? 0,
                         University: state.pathBreakdown.find((p) => p.path === 'University')?.count ?? 0,
                       }}
                     />
+                    <ViewSwitch activeTab={activeTab} view={view} />
                   </div>
 
+                  {view === 'map' ? mapView : (
+                  <>
                   <div className="mt-6 space-y-4">
                     {state.matches
                       .filter((match) => match.path === activeTab)
@@ -1434,6 +1493,8 @@ function MatchesPageContent() {
                       lapsedTierExpiresAt={state.lapsedTierExpiresAt}
                     />
                   </div>
+                  </>
+                  )}
                 </>
               )}
               {afterMatches}
@@ -1448,12 +1509,14 @@ function MatchesPageContent() {
               {/* 3. Matches, with the status filter. */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <SectionTabs
-                    defaultTab={state.defaultSection}
+                  defaultTab={state.defaultSection}
                   counts={{
                     Ausbildung: state.matches.filter((match) => match.path === 'Ausbildung').length,
                     University: state.matches.filter((match) => match.path === 'University').length,
                   }}
                 />
+                <div className="flex flex-wrap items-center gap-3">
+                {view === 'list' && (
                 <label className="flex items-center gap-2 text-xs font-medium text-slate-500">
                   {m.show}
                   <select
@@ -1484,8 +1547,12 @@ function MatchesPageContent() {
                     })}
                   </select>
                 </label>
+                )}
+                <ViewSwitch activeTab={activeTab} view={view} />
+                </div>
               </div>
 
+              {view === 'map' ? mapView : (
               <div id="match-list" className="mt-6 scroll-mt-24">
                 <MatchSection
                   key={`${activeTab}-${statusFilter}`}
@@ -1524,6 +1591,7 @@ function MatchesPageContent() {
                   onShow={setStatusFilter}
                 />
               </div>
+              )}
 
               {afterMatches}
 

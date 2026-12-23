@@ -309,6 +309,16 @@ test('Arabic matches, Free after the trial: Arabic cards, locked matches and upg
   await expectNoEnglishLeftovers(page);
   await expectRtlAndFits(page);
   await expectAccessible(page);
+
+  // List | Map switch in Arabic: the Map view stays on the Arabic page.
+  const viewSwitch = page.getByRole('navigation', { name: mm.viewLabel });
+  await expect(viewSwitch.getByRole('link', { name: mm.viewList })).toHaveAttribute('aria-current', 'page');
+  await viewSwitch.getByRole('link', { name: mm.viewMap }).click();
+  await expect(page).toHaveURL(/\/ar\/matches\?.*view=map/);
+  await expect(page.locator('.leaflet-container')).toBeVisible();
+  await expect(page.getByRole('heading', { name: MATCH_BANNER_MESSAGES.ar.mapTitle })).toBeVisible();
+  await expectRtlAndFits(page);
+  await expectAccessible(page);
 });
 
 test('Arabic matches, Silver: save, hide with a reason, apply, CV request and progress', async ({ page, data }) => {

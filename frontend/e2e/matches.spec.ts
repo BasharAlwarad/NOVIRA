@@ -31,13 +31,14 @@ test('Free user after the trial: one open match per path, the rest locked', asyn
 });
 
 // Matches page layout study (2026-12-22): one order for every plan —
-// matches, then (Free) upgrade options, the document nudge, and the map
-// last. The map is open by default (founder, 2026-12-22); closed, it shows
-// the states as text.
-test('Free and paid pages share one order; the map comes last, open, with a text summary when closed', async ({ page, data }) => {
+// matches, then (Free) upgrade options, then the document nudge. List |
+// Map switch (UI/UX peers study, 2026-12-23): the map is its own view,
+// tall, following the path tab; List is the default.
+test('List is the default; the Map view is tall, follows the path tab and lists the states', async ({ page, data }) => {
   for (const location of ['Munich', 'Munich', 'Berlin', 'Hamburg']) await data.listing(listingOptions({ location }));
   const y = async (locator: import('@playwright/test').Locator) => (await locator.boundingBox())!.y;
   const map = page.getByTestId('matches-map');
+  const viewSwitch = page.getByRole('navigation', { name: 'Show matches as' });
 
   const free = await data.user(profile());
   await endTrial(free);
@@ -45,17 +46,31 @@ test('Free and paid pages share one order; the map comes last, open, with a text
   await page.goto('/matches');
   const firstMatch = page.getByRole('heading', { name: /\[test\] Ausbildung/ }).first();
   await expect(firstMatch).toBeVisible();
-  await expect(page.locator('.leaflet-container')).toBeVisible(); // open by default
+  await expect(viewSwitch.getByRole('link', { name: 'List' })).toHaveAttribute('aria-current', 'page');
+  await expect(map).toHaveCount(0);
   const upgrade = page.getByText('Upgrade options', { exact: true });
   const nudge = page.getByText('Want more accurate matches?');
   expect(await y(firstMatch)).toBeLessThan(await y(upgrade));
   expect(await y(upgrade)).toBeLessThan(await y(nudge));
-  expect(await y(nudge)).toBeLessThan(await y(map));
   await expectAccessible(page);
 
-  await map.getByRole('button', { name: /Where your matches are/ }).click();
-  await expect(page.locator('.leaflet-container')).toHaveCount(0);
-  await expect(map).toContainText('Bavaria 2 · Berlin 1 · Hamburg 1 — show the map');
+  await viewSwitch.getByRole('link', { name: 'Map' }).click();
+  await expect(page).toHaveURL(/view=map/);
+  await expect(page.locator('.leaflet-container')).toBeVisible();
+  await expect(firstMatch).toHaveCount(0);
+  await expect(upgrade).toHaveCount(0);
+  const states = page.getByTestId('matches-map-states');
+  await expect(states).toContainText('Bavaria: 2 matches');
+  await expect(states).toContainText('Berlin: 1 match');
+  await expect(states).toContainText('Hamburg: 1 match');
+  const mapHeight = (await page.locator('.leaflet-container').boundingBox())!.height;
+  expect(mapHeight).toBeGreaterThanOrEqual(Math.max(320, page.viewportSize()!.height * 0.55));
+  await expectAccessible(page);
+
+  // The path tab applies to the map too: no University matches here.
+  await page.getByRole('link', { name: /^University/ }).click();
+  await expect(page).toHaveURL(/section=University.*view=map|view=map.*section=University/);
+  await expect(page.getByTestId('matches-map-empty')).toBeVisible();
 
   await page.context().clearCookies();
   const bronze = await data.paidUser('Tier1', profile());
@@ -64,9 +79,13 @@ test('Free and paid pages share one order; the map comes last, open, with a text
   await expect(firstMatch).toBeVisible();
   await expect(page.getByText('Upgrade options', { exact: true })).toHaveCount(0);
   expect(await y(firstMatch)).toBeLessThan(await y(nudge));
-  expect(await y(nudge)).toBeLessThan(await y(map));
+  await expect(page.getByRole('combobox')).toBeVisible(); // status filter, List view only
+  await viewSwitch.getByRole('link', { name: 'Map' }).click();
   await expect(page.locator('.leaflet-container')).toBeVisible();
+  await expect(page.getByRole('combobox')).toHaveCount(0);
   await expectAccessible(page);
+  await viewSwitch.getByRole('link', { name: 'List' }).click();
+  await expect(firstMatch).toBeVisible();
 });
 
 // MVP §1.9: a profile with no matches says why, with a way to change it.
