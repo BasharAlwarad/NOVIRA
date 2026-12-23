@@ -175,6 +175,7 @@ Arabic for the pages a new visitor sees:
 4. Ask 5–10 Egyptians in the target group how they'd pay online (international card? Fawry? InstaPay?).
 5. Check the Arabic wording.
 6. Book free startup consultations with hannoverimpuls and NBank (`docs/research/Funding-and-Support-Study.md` §4). Ask about the Gründungsstipendium Niedersachsen: amount, whether you can keep your job, when to apply, and whether the open legal questions affect eligibility. If you pay for business advice, apply for the BAFA consulting grant **before** the consulting starts.
+7. **Partner contacts (added 2026-12-23, `docs/research/Market-and-Competitors-Study.md` §2):** email Expatrio or Fintiba (blocked account), one German-course provider and one health insurer for foreign students/trainees. Ask whether they pay for referrals, how much, and what they need from NOVIRA (website, company details, volume). Answers take weeks; no contract before the lawyer (H7) and the Gewerbe (H2). Every successful company in this market earns from such a second line (IDP from IELTS, Leverage Edu 16% from financial products).
 
 ## 1.9 The MVP is done when
 
@@ -226,10 +227,11 @@ Arabic for the pages a new visitor sees:
 
 | # | Task | Rough cost | Needs first |
 |---|---|---|---|
-| H7 | One German lawyer consultation: terms of service (L1), privacy notice naming Plausible, Sentry, activity-based suggestions, the profile/CV data incl. the account name (D-A), retention periods and international transfer (L2), document-upload consent (L3), refund and withdrawal wording (P6), trial and guarantee wording (L10), guide-page wording, whether Bronze/Silver fees for matching users with Ausbildung listings count as Ausbildungsvermittlung under § 296a SGB III (only the employer may be charged; Legal.md covers it for Gold only), and the `/free-help` "What NOVIRA is" lines (G4), whether a paid site may cite BERUFENET facts and show Entgeltatlas figures (G11), whether people entering on an Ausbildung or student visa can get Berufsausbildungsbeihilfe (§ 60 SGB III; G12 leaves BAB out, G16 will only say "ask the Bundesagentur"), whether a paid tier may hold general visa-step detail (G12), whether the seven foundations tied to EU citizenship or § 8 BAföG really exclude Egyptian applicants, the privacy notice naming the stored funding reminders (G16), the privacy notice naming the family-link snapshot (90 days, opened by anyone with the link; G14), and whether the interview guide may state "you don't have to answer discriminatory questions truthfully" and the AGG two-month deadline as general information (D-C), and the privacy notice naming that interview-practice answers are sent to the AI provider (Anthropic, USA) and not stored (G15), the privacy notice naming notification emails and Resend as the sender (G6), and whether the weekly new-matches email counts as advertising under § 7 UWG (it states facts only, no upgrade pitch, and has a one-click unsubscribe; G6) | ~€800–1,500 | §1.2 decisions, domain, Gewerbe |
+| H7 | One German lawyer consultation: terms of service (L1), privacy notice naming Plausible, Sentry, activity-based suggestions, the profile/CV data incl. the account name (D-A), retention periods and international transfer (L2), document-upload consent (L3), refund and withdrawal wording (P6), trial and guarantee wording (L10), guide-page wording, whether Bronze/Silver fees for matching users with Ausbildung listings count as Ausbildungsvermittlung under § 296a SGB III (only the employer may be charged; Legal.md covers it for Gold only), and the `/free-help` "What NOVIRA is" lines (G4), whether a paid site may cite BERUFENET facts and show Entgeltatlas figures (G11), whether people entering on an Ausbildung or student visa can get Berufsausbildungsbeihilfe (§ 60 SGB III; G12 leaves BAB out, G16 will only say "ask the Bundesagentur"), whether a paid tier may hold general visa-step detail (G12), whether the seven foundations tied to EU citizenship or § 8 BAföG really exclude Egyptian applicants, the privacy notice naming the stored funding reminders (G16), the privacy notice naming the family-link snapshot (90 days, opened by anyone with the link; G14), and whether the interview guide may state "you don't have to answer discriminatory questions truthfully" and the AGG two-month deadline as general information (D-C), and the privacy notice naming that interview-practice answers are sent to the AI provider (Anthropic, USA) and not stored (G15), the privacy notice naming notification emails and Resend as the sender (G6), and whether the weekly new-matches email counts as advertising under § 7 UWG (it states facts only, no upgrade pitch, and has a one-click unsubscribe; G6), whether checkout needs an express-consent step so the 14-day withdrawal right ends once the user starts using a paid month (§ 356(5) BGB; there is none today), and that the cancel-button rule (§ 312k BGB) doesn't apply because monthly access never renews by itself (2026-12-23, `docs/research/Market-and-Competitors-Study.md` §4). **Ask the § 296a question first:** it decides whether the Ausbildung side can be paid by candidates at all | ~€800–1,500 | §1.2 decisions, domain, Gewerbe |
 | H8 | Tax adviser: §19 small-business exemption, VAT for non-EU customers, 8-year record keeping, Stripe invoice numbering (P5). Also: whether NOVIRA must register for Egyptian VAT on digital services (EGP 500,000 trigger, "consultancy" regardless) and the non-reclaimable reverse-charge VAT under §19 (`docs/research/Running-Costs-Study.md` §4) | ~€150–300 | Gewerbe |
 | H9 | Stripe live mode: business name and address, live Payment Links with the `novira_tier`/`novira_kind` metadata, invoice footer, webhook endpoint and its secret, product names (P3/P4) | — | Gewerbe, domain, hosting |
 | H10 | Pay €5 for Bronze with a real Egyptian card (yourself or someone in Egypt), then refund it (P1) | €5 | Stripe live |
+| P7 | **6-month Bronze pack (decided 2026-12-23):** test a one-time 6-month Bronze payment next to €5/month at the soft launch, like GoAusbildung's one-time packs; one payment also avoids monthly card declines and Egyptian banks' monthly foreign-currency limits. Price TBD by F. Needs a new price in the four price files (`tier-pricing.ts`, `TierPricing.cs`, both calculators), `ExpiresAt` = 6 months, and a Stripe Payment Link. I build it after H10 shows how card payments from Egypt behave (`docs/research/Market-and-Competitors-Study.md` §2) | — | H10 |
 | H11 | If the card test fails or users ask for it: choose an Egyptian payment provider. **Research first:** does it need an Egyptian entity? | — | H10, §1.8 answers |
 
 **Only if Gold is paid at launch (M1 = no):**
@@ -268,11 +270,19 @@ Arabic for the pages a new visitor sees:
 ## 2.6 Soft launch
 
 - 10–30 real people you reach directly. Watch the funnel in Plausible (assessment started → completed → signed in → trial → paid) and errors in Sentry; fix what breaks.
+- Also count failed card payments (Stripe dashboard and `/admin/revenue`), and compare the 6-month pack with monthly Bronze (P7).
+- Collect real, dated testimonials, with written permission, from the first users (`docs/research/Market-and-Competitors-Study.md` §3).
 - Exit criterion: strangers can sign in, see matches and pay without your help.
 
 ## 2.7 Marketing (founder)
 
-Facebook groups and Arabic short videos, as written in `docs/product/Plan.md` §9. Start only after the soft launch works.
+Start only after the soft launch works. The plan (`docs/product/Plan.md` §9, sharpened by `docs/research/Market-and-Competitors-Study.md` §3):
+- **Channels:** Arabic short video on TikTok (57.5m adults reach in Egypt), YouTube (53m) and Facebook (51m); Instagram and LinkedIn (~20m each) later. Paid tests on Facebook first, the only channel with reliable Egypt cost data.
+- **Entry point:** the free assessment, no email needed, as every competitor opens with a free first step.
+- **Headline:** no payment before you see value, no visa promises, a named person, and links to the free official services (DAAD Cairo, EGC, Make it in Germany). This is the sharpest contrast with the documented scam pattern (upfront fee, fake "scholarship", same-day pressure, no refund).
+- **Before spending:** check the Meta Ad Library (Egypt; "ألمانيا", "أوسبيلدونج") to see what competitors run.
+- **WhatsApp** only after someone opts in (click-to-WhatsApp ads); company address and details stay visible outside WhatsApp.
+- **Not at first:** fairs and commission-paid sales staff (they clash with "no pressure").
 
 ## 2.8 Founder tasks just before production (checklist)
 
@@ -297,7 +307,7 @@ In order:
 - Gold with payment, after the lawyer (L5–L9, B5).
 - Egyptian payment methods (unless needed at H11).
 - WhatsApp notifications and a phone app (G10).
-- University motivation letters (D-D) and blocked-account partners (Expatrio/Fintiba).
+- University motivation letters (D-D) and the partner links in the checklist once §1.8 item 7 has terms (Expatrio €119 + €9/month, Fintiba €159 + €9.90/month for the candidate; what they pay partners isn't published).
 - Employer-paid income (B6).
 - The UG company.
 - Larger funding programmes (`docs/research/Funding-and-Support-Study.md` §3): develoPPP Ventures (needs a company registered in Egypt), the EU Migration Partnership Facility (join a consortium as a partner), and employer-side programmes as part of the employer pitch (B6).
@@ -319,6 +329,8 @@ In order:
 3. **Payment fails from Egypt.** H10 must happen before marketing.
 4. **Sign-in emails don't arrive.** H1 + H4 + H12.
 5. **Changes break things unnoticed.** Today a lot is verified by hand against the real database. §1.5 fixes that before real users arrive.
+6. **The paid model for Ausbildung users.** If the lawyer says a paid matching plan counts as Ausbildungsvermittlung (§ 296a SGB III: only the employer may pay), the Ausbildung side must be free for candidates and earn from employers or partners (H7, §1.8 item 7, B6).
+7. **Policy changes.** Caps in Canada, Australia and the UK cut IDP's revenue by 15% and forced ApplyBoard into layoffs. In Germany: the Chancenkarte review is due around 2027 and a Work-and-Stay agency is planned. Keep three paths (university, Ausbildung, later work) and content easy to update.
 
 ## Full item list (reference)
 

@@ -91,6 +91,8 @@ Compiled on 2026-12-07 from the existing docs (dated decisions only; spot-checke
 - 2026-12-07 — D-B: Silver output guarantee (e.g. CV within 3 working days), after a legal check — `docs/product/MVP-Launch-Plan.md` §1.2
 - 2026-12-07 — P6: Bronze/Silver full refund within 14 days of payment, on request — `docs/product/MVP-Launch-Plan.md` §1.2
 - 2026-12-07 — P1: card payment first; Egyptian payment methods decided after user questions and a live card test — `docs/product/MVP-Launch-Plan.md` §1.2
+- 2026-12-23 — Partner contacts (blocked account, German course, insurer) become a founder task now, not after launch — `docs/product/MVP-Launch-Plan.md` §1.8 item 7
+- 2026-12-23 — A one-time 6-month Bronze pack is tested next to €5/month at the soft launch, built after the Egyptian card test (H10) — `docs/product/MVP-Launch-Plan.md` §2.3 P7
 
 ## Legal and compliance
 
