@@ -64,6 +64,26 @@ export function hasArabic(path: string): boolean {
   );
 }
 
+// Every language of the site, each named in its own language (UI/UX peers
+// study, 2026-12-23: the language menu). German: add it here, to Lang and
+// to the address helpers when its pages exist.
+export const LANGUAGES: readonly { lang: Lang; name: string }[] = [
+  { lang: 'en', name: 'English' },
+  { lang: 'ar', name: 'العربية' },
+];
+
+// The languages a page exists in, with the address of each version, for the
+// language menu. Going to English adds ?lang=en (src/proxy.ts turns it into
+// the language cookie). A page with only one version gets a list of one.
+export function languageVersions(pathname: string): { lang: Lang; name: string; href: string }[] {
+  const english = englishPath(pathname);
+  return LANGUAGES.filter(({ lang }) => lang === 'en' || hasArabic(english)).map(({ lang, name }) => ({
+    lang,
+    name,
+    href: lang === 'en' ? `${english}?lang=en` : arabicPath(english),
+  }));
+}
+
 // The Arabic address of an English path, e.g. '/' -> '/ar', '/guides' -> '/ar/guides'.
 export function arabicPath(path: string): string {
   return path === '/' ? '/ar' : `/ar${path}`;

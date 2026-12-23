@@ -56,11 +56,32 @@ test('the Arabic home page is right-to-left, fits the screen and passes axe', as
   await expectAccessible(page);
 });
 
-test('the language switch goes both ways and is remembered', async ({ page, context }) => {
+// The language menu (UI/UX peers study, 2026-12-23): a globe button with the
+// current language opens the languages this page exists in.
+async function switchLanguage(page: import('@playwright/test').Page, name: 'English' | 'العربية') {
+  await page.getByTestId('language-switch').filter({ visible: true }).first().click();
+  await page.getByTestId('language-menu').filter({ visible: true }).getByRole('link', { name }).click();
+}
+
+test('the language menu lists each language in its own name, marks the current one, and is remembered', async ({ page, context }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.getByTestId('language-switch').filter({ visible: true }).click();
+  const button = page.getByTestId('language-switch').filter({ visible: true });
+  await expect(button).toHaveAccessibleName('Language: English');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  const menu = page.getByTestId('language-menu').filter({ visible: true });
+  await expect(menu.locator('[aria-current="true"]')).toHaveText('English');
+  const arabicLink = menu.getByRole('link', { name: 'العربية' });
+  await expect(arabicLink).toHaveAttribute('hreflang', 'ar');
+  await expect(arabicLink).toHaveAttribute('lang', 'ar');
+  await expectAccessible(page);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await switchLanguage(page, 'العربية');
   await expect(page).toHaveURL(/\/ar$/);
+  await expect(page.getByTestId('language-switch').filter({ visible: true })).toHaveAccessibleName('اللغة: العربية');
 
   // Arabic is remembered: the English home page now leads to the Arabic one,
   // pages without an Arabic version stay English.
@@ -71,7 +92,7 @@ test('the language switch goes both ways and is remembered', async ({ page, cont
   await expect(page.getByTestId('language-switch')).toHaveCount(0);
 
   await page.goto('/ar');
-  await page.getByTestId('language-switch').filter({ visible: true }).click();
+  await switchLanguage(page, 'English');
   await expect(page).toHaveURL(/:\d+\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   const cookie = (await context.cookies()).find((c) => c.name === 'novira_lang');
@@ -300,7 +321,8 @@ test('Arabic matches, Free after the trial: Arabic cards, locked matches and upg
   await expect(page.getByRole('heading', { level: 1, name: /^الفرص المناسبة لك: \d+/ })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByRole('heading', { name: /\[test\] Ausbildung/ })).toHaveCount(1);
-  await expect(page.getByTestId('locked-line')).toContainText(mm.lockedMany(2));
+  // Not an exact count: this test shares the welding field with parallel tests.
+  await expect(page.getByTestId('locked-line')).toContainText('هنا مقفلة');
   await expect(page.getByRole('link', { name: new RegExp(`^${mm.path.Ausbildung} \\(\\d+\\)$`) })).toBeVisible();
   await expect(page.getByText('يطابق مجال المهنة الذي اخترته').first()).toBeVisible();
   await expect(page.getByText(MATCH_BANNER_MESSAGES.ar.upgradeTitle)).toBeVisible();
@@ -595,7 +617,7 @@ test('account deletion in Arabic: reasons, the email step, and the Arabic confir
   await expectAccessible(page);
 
   // The language switch keeps the token.
-  await page.getByTestId('language-switch').filter({ visible: true }).first().click();
+  await switchLanguage(page, 'English');
   await expect(page).toHaveURL(/\/account\/confirm-delete\?token=/);
   await expect(page.getByRole('heading', { name: 'Confirm account deletion' })).toBeVisible();
   await page.goto(link.pathname.replace('/account', '/ar/account') + link.search);
@@ -727,7 +749,7 @@ test('my plan in Arabic, signed in: Arabic checklist and calendar file, an Arabi
 
   // The switch opens the same plan in English, same token.
   const token = url.split('/family/')[1];
-  await familyPage.getByTestId('language-switch').filter({ visible: true }).first().click();
+  await switchLanguage(familyPage, 'English');
   await expect(familyPage).toHaveURL(new RegExp(`:\\d+/family/${token}$`));
   await expect(familyPage.locator('html')).toHaveAttribute('lang', 'en');
   await expect(familyPage.getByRole('heading', { level: 1, name: 'A plan to Germany' })).toBeVisible();

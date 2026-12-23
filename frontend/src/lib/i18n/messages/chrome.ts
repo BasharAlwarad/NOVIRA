@@ -18,9 +18,9 @@ export const NAV_MESSAGES = defineMessages(
     signOut: 'Sign out',
     contactUs: 'Contact us',
     messages: 'Messages',
-    // The switch is written in the language it leads to.
-    otherLanguage: 'العربية',
-    otherLanguageLabel: 'هذه الصفحة بالعربية',
+    // The language menu; the languages themselves are named in their own
+    // language (LANGUAGES in lib/i18n).
+    language: 'Language',
   },
   {
     tagline: 'إرشاد للدراسة والعمل في ألمانيا',
@@ -35,8 +35,7 @@ export const NAV_MESSAGES = defineMessages(
     signOut: 'تسجيل الخروج',
     contactUs: 'تواصل معنا',
     messages: 'الرسائل',
-    otherLanguage: 'English',
-    otherLanguageLabel: 'This page in English',
+    language: 'اللغة',
   },
 );
 

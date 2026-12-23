@@ -12,7 +12,8 @@ import { MessagesPanel } from '@/components/messages-panel';
 import { TierBadge } from '@/components/tier-badge';
 import { EFFECTIVE_TIER_ICON_CONFIG } from '@/components/current-tier-badge';
 import type { Lang } from '@/lib/i18n';
-import { arabicPath, englishPath, hasArabic, isArabicPath, localizedHref } from '@/lib/i18n';
+import { englishPath, isArabicPath, languageVersions, localizedHref } from '@/lib/i18n';
+import { Check, ChevronDown, Globe } from 'lucide-react';
 import { NAV_MESSAGES } from '@/lib/i18n/messages/chrome';
 
 // Labels: lib/i18n/messages/chrome.ts (English and Arabic, §1.7).
@@ -479,37 +480,98 @@ function FloatingContactButton({
   );
 }
 
-// The language switch (§1.7): shown only on pages that exist in both
-// languages, written in the language it leads to. A plain <a>, not <Link>:
-// the two languages have separate root layouts (<html lang dir>), so this
-// is a full page load anyway. Going to English adds ?lang=en, which
-// src/proxy.ts turns into the language cookie before redirecting to the
-// clean address; visiting an /ar page sets the cookie to Arabic.
+// The language menu (§1.7; UI/UX peers study, 2026-12-23): a globe with
+// the current language, opening a list of the languages this page exists
+// in, each in its own name with lang/hrefLang, the current one marked.
+// Hidden on pages with one language only. Built as a menu now so German is
+// one more entry in LANGUAGES. A disclosure (button + list of links), not
+// an ARIA menu: the items are ordinary links. Links are plain <a>, not
+// <Link>: each language has its own root layout (<html lang dir>), so it is
+// a full page load anyway; visiting an /ar page sets the cookie to Arabic.
 function LanguageSwitch({ pathname, lang }: { pathname: string; lang: Lang }) {
-  const english = englishPath(pathname);
-  if (!hasArabic(english)) return null;
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const m = NAV_MESSAGES[lang];
-  const target = lang === 'ar' ? `${english}?lang=en` : arabicPath(english);
-  const targetLang: Lang = lang === 'ar' ? 'en' : 'ar';
+  const versions = languageVersions(pathname);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  if (versions.length < 2) return null;
+  const current = versions.find((version) => version.lang === lang) ?? versions[0];
+
   return (
-    <a
-      href={target}
-      hrefLang={targetLang}
-      lang={targetLang}
-      title={m.otherLanguageLabel}
-      onClick={(event) => {
-        // Keeps the page's own query (a deletion link's ?token=, a tab's
-        // ?section=), read at click time so the rendered link stays the same.
-        const url = new URL(target, window.location.origin);
-        new URLSearchParams(window.location.search).forEach((value, key) => {
-          if (key !== 'lang') url.searchParams.set(key, value);
-        });
-        event.currentTarget.href = url.pathname + url.search;
-      }}
-      className="text-sm font-medium text-slate-300 transition hover:text-white"
-      data-testid="language-switch"
-    >
-      {m.otherLanguage}
-    </a>
+    <div ref={wrapperRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="flex items-center gap-1.5 text-sm font-medium text-slate-300 transition hover:text-white"
+        data-testid="language-switch"
+      >
+        <Globe aria-hidden="true" className="size-4" />
+        <span className="sr-only">{m.language}: </span>
+        <span lang={current.lang}>{current.name}</span>
+        <ChevronDown aria-hidden="true" className="size-3.5" />
+      </button>
+      {open && (
+        <ul
+          aria-label={m.language}
+          className="absolute inset-e-0 top-full z-50 mt-2 min-w-40 rounded-2xl border border-slate-200 bg-white p-1 shadow-lg"
+          data-testid="language-menu"
+        >
+          {versions.map((version) => (
+            <li key={version.lang}>
+              {version.lang === lang ? (
+                <span
+                  aria-current="true"
+                  lang={version.lang}
+                  className="flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-slate-950"
+                >
+                  {version.name}
+                  <Check aria-hidden="true" className="size-4 text-emerald-600" />
+                </span>
+              ) : (
+                <a
+                  href={version.href}
+                  hrefLang={version.lang}
+                  lang={version.lang}
+                  onClick={(event) => {
+                    // Keeps the page's own query (a deletion link's ?token=,
+                    // a tab's ?section=), read at click time.
+                    const url = new URL(version.href, window.location.origin);
+                    new URLSearchParams(window.location.search).forEach((value, key) => {
+                      if (key !== 'lang') url.searchParams.set(key, value);
+                    });
+                    event.currentTarget.href = url.pathname + url.search;
+                  }}
+                  className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
+                >
+                  {version.name}
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

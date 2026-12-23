@@ -394,3 +394,14 @@ The English server page of interview practice became a shared `InterviewPractice
 - `/assessment/edit` still has no link pointing to it (both languages). **Fixed 2026-12-21:** linked from the "Matching profile" section on `/account` and `/ar/account` ("Or go through the questions again, step by step").
 
 **Found 2026-12-21, not fixed:** on `/ar/account` the phone number field shows a typed number reversed ("4567 123 100 20+"): the input has no `dir="ltr"`, unlike the email fields. **Fixed the same day:** the field is now `type="tel" dir="ltr"` (like the email fields) with `autoComplete="tel"` and an accessible name; checked at 375 and 1280 px in both languages.
+
+## Language menu (2026-12-23)
+
+**Why:** UI/UX peers study (`docs/engineering/studies/UI-UX-Peers-Study.md` §2), item 4, approved 2026-12-23. A two-way "العربية" / "English" link doesn't grow to German.
+
+**What changed:**
+- `LanguageSwitch` in `site-nav.tsx` is now a globe button with the current language ("English ▾", accessible name "Language: English" / "اللغة: العربية") that opens a list (a disclosure, not an ARIA menu: the items are links). Each language is named in its own language with `lang` and `hrefLang`; the current one is marked (`aria-current`, a tick) and isn't a link. Escape and an outside click close it. Hidden when the page exists in one language only, as before. The page's query (`?token=`, `?section=`) is still carried over on click.
+- `LANGUAGES` and `languageVersions(pathname)` in `lib/i18n` (tested in `language-versions.test.ts`). German later: one entry in `LANGUAGES`, plus `Lang` and the address helpers.
+- `NAV_MESSAGES.otherLanguage*` replaced by `language` ("Language" / "اللغة").
+
+**Verified 2026-12-23:** Vitest i18n 232; full Playwright suite 113/114, the one failure an item-3 Arabic check that counted locked matches while parallel tests share the field (fixed in the same commit, passes 4/4 repeated); the language test checks names, `hreflang`/`lang`, the marked current language, Escape and focus, axe, both directions and the remembered cookie; deletion-link and family-link switches keep their tokens.
