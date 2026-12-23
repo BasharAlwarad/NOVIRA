@@ -30,6 +30,7 @@ Every project document, by area, with when to read it. Read on demand; nothing h
 | Doc | Read when |
 |---|---|
 | [Competitor-Study.md](research/Competitor-Study.md) | Tiers, pricing or positioning compared with competitors in and around Egypt |
+| [Market-and-Competitors-Study.md](research/Market-and-Competitors-Study.md) | Business model, marketing or growth: how job platforms and study-abroad/migration platforms earn, Egypt channels, laws and risks, market size |
 | [Funding-and-Support-Study.md](research/Funding-and-Support-Study.md) | Grants and startup support for NOVIRA; public programmes for users and employers |
 | [Language-Path-Study.md](research/Language-Path-Study.md) | G2 language path: time per level, where to learn and take German/English exams in Egypt |
 | [Recognition-Study.md](research/Recognition-Study.md) | G3 recognition (Anerkennung): which fields are regulated, how it works from Egypt, nursing, free help |
