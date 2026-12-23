@@ -26,7 +26,6 @@ import {
 } from '@/lib/application-help';
 import {
   TIER1_PRICE_EUR,
-  getTier1PaymentLink,
   getTier2PriceEur,
   isTier1PurchaseEnabled,
   isTier2PurchaseEnabled,
@@ -88,19 +87,6 @@ function NoMatchesReason({ occupationField, fieldListingCount }: { occupationFie
   );
 }
 
-// Five differently-shaped placeholder cards, mixed rather than repeated
-// identically — see docs/product/Monetization-Strategy.md §4.1's blur-then-unlock design:
-// the backend only ever sends a bare count for anything beyond the one free
-// match, never real data, so these have nothing to render but their own
-// shape (varied bar widths/heights, varied factor-line counts).
-const SKELETON_VARIANTS: { factorCount: number; titleWidth: string; hasLocation: boolean }[] = [
-  { factorCount: 3, titleWidth: 'w-2/3', hasLocation: true },
-  { factorCount: 2, titleWidth: 'w-1/2', hasLocation: false },
-  { factorCount: 4, titleWidth: 'w-3/4', hasLocation: true },
-  { factorCount: 1, titleWidth: 'w-5/12', hasLocation: true },
-  { factorCount: 3, titleWidth: 'w-1/3', hasLocation: false },
-];
-
 function LockIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
@@ -113,69 +99,12 @@ function LockIcon({ className }: { className?: string }) {
   );
 }
 
-// Each blurred card carries its own explicit "locked" label rather than
-// looking like a bare loading skeleton — found live 2026-09-29 that an
-// animate-pulse-only placeholder with 33+ of them reads as "still loading",
-// not "intentionally hidden," which is exactly the confusion a real unlock
-// pattern (Glassdoor's blurred salary rows, LinkedIn's blurred viewer list)
-// avoids by always pairing the blur with a lock icon + short label. Also
-// itself a click target straight to checkout, same as those references.
-function BlurredMatchCard({ variant }: { variant: number }) {
-  const lang = useLang();
-  const shape = SKELETON_VARIANTS[variant % SKELETON_VARIANTS.length];
-  const enabled = isTier1PurchaseEnabled();
-
-  const content = (
-    <>
-      <div aria-hidden className="pointer-events-none select-none opacity-50 blur-[2.5px]">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex-1 space-y-2">
-            <div className="h-3 w-20 rounded-full bg-slate-200" />
-            <div className={`h-4 ${shape.titleWidth} rounded-full bg-slate-200`} />
-            {shape.hasLocation && <div className="h-3 w-1/3 rounded-full bg-slate-100" />}
-          </div>
-          <div className="h-6 w-20 shrink-0 rounded-full bg-slate-100" />
-        </div>
-        <div className="mt-4 space-y-2">
-          {Array.from({ length: shape.factorCount }).map((_, index) => (
-            <div
-              key={index}
-              className="h-3 rounded-full bg-slate-100"
-              style={{ width: `${70 - index * 12}%` }}
-            />
-          ))}
-        </div>
-      </div>
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-white/60">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/80 text-white">
-          <LockIcon className="h-4 w-4" />
-        </span>
-        <span className="text-xs font-semibold text-slate-700">{MATCHES_MESSAGES[lang].unlockThis}</span>
-      </div>
-    </>
-  );
-
-  const className =
-    'group relative block overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 transition hover:border-emerald-300';
-
-  if (!enabled) {
-    return <div className={className}>{content}</div>;
-  }
-
-  return (
-    <a href={getTier1PaymentLink()} className={className} aria-label={MATCHES_MESSAGES[lang].unlockThis}>
-      {content}
-    </a>
-  );
-}
-
 
 // The Free tier's contextual unlock line (2026-12-06, upsell study): sits
 // exactly where the locked matches start — the point where Bronze's value
 // is obvious — instead of relying on a block shown on every visit. Since
-// docs/product/App-Review.md A5 (same day) only a few locked cards are drawn
-// (LOCKED_CARDS_SHOWN); this line says how many more there are.
-const LOCKED_CARDS_SHOWN = 3;
+// UI/UX peers study (2026-12-23): no empty locked cards drawn any more
+// (they looked like a broken page); this one line says how many are locked.
 
 function LockedMatchesLine({ lockedInTab, totalMatchCount }: { lockedInTab: number; totalMatchCount: number }) {
   const lang = useLang();
@@ -183,12 +112,11 @@ function LockedMatchesLine({ lockedInTab, totalMatchCount }: { lockedInTab: numb
   if (lockedInTab === 0) {
     return null;
   }
-  const notDrawn = Math.max(0, lockedInTab - LOCKED_CARDS_SHOWN);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm" data-testid="locked-line">
       <p className="flex items-center gap-2 text-slate-700">
         <LockIcon className="h-4 w-4 shrink-0 text-slate-500" />
-        {notDrawn > 0 ? m.lockedMore(notDrawn) : lockedInTab === 1 ? m.lockedOne : m.lockedMany(lockedInTab)}
+        {lockedInTab === 1 ? m.lockedOne : m.lockedMany(lockedInTab)}
       </p>
       {isTier1PurchaseEnabled() && (
         <Link href={localizedHref('/plans/tier-1', lang)} className="font-semibold text-emerald-700 underline underline-offset-2">
@@ -684,7 +612,7 @@ function CvRequestAction({
         type="button"
         onClick={handleRequest}
         disabled={submitting}
-        className="rounded-full bg-emerald-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {submitting ? m.cvRequesting : m.cvRequest}
       </button>
@@ -830,7 +758,8 @@ function MatchCard({
           // onAuxClick covers a middle-click "open in new tab" too.
           onClick={() => recordOpenedSource(match.opportunityId)}
           onAuxClick={(e) => e.button === 1 && recordOpenedSource(match.opportunityId)}
-          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+          // The one primary action on a card (UI/UX peers study, 2026-12-23).
+          className="mt-4 inline-flex h-11 items-center justify-center gap-1 rounded-full bg-emerald-500 px-5 text-sm font-semibold text-slate-950 shadow-sm transition hover:bg-emerald-600"
         >
           {m.viewOfficial}
         </a>
@@ -1459,18 +1388,6 @@ function MatchesPageContent() {
                           {m.zeroFound}
                         </p>
                       )}
-                    {Array.from({
-                      length: Math.min(
-                        LOCKED_CARDS_SHOWN,
-                        Math.max(
-                          0,
-                          (state.pathBreakdown.find((p) => p.path === activeTab)?.count ?? 0) -
-                            state.matches.filter((match) => match.path === activeTab).length
-                        )
-                      ),
-                    }).map((_, index) => (
-                      <BlurredMatchCard key={index} variant={index} />
-                    ))}
                     <LockedMatchesLine
                       lockedInTab={Math.max(
                         0,

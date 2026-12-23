@@ -24,8 +24,15 @@ test('Free user after the trial: one open match per path, the rest locked', asyn
 
   await page.goto('/matches');
   await expect(page.getByRole('heading', { name: /\[test\] Ausbildung/ })).toHaveCount(1);
-  await expect(page.getByText('Unlock to see this match').first()).toBeVisible();
-  await expect(page.getByText(/more matches? here (is|are) locked/)).toBeVisible();
+  // One line instead of drawn locked cards (UI/UX peers study, 2026-12-23).
+  await expect(page.getByTestId('locked-line')).toContainText('2 more matches here are locked.');
+  // One primary action per card; "Not interested" waits in the ⋯ menu.
+  await expect(page.getByRole('link', { name: 'View official page' })).toHaveClass(/bg-emerald-500/);
+  await expect(page.getByRole('button', { name: 'Not interested' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Not interested' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page.getByText(/Bronze free trial: \d+ days? left/)).toHaveCount(0);
   await expectAccessible(page);
 });
@@ -121,7 +128,7 @@ test('During the trial every match is open, with the days left', async ({ page, 
   await page.goto('/matches');
   await expect(page.getByText(/Bronze free trial: 14 days left/)).toBeVisible();
   await expect(page.getByRole('heading', { name: /\[test\] Ausbildung/ })).toHaveCount(2);
-  await expect(page.getByText('Unlock to see this match')).toHaveCount(0);
+  await expect(page.getByTestId('locked-line')).toHaveCount(0);
 });
 
 test('Paying for Bronze opens every match (checkout link, redirect and webhook)', async ({ page, data }) => {
@@ -150,7 +157,7 @@ test('Paying for Bronze opens every match (checkout link, redirect and webhook)'
 
   await page.goto('/matches');
   await expect(page.getByRole('heading', { name: /\[test\] Ausbildung/ })).toHaveCount(3);
-  await expect(page.getByText('Unlock to see this match')).toHaveCount(0);
+  await expect(page.getByTestId('locked-line')).toHaveCount(0);
 
   // Recorded once, whichever of the two arrived first.
   const purchases = await (await asUser(user, '/purchases')).json();

@@ -102,8 +102,6 @@ export const MATCHES_MESSAGES = defineMessages(
     viewMap: 'Map',
     mapNoPlaces: 'None of the matches on this tab has a place we can show on the map yet. Switch to the list to see them.',
     // Locked matches (Free)
-    unlockThis: 'Unlock to see this match',
-    lockedMore: (n: number) => `…and ${n} more locked here.`,
     lockedOne: '1 more match here is locked.',
     lockedMany: (n: number) => `${n} more matches here are locked.`,
     unlockAll: (n: number, eur: number) => `Unlock all ${n} — ${euroEn(eur)}/month →`,
@@ -219,8 +217,6 @@ export const MATCHES_MESSAGES = defineMessages(
     viewList: 'القائمة',
     viewMap: 'الخريطة',
     mapNoPlaces: 'لا توجد بعد فرصة في هذا القسم لها مكان يمكن إظهاره على الخريطة. انتقل إلى القائمة لتراها.',
-    unlockThis: 'افتح الباقة لترى هذه الفرصة',
-    lockedMore: (n: number) => `…و${matchesAr(n)} أخرى مقفلة هنا.`,
     lockedOne: 'فرصة أخرى هنا مقفلة.',
     lockedMany: (n: number) => `${matchesAr(n)} أخرى هنا مقفلة.`,
     unlockAll: (n: number, eur: number) => `افتح كل الفرص (${n}) مقابل ${euroAr(eur)} شهريًا ←`,
@@ -344,6 +340,7 @@ export const MATCH_STATUS_MESSAGES = defineMessages(
     saved: '★ Saved',
     saveStar: '☆ Save',
     notInterested: 'Not interested',
+    moreActions: 'More actions',
     // Funnel
     progress: 'Your progress',
     basedOnMarked: "Based on what you've marked",
@@ -413,6 +410,7 @@ export const MATCH_STATUS_MESSAGES = defineMessages(
     saved: '★ محفوظة',
     saveStar: '☆ حفظ',
     notInterested: 'غير مهتم',
+    moreActions: 'إجراءات أخرى',
     progress: 'تقدّمك',
     basedOnMarked: 'حسب ما سجّلته',
     shown: 'عُرضت عليك',

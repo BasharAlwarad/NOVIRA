@@ -130,6 +130,7 @@ export async function createListing(options: ListingOptions = {}): Promise<{ id:
         path: 'Ausbildung',
         location: options.location ?? 'Berlin',
         description: '[test] A listing made by the browser tests.',
+        sourceUrl: 'https://example.com/test-listing',
         occupationField: options.occupationField ?? 'welding',
         requiresCertifiedLanguageProof: false,
         minEducationLevel: options.minEducationLevel ?? null,

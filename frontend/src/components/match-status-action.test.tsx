@@ -53,16 +53,30 @@ describe('MatchStatusAction', () => {
   it('"Not interested" offers optional reasons; Skip saves without one', async () => {
     setMatchStatus.mockResolvedValue(activity({ status: 'NotInterested' }));
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Not interested' }));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Not interested' }));
     expect(screen.getByText('Why not? (optional)')).not.toBeNull();
     await user.click(screen.getByRole('button', { name: 'Skip' }));
     expect(setMatchStatus).toHaveBeenCalledWith('opp-1', { status: 'NotInterested', reason: null, reasonNote: null });
   });
 
+  it('"Not interested" sits in the ⋯ menu, which Escape closes', async () => {
+    const { user } = setup();
+    expect(screen.queryByRole('button', { name: 'Not interested' })).toBeNull();
+    const more = screen.getByRole('button', { name: 'More actions' });
+    await user.click(more);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Not interested' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(more);
+  });
+
   it('"Other" sends the typed note with the reason', async () => {
     setMatchStatus.mockResolvedValue(activity({ status: 'NotInterested' }));
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Not interested' }));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Not interested' }));
     await user.click(screen.getByRole('button', { name: 'Other' }));
     await user.type(screen.getByPlaceholderText('A few words (optional)'), '  too far away  ');
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -71,7 +85,8 @@ describe('MatchStatusAction', () => {
 
   it('Cancel leaves the reason question without saving', async () => {
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Not interested' }));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Not interested' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('button', { name: /mark as applied/i })).not.toBeNull();
     expect(setMatchStatus).not.toHaveBeenCalled();

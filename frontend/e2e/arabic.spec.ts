@@ -300,7 +300,7 @@ test('Arabic matches, Free after the trial: Arabic cards, locked matches and upg
   await expect(page.getByRole('heading', { level: 1, name: /^الفرص المناسبة لك: \d+/ })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByRole('heading', { name: /\[test\] Ausbildung/ })).toHaveCount(1);
-  await expect(page.getByText(mm.unlockThis).first()).toBeVisible();
+  await expect(page.getByTestId('locked-line')).toContainText(mm.lockedMany(2));
   await expect(page.getByRole('link', { name: new RegExp(`^${mm.path.Ausbildung} \\(\\d+\\)$`) })).toBeVisible();
   await expect(page.getByText('يطابق مجال المهنة الذي اخترته').first()).toBeVisible();
   await expect(page.getByText(MATCH_BANNER_MESSAGES.ar.upgradeTitle)).toBeVisible();
@@ -336,7 +336,9 @@ test('Arabic matches, Silver: save, hide with a reason, apply, CV request and pr
   await card(listing.title, ms.undo).getByRole('button', { name: ms.undo }).click();
 
   // Not interested, with an Arabic reason.
-  await card(other.title, ms.notInterested).getByRole('button', { name: ms.notInterested }).click();
+  // "Not interested" sits in the card's ⋯ menu (UI/UX peers study, 2026-12-23).
+  await card(other.title, ms.markApplied).getByRole('button', { name: ms.moreActions }).click();
+  await page.getByRole('menuitem', { name: ms.notInterested }).click();
   await expect(page.getByText(ms.whyNot)).toBeVisible();
   await page.getByRole('button', { name: ms.notInterestedReasons.WrongField }).click();
   await expect(page.getByText(ms.hiddenNotInterested)).toBeVisible();

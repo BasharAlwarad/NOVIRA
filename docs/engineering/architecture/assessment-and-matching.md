@@ -392,3 +392,15 @@ Placement fixed during verification: the first version sat inside the Free "has 
 - Arabic: "القائمة" / "الخريطة", label "طريقة عرض الفرص".
 
 **Verified 2026-12-23:** backend test `MatchesMapBreakdownTests` (336/336); Playwright `matches.spec.ts` (List default, map ≥ 55% of the window, state list, University tab → empty-map line, paid filter hidden in Map view, axe) and the Arabic Free matches test (Map view on `/ar/matches`, RTL fit, axe), phone and desktop, 6/6; Vitest i18n 227, lint and type check clean.
+
+## One locked line, one primary button per card (2026-12-23)
+
+**Why:** UI/UX peers study, item 3, approved 2026-12-23. The drawn empty locked cards looked like a broken page, and a card had five actions with the same weight.
+
+**What changed:**
+- Free: the blurred placeholder cards (`BlurredMatchCard`, `LOCKED_CARDS_SHOWN`) are gone; `LockedMatchesLine` alone says how many matches in the tab are locked, with the unlock link. Messages `unlockThis` / `lockedMore` removed.
+- Match card: "View official page" is the one primary (filled) button. "Mark as applied", "Save" and Silver's "Request a CV" are outlined secondary buttons. "Not interested" moved into a "⋯" menu (`MoreActionsMenu` in `match-status-action.tsx`: `aria-haspopup`/`aria-expanded`, focus to the item on open, Escape and outside click close). Free's CV offer stays one quiet text line.
+- Arabic: "إجراءات أخرى" for the menu button.
+- Test listings in the browser tests now have an official link (`example.com`).
+
+**Verified 2026-12-23:** Vitest (menu: open, focus, Escape; the reason flow through the menu), Playwright 24/24 on the matches, Arabic, Silver and MVP-journey tests (locked line, primary button, menu, Arabic hide-with-reason through the menu), lint and type check clean.

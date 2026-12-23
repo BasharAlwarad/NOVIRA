@@ -19,7 +19,7 @@ describe('matches page wording', () => {
     const en = MATCHES_MESSAGES.en;
     expect(en.titleCount(12)).toBe('Your matches: 12');
     expect(en.unlockAll(30, 5)).toBe('Unlock all 30 — €5/month →');
-    expect(en.lockedMore(4)).toBe('…and 4 more locked here.');
+    expect(en.lockedMany(4)).toBe('4 more matches here are locked.');
     expect(en.showMore(8, 11)).toBe('Show 8 more (11 left)');
     expect(en.noOpenMatches('University')).toBe(
       'No open university matches right now — check back soon as more real opportunities are added.',

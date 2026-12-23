@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { MoreHorizontal } from 'lucide-react';
 import { clearMatchStatus, setMatchStatus } from '@/lib/api/match-activity';
 import type {
   MatchActivity,
@@ -21,6 +22,77 @@ import { formatFullDate, MATCH_STATUS_MESSAGES, notInterestedReasons, rejectedRe
 // are shown plainly.
 const POSITIVE_STATUSES: MatchStatus[] = ['Applied', 'Interview', 'Offer'];
 
+
+// "⋯" on a match card (UI/UX peers study, 2026-12-23): the less common
+// action ("Not interested") lives here so a card has one primary button.
+// A menu button: Escape or a click outside closes it, focus moves to the
+// first item on open and back to the button on Escape.
+function MoreActionsMenu({ label, items, disabled }: {
+  label: string;
+  items: { label: string; onSelect: () => void }[];
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const firstItemRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    firstItemRef.current?.focus();
+    const onPointerDown = (event: MouseEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapperRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+        className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <MoreHorizontal aria-hidden="true" className="size-5" />
+      </button>
+      {open && (
+        <div role="menu" aria-label={label} className="absolute inset-e-0 top-full z-10 mt-1 min-w-44 rounded-2xl border border-slate-200 bg-white p-1 shadow-lg">
+          {items.map((item, index) => (
+            <button
+              key={item.label}
+              ref={index === 0 ? firstItemRef : undefined}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                item.onSelect();
+              }}
+              className="block w-full rounded-xl px-3 py-2 text-start text-sm text-slate-700 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 // The per-match tracker on /matches (docs/engineering/studies/Match-Activity-Study.md §3, step 1).
 // Replaces the old single "Mark as applied" button with a short set of
@@ -241,7 +313,7 @@ export function MatchStatusAction({
           type="button"
           onClick={() => save('Applied')}
           disabled={busy}
-          className="rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-sm transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy ? m.saving : m.markApplied}
         </button>
@@ -259,15 +331,14 @@ export function MatchStatusAction({
             {m.saveStar}
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => setPickingReasonFor('NotInterested')}
-          disabled={busy}
-          className="px-2 py-2.5 text-sm font-medium text-slate-500 hover:text-slate-800 disabled:cursor-not-allowed"
-        >
-          {m.notInterested}
-        </button>
         {saved && undoButton}
+        <div className="ms-auto">
+          <MoreActionsMenu
+            label={m.moreActions}
+            disabled={busy}
+            items={[{ label: m.notInterested, onSelect: () => setPickingReasonFor('NotInterested') }]}
+          />
+        </div>
       </div>
       {errorLine}
     </div>
